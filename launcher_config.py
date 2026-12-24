@@ -186,15 +186,13 @@ TILE_X = {"llm": 36, "comfy": 236, "all": 436}
 # mirrors DEFAULT_CONFIG below and User_config.txt overrides it key by key.
 USER_CONFIG_FILE = CONFIG_DIR / "User_config.txt"
 SYSTEM_CONFIG_FILE = CONFIG_DIR / "System_config.txt"
-CONFIG_KEYS = ("theme", "tile_mode", "llama_bat", "openwebui_bat", "comfy_bat", "magick")
+CONFIG_KEYS = ("theme", "tile_mode", "llama_bat", "openwebui_bat", "comfy_bat")
 DEFAULT_CONFIG = {
     "theme": "dark",
     "tile_mode": "text",
     "llama_bat": _detected["llama_bat"],
     "openwebui_bat": _detected["openwebui_bat"],
     "comfy_bat": _detected["comfy_bat"],
-    # empty = auto-detect magick.exe (PATH / known install locations)
-    "magick": "",
     # webpage interface (web_server.py): empty token = generated once and saved,
     # empty port = default WEB_PORT in web_server.py
     "web_token": "",
@@ -421,7 +419,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.11a (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.12a (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -492,6 +490,11 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.12a (beta)", [
+        "Image Extractor now converts EXR to 16-bit sRGB PNGs entirely in Python using OpenEXR + numpy + imageio — no external tools required",
+        "Removed the external converter path picker from Settings; the Image Extractor works out of the box after installing dependencies",
+        "New dependencies in requirements.txt: OpenEXR, numpy, imageio (install with: pip install -r requirements.txt)",
+    ]),
     ("v0.7.11a (beta)", [
         "Service .bat paths are now auto-detected on first boot: scans %USERPROFILE% and C:/D:/E:/ roots for llama.cpp, OpenWebUI and ComfyUI in their default install locations, instead of hardcoded C:\\DEV\\AI_Generation paths",
         "Drag & drop rebuilt on tkinterdnd2 (new dependency, see requirements.txt): replaces ~150 lines of raw Win32 WM_DROPFILES window subclassing with ~30 lines; drops now work reliably with window transparency and survive widget redraws",
@@ -574,7 +577,7 @@ CHANGELOG = [
         "Double-click any text on the canvas (status, version, buttons…) to copy it to the clipboard; the log boxes are real text widgets and stay selectable as before",
     ]),
     ("v0.7.2a (beta)", [
-        "Settings tab: the path buttons (llama Path, OpenWebUI Path, ComfyUI Path, magick.exe) and the action buttons (Open Logs, Kill all services, Restart Launcher, Exit Launcher) are now rows of buttons side by side instead of one long list; the current paths are listed underneath the path buttons",
+        "Settings tab: the path buttons (llama Path, OpenWebUI Path, ComfyUI Path) and the action buttons (Open Logs, Kill all services, Restart Launcher, Exit Launcher) are now rows of buttons side by side instead of one long list; the current paths are listed underneath the path buttons",
         "Hover explanations are now small popup windows instead of floating canvas text, so they stay readable in every theme",
         "Drag & drop from Explorer now also attaches while the window is still starting up (the drop target is enabled as soon as the window is mapped)",
         "Light theme: the launch buttons (LLM stack, ComfyUI, Everything, active tab) are a soft tint with dark text instead of full blue, inline with the other buttons; Open Logs, Restart Launcher and Exit Launcher now match the other Settings buttons",
@@ -583,10 +586,9 @@ CHANGELOG = [
         "Side panels expand and retract more smoothly (more animation steps, lighter per-step resize)",
     ]),
     ("v0.7.1a (beta)", [
-        "Settings tab: you can now pick your own .bat files for the llama server, OpenWebUI and ComfyUI, and your own ImageMagick magick.exe path; the current paths stay the defaults. Button explanations moved to hover tooltips, and the chosen paths show next to the buttons",
+        "Settings tab: you can now pick your own .bat files for the llama server, OpenWebUI and ComfyUI; the current paths stay the defaults. Button explanations moved to hover tooltips, and the chosen paths show next to the buttons",
         "All preferences now live in Config\\User_config.txt (theme, tile mode, paths); Config\\System_config.txt mirrors the defaults and User_config.txt takes priority over it",
         "Tools panel: both drop boxes accept drag & drop from Explorer (Windows) — drop a media file for the Data Viewer or a folder for the Image Extractor; the Image Extractor no longer has its own log box, everything feeds the Launcher Activity live tail; both tool boxes now line up with the bottom of the Launcher Activity section",
-        "The Image Extractor tab notes that it runs on ImageMagick and links the download page (for when magick.exe is missing)",
         "The resizable-window mode is removed for now",
         "Fixed: opening/closing a side panel no longer re-shows the loading popup during the slide animation",
         "Fixed: the version footer is below the Launcher Activity section again, inline with the copyright",

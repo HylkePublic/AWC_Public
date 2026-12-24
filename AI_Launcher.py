@@ -169,8 +169,8 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
         # shows, and _reveal_main_panel deiconifies the window once it closes.
         self.root.withdraw()
         self._apply_window_icon(self.root)
-        # All user preferences (theme, tile mode, service .bat paths,
-        # magick.exe path) come from Config/User_config.txt, which overrides
+        # All user preferences (theme, tile mode, service .bat paths)
+        # come from Config/User_config.txt, which overrides
         # the defaults mirrored in Config/System_config.txt. Theme and tile
         # mode are read from there before the startup popup is drawn.
         write_system_config()

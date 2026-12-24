@@ -40,7 +40,7 @@ except Exception:
 
 # Paths and folder layout
 from launcher_config import *  # constants, config files, crash logger, helpers
-from tools_backend import (summarize_media_lines, find_magick, list_exr_files,
+from tools_backend import (summarize_media_lines, list_exr_files,
                           next_batch_dir, extract_exr_file)
 
 try:
@@ -3098,9 +3098,6 @@ class PanelsMixin:
                 ("comfy_bat", "ComfyUI Path",
                  None, "ghost", ("Segoe UI", 9, "bold"),
                  "Path to the batch file that starts ComfyUI", None),
-                ("magick", "magick.exe",
-                 None, "ghost", ("Segoe UI", 9, "bold"),
-                 "Path to ImageMagick's magick.exe used by the Image Extractor (empty = auto-detect)", None),
             )),
             ("ACTIONS", (
                 ("openlogs", "Open Logs",
@@ -3121,7 +3118,6 @@ class PanelsMixin:
             "llama_bat": ("Batch files", "*.bat"),
             "openwebui_bat": ("Batch files", "*.bat"),
             "comfy_bat": ("Batch files", "*.bat"),
-            "magick": ("Executables", "*.exe"),
         }
         group_y = PANEL_TAB_TOP + 52
         for title, buttons in groups:
@@ -3149,13 +3145,13 @@ class PanelsMixin:
             group_y += group_h + 10
         # current paths, underneath the groups
         path_lines = []
-        for key in ("llama_bat", "openwebui_bat", "comfy_bat", "magick"):
+        for key in ("llama_bat", "openwebui_bat", "comfy_bat"):
             value = self.cfg.get(key, "")
-            shown = value if value else ("auto-detect" if key == "magick" else DEFAULT_CONFIG.get(key, ""))
+            shown = value if value else DEFAULT_CONFIG.get(key, "")
             if len(shown) > 88:
                 shown = "…" + shown[-87:]
             label = {"llama_bat": "llama Path", "openwebui_bat": "OpenWebUI Path",
-                     "comfy_bat": "ComfyUI Path", "magick": "magick.exe"}[key]
+                     "comfy_bat": "ComfyUI Path"}[key]
             path_lines.append(f"{label:<14} {shown}")
         if web_on:
             # list every LAN address (192.168.x.x first) so a phone can use
@@ -3313,7 +3309,7 @@ class PanelsMixin:
 
 
     def browse_path(self, key, filetypes):
-        """Settings path row: pick a file for a config key (.bat / magick.exe),
+        """Settings path row: pick a .bat file for a config key,
         persist it to User_config.txt and apply it right away."""
         try:
             from tkinter import filedialog
@@ -3948,7 +3944,7 @@ class PanelsMixin:
         extract_button = self.add_button(
             panel_x + PANEL_MARGIN + PANEL_CONTENT_WIDTH - 12 - 144, box_y + 62, 144, 34, "Extract",
             self.run_exr_extraction, "secondary", ("Segoe UI", 9, "bold"),
-            hint="Convert all .exr files in the folder to PNGs (needs ImageMagick)",
+            hint="Convert all .exr files in the folder to 16-bit sRGB PNGs",
         )
         if self._extract_running or not self.extract_folder:
             extract_button.update(enabled=False)
@@ -3994,15 +3990,6 @@ class PanelsMixin:
             if self.panel_expanded and self.tools_panel_open:
                 self.draw_ui()
             return
-        magick = find_magick(self.cfg.get("magick") or None)
-        if magick is None:
-            self.extract_status_text = "Failed: ImageMagick magick.exe not found."
-            self.extract_status_ok = False
-            self.extract_lines = ["magick.exe not found; install ImageMagick or set its path in the Settings tab."]
-            self.emit_log("EXR extraction failed: magick.exe not found.")
-            if self.panel_expanded and self.tools_panel_open:
-                self.draw_ui()
-            return
         self._extract_running = True
         self.extract_status_text = "Extracting…"
         self.extract_status_ok = None
@@ -4012,11 +3999,11 @@ class PanelsMixin:
             self.draw_ui()
         self.emit_log(f"Extracting {len(exr_files)} EXR file(s) from {folder}…")
         threading.Thread(
-            target=self._extract_worker, args=(folder, exr_files, magick), daemon=True,
+            target=self._extract_worker, args=(folder, exr_files), daemon=True,
         ).start()
 
 
-    def _extract_worker(self, folder, exr_files, magick):
+    def _extract_worker(self, folder, exr_files):
         try:
             batch_dir = next_batch_dir(IMG_OUTPUTS_ROOT)
         except Exception as exc:
@@ -4031,7 +4018,7 @@ class PanelsMixin:
         for src in exr_files:
             done += 1
             dst = batch_dir / (src.stem + ".png")
-            if extract_exr_file(magick, src, dst):
+            if extract_exr_file(src, dst):
                 line = f"[OK] {src.name} -> {dst.name}"
                 pngs.append(str(dst))
                 self.events.put(("extract_png", str(dst)))

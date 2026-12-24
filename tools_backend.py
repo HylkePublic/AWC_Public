@@ -1,7 +1,7 @@
 """tools_backend.py — backend for the Tools panel: a media metadata reader
 (ported from the user's png_meta_extractor.py: PNG/JPEG/WebP/GIF/MP4/MOV
 parsers + ComfyUI graph and Automatic1111 parameter extraction) and the
-EXR -> PNG extraction helpers (ImageMagick batch conversion into
+EXR -> PNG extraction helpers (OpenEXR + numpy + imageio conversion into
 IMG_outputs/<n>). Pure logic, no Tk."""
 
 import base64
@@ -800,28 +800,6 @@ def extract_metadata(metadata, image_dimensions, media_type):
 
 # ----- EXR -> PNG extraction helpers (Image Extractor tool) -----
 
-MAGICK_CANDIDATES = (
-    r"C:\Program Files\ImageMagick-7.1.2-Q16-HDRI\magick.exe",
-    r"C:\Program Files\ImageMagick-7.1.1-Q16-HDRI\magick.exe",
-)
-
-
-
-def find_magick(preferred=None):
-    """Locate ImageMagick's magick.exe: the user-configured path first (if any),
-    then PATH, then known install paths."""
-    if preferred and os.path.exists(preferred):
-        return preferred
-    found = shutil.which("magick")
-    if found:
-        return found
-    for candidate in MAGICK_CANDIDATES:
-        if os.path.exists(candidate):
-            return candidate
-    return None
-
-
-
 def list_exr_files(folder):
     """All .exr files (any letter case) directly inside folder, sorted by name."""
     folder = Path(folder)
@@ -850,14 +828,42 @@ def next_batch_dir(root):
 
 
 
-def extract_exr_file(magick, src, dst):
-    """Convert one .exr to a 16-bit sRGB PNG via magick; True on success."""
+def extract_exr_file(src, dst):
+    """Convert one .exr to a 16-bit sRGB PNG using OpenEXR + numpy + imageio.
+    Reads linear float RGB channels, applies linear->sRGB transform, and
+    writes a 16-bit PNG. Returns True on success, False on failure.
+    Requires: pip install OpenEXR numpy imageio"""
     try:
-        result = subprocess.run(
-            [magick, str(src), "-colorspace", "sRGB", "-depth", "16", str(dst)],
-            capture_output=True, timeout=600, creationflags=creation_flags(),
+        import numpy as np
+        import OpenEXR
+        import imageio.v3 as iio
+
+        with OpenEXR.File(str(src)) as exr:
+            channels = exr.channels()
+            if "RGB" in channels:
+                pixels = channels["RGB"].pixels
+            elif all(c in channels for c in ("R", "G", "B")):
+                pixels = np.stack(
+                    [channels[c].pixels for c in ("R", "G", "B")], axis=-1
+                )
+            else:
+                return False
+
+        if pixels.ndim == 2:
+            pixels = np.stack([pixels] * 3, axis=-1)
+
+        pixels = np.clip(pixels.astype(np.float64), 0.0, 1.0)
+        # Linear -> sRGB transfer function
+        pixels = np.where(
+            pixels <= 0.0031308,
+            pixels * 12.92,
+            1.055 * np.power(pixels, 1.0 / 2.4) - 0.055,
         )
-        return result.returncode == 0 and Path(dst).exists()
+        pixels = np.clip(pixels, 0.0, 1.0)
+        pixels_16 = (pixels * 65535.0).astype(np.uint16)
+
+        iio.imwrite(str(dst), pixels_16, extension=".png")
+        return Path(dst).exists()
     except Exception:
         return False
 

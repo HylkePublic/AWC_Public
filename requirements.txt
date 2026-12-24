@@ -3,3 +3,8 @@
 
 # Drag & drop support for Tkinter (replaces raw Win32 WM_DROPFILES handling)
 tkinterdnd2>=0.3.0
+
+# EXR -> PNG extraction (pure Python, no external tools needed)
+OpenEXR>=3.2
+numpy>=1.24
+imageio>=2.31

@@ -32,7 +32,7 @@ from urllib.parse import urlparse, parse_qs
 from launcher_config import (APP_DIR, APP_LABEL, IMG_OUTPUTS_ROOT, LOG_DIR,
                              LOG_SOURCES, PROCESS_SPECS, VERSION, format_uptime,
                              save_user_config)
-from tools_backend import (extract_exr_file, find_magick, list_exr_files,
+from tools_backend import (extract_exr_file, list_exr_files,
                            next_batch_dir, summarize_media_lines)
 # Themes offered on the webpage. The desktop app keeps its own list in ui.py
 # (Galaxy was removed there on request); the page keeps Galaxy because its CSS
@@ -280,14 +280,6 @@ def _extract_worker(job, folder, files):
         with JOBS_LOCK:
             if job in JOBS:
                 JOBS[job]["status"] = "running"
-        cfg = getattr(app, "cfg", {}) or {}
-        magick = find_magick(cfg.get("magick") or None)
-        if magick is None:
-            with JOBS_LOCK:
-                if job in JOBS:
-                    JOBS[job].update(status="error",
-                                     error="magick.exe not found on the PC (set its path in the desktop Settings tab)")
-            return
         try:
             batch = next_batch_dir(IMG_OUTPUTS_ROOT)
         except Exception as exc:
@@ -301,7 +293,7 @@ def _extract_worker(job, folder, files):
         for src in files:
             dst = batch / (src.stem + ".png")
             try:
-                ok = bool(extract_exr_file(magick, src, dst))
+                ok = bool(extract_exr_file(src, dst))
             except Exception:
                 ok = False
             with JOBS_LOCK:
