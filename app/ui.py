@@ -40,7 +40,7 @@ except Exception:
 
 # Paths and folder layout
 from launcher_config import *  # constants, config files, crash logger, helpers
-from tools_backend import (summarize_media_lines, find_magick, list_exr_files,
+from tools_backend import (summarize_media_lines, list_exr_files,
                           next_batch_dir, extract_exr_file)
 
 try:
@@ -1828,6 +1828,46 @@ class WindowMixin:
                 return
 
 
+    def _zoom_navigate(self, direction):
+        """Cycle through images while zoomed. direction=+1 for next, -1 for
+        previous. Uses media_files for Data Viewer, extract_pngs for Extractor.
+        Wraps around at both ends. No-op if not zoomed or only one image.
+        Does NOT call _select_media_file (it would clear zoom_path)."""
+        if getattr(self, "zoom_path", None) is None:
+            return
+        zoom_from = getattr(self, "zoom_from", None)
+        if zoom_from == "data":
+            files = getattr(self, "media_files", [])
+            if len(files) < 2:
+                return
+            idx = getattr(self, "media_index", 0)
+            idx = (idx + direction) % len(files)
+            self.media_index = idx
+            path = files[idx]
+            self.zoom_path = path
+            self.last_media = path
+            # Load metadata in background if not cached (same as _select_media_file
+            # but without clearing zoom_path/zoom_from)
+            cached = self.meta_cache.get(path)
+            if cached is not None:
+                self.last_meta_lines = cached
+            else:
+                self.last_meta_lines = []
+                threading.Thread(target=self._meta_worker, args=(path,), daemon=True).start()
+        elif zoom_from == "extract":
+            pngs = getattr(self, "extract_pngs", [])
+            if len(pngs) < 2:
+                return
+            current = self.zoom_path
+            try:
+                idx = pngs.index(current)
+            except ValueError:
+                idx = 0
+            idx = (idx + direction) % len(pngs)
+            self.zoom_path = pngs[idx]
+        self.draw_ui()
+
+
     def on_canvas_press(self, event):
         if getattr(self, "zoom_path", None) is not None:
             # zoomed preview: any click anywhere minimizes it again
@@ -3098,9 +3138,6 @@ class PanelsMixin:
                 ("comfy_bat", "ComfyUI Path",
                  None, "ghost", ("Segoe UI", 9, "bold"),
                  "Path to the batch file that starts ComfyUI", None),
-                ("magick", "magick.exe",
-                 None, "ghost", ("Segoe UI", 9, "bold"),
-                 "Path to ImageMagick's magick.exe used by the Image Extractor (empty = auto-detect)", None),
             )),
             ("ACTIONS", (
                 ("openlogs", "Open Logs",
@@ -3121,7 +3158,6 @@ class PanelsMixin:
             "llama_bat": ("Batch files", "*.bat"),
             "openwebui_bat": ("Batch files", "*.bat"),
             "comfy_bat": ("Batch files", "*.bat"),
-            "magick": ("Executables", "*.exe"),
         }
         group_y = PANEL_TAB_TOP + 52
         for title, buttons in groups:
@@ -3149,13 +3185,13 @@ class PanelsMixin:
             group_y += group_h + 10
         # current paths, underneath the groups
         path_lines = []
-        for key in ("llama_bat", "openwebui_bat", "comfy_bat", "magick"):
+        for key in ("llama_bat", "openwebui_bat", "comfy_bat"):
             value = self.cfg.get(key, "")
-            shown = value if value else ("auto-detect" if key == "magick" else DEFAULT_CONFIG.get(key, ""))
+            shown = value if value else DEFAULT_CONFIG.get(key, "")
             if len(shown) > 88:
                 shown = "…" + shown[-87:]
             label = {"llama_bat": "llama Path", "openwebui_bat": "OpenWebUI Path",
-                     "comfy_bat": "ComfyUI Path", "magick": "magick.exe"}[key]
+                     "comfy_bat": "ComfyUI Path"}[key]
             path_lines.append(f"{label:<14} {shown}")
         if web_on:
             # list every LAN address (192.168.x.x first) so a phone can use
@@ -3313,7 +3349,7 @@ class PanelsMixin:
 
 
     def browse_path(self, key, filetypes):
-        """Settings path row: pick a file for a config key (.bat / magick.exe),
+        """Settings path row: pick a .bat file for a config key,
         persist it to User_config.txt and apply it right away."""
         try:
             from tkinter import filedialog
@@ -3603,7 +3639,8 @@ class PanelsMixin:
         )
         self.canvas.create_text(
             panel_x + PANEL_MARGIN, 64, anchor="nw",
-            text="click anywhere to go back", font=("Segoe UI", 9),
+            text="scroll or ← → to browse  •  click anywhere to go back",
+            font=("Segoe UI", 9),
             fill=colors["muted"], tags=("zoom_overlay",),
         )
         avail_w, avail_h = PANEL_CONTENT_WIDTH - 32, WINDOW_HEIGHT - 160
@@ -3628,10 +3665,15 @@ class PanelsMixin:
 
 
     def on_canvas_wheel(self, event, delta=None):
-        """Mouse wheel over the extractor grid scrolls the thumbnail grid."""
+        """Mouse wheel: when zoomed, cycles through images; otherwise scrolls
+        the extractor thumbnail grid."""
         d = delta if delta is not None else getattr(event, "delta", 0)
         if not d:
             return
+        # When zoomed, scroll wheel cycles through images
+        if getattr(self, "zoom_path", None) is not None:
+            self._zoom_navigate(-1 if d > 0 else 1)
+            return "break"
         rect = getattr(self, "_grid_rect", None)
         if (rect is not None and self.panel_expanded and self.tools_panel_open
                 and self.tools_tab == "extract"
@@ -3926,7 +3968,7 @@ class PanelsMixin:
         Progress goes to the Launcher Activity live tail (no own log box here)."""
         box_y = 142
         draw_rounded(
-            self.canvas, panel_x + PANEL_MARGIN, box_y, PANEL_CONTENT_WIDTH, 120, 12,
+            self.canvas, panel_x + PANEL_MARGIN, box_y, PANEL_CONTENT_WIDTH, 140, 12,
             fill=colors["panel"], outline=colors["border"], outline2=colors.get("border_stops") or colors.get("border2"), width=1, dash=(4, 4),
         )
         self.canvas.create_text(
@@ -3934,21 +3976,26 @@ class PanelsMixin:
             text="Image Extractor: drop a folder of .exr files here, or browse",
             font=("Segoe UI", 9, "bold"), fill=colors["fg"],
         )
+        self.canvas.create_text(
+            panel_x + PANEL_MARGIN + 24, box_y + 36, anchor="nw",
+            text="Works with CorridorKey Straight FG exports (RGBA, straight alpha).\nOutput: 16-bit sRGB PNGs with alpha preserved.",
+            font=("Segoe UI", 8), fill=colors["muted"],
+        )
         self.add_button(
-            panel_x + PANEL_MARGIN + 24, box_y + 62, 150, 34, "Browse folder…",
+            panel_x + PANEL_MARGIN + 24, box_y + 82, 150, 34, "Browse folder…",
             self.browse_extract_folder, "secondary", ("Segoe UI", 9, "bold"),
             hint="Pick a folder with .exr files",
         )
         self.canvas.create_text(
-            panel_x + PANEL_MARGIN + 186, box_y + 79, anchor="w",
+            panel_x + PANEL_MARGIN + 186, box_y + 99, anchor="w",
             text=str(self.extract_folder) if self.extract_folder else "no folder selected yet",
             font=("Segoe UI", 9),
             fill=colors["fg"] if self.extract_folder else colors["muted"],
         )
         extract_button = self.add_button(
-            panel_x + PANEL_MARGIN + PANEL_CONTENT_WIDTH - 12 - 144, box_y + 62, 144, 34, "Extract",
+            panel_x + PANEL_MARGIN + PANEL_CONTENT_WIDTH - 12 - 144, box_y + 82, 144, 34, "Extract",
             self.run_exr_extraction, "secondary", ("Segoe UI", 9, "bold"),
-            hint="Convert all .exr files in the folder to PNGs (needs ImageMagick)",
+            hint="Convert all .exr files in the folder to 16-bit sRGB PNGs",
         )
         if self._extract_running or not self.extract_folder:
             extract_button.update(enabled=False)
@@ -3960,7 +4007,7 @@ class PanelsMixin:
         else:
             status_color = colors["muted"]
         self.canvas.create_text(
-            panel_x + PANEL_MARGIN, box_y + 134, anchor="w",
+            panel_x + PANEL_MARGIN, box_y + 154, anchor="w",
             text=self.extract_status_text or "Idle.",
             font=("Segoe UI", 10, "bold"), fill=status_color,
         )
@@ -3994,15 +4041,6 @@ class PanelsMixin:
             if self.panel_expanded and self.tools_panel_open:
                 self.draw_ui()
             return
-        magick = find_magick(self.cfg.get("magick") or None)
-        if magick is None:
-            self.extract_status_text = "Failed: ImageMagick magick.exe not found."
-            self.extract_status_ok = False
-            self.extract_lines = ["magick.exe not found; install ImageMagick or set its path in the Settings tab."]
-            self.emit_log("EXR extraction failed: magick.exe not found.")
-            if self.panel_expanded and self.tools_panel_open:
-                self.draw_ui()
-            return
         self._extract_running = True
         self.extract_status_text = "Extracting…"
         self.extract_status_ok = None
@@ -4012,11 +4050,11 @@ class PanelsMixin:
             self.draw_ui()
         self.emit_log(f"Extracting {len(exr_files)} EXR file(s) from {folder}…")
         threading.Thread(
-            target=self._extract_worker, args=(folder, exr_files, magick), daemon=True,
+            target=self._extract_worker, args=(folder, exr_files), daemon=True,
         ).start()
 
 
-    def _extract_worker(self, folder, exr_files, magick):
+    def _extract_worker(self, folder, exr_files):
         try:
             batch_dir = next_batch_dir(IMG_OUTPUTS_ROOT)
         except Exception as exc:
@@ -4028,19 +4066,28 @@ class PanelsMixin:
         done = failed = 0
         lines = [f"Output folder: {batch_dir}"]
         pngs = []
+        import time as _time
+        last_progress = 0.0
         for src in exr_files:
+            # Yield the GIL so the UI thread stays responsive during extraction
+            _time.sleep(0.005)
             done += 1
             dst = batch_dir / (src.stem + ".png")
-            if extract_exr_file(magick, src, dst):
+            ok, err = extract_exr_file(src, dst)
+            if ok:
                 line = f"[OK] {src.name} -> {dst.name}"
                 pngs.append(str(dst))
                 self.events.put(("extract_png", str(dst)))
             else:
                 failed += 1
-                line = f"[FAILED] {src.name}"
+                line = f"[FAILED] {src.name}: {err}"
             lines.append(line)
             self.emit_log(f"EXR {line}")
-            self.events.put(("extract_progress", f"{done}/{total}: {src.name}", done / total))
+            # Throttle progress events to ~5/second instead of every file
+            now = _time.monotonic()
+            if now - last_progress >= 0.2 or done == total:
+                last_progress = now
+                self.events.put(("extract_progress", f"{done}/{total}: {src.name}", done / total))
         success = total - failed
         if failed == 0:
             text = f"Success: {success}/{total} PNGs saved to IMG_outputs\\{batch_dir.name}"

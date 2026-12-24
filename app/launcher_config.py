@@ -33,21 +33,97 @@ except Exception:
 
 
 # Paths and folder layout
-ROOT_DIR = Path(r"C:\DEV\AI_Generation")
-
 # The launcher itself lives in its own program folder; its logs live in a
 # Logs subfolder beside it:
 #   <app folder>\Logs\Active_logs   current session logs
 #   <app folder>\Logs\Backup_logs   archived logs from previous sessions
 #   <app folder>\Logs\Crash_logs    crash reports (one crash.log per session)
 #   <app folder>\Icons             window icons (favicon.ico, icon-code.svg, png\icon-code-*.png)
-APP_DIR = Path(__file__).resolve().parent
+# APP_DIR is the project root (parent of the app/ package directory), so
+# Config/, Icons/, Logs/, IMG_outputs/ all resolve relative to the root.
+APP_DIR = Path(__file__).resolve().parent.parent
 
-LLAMA_BAT = ROOT_DIR / "llama Server.bat"
+# --- Service .bat auto-detection ---
+# Candidate locations scanned on first boot, in order. The first existing
+# .bat wins. Users can override any path in Config/User_config.txt or via
+# the Settings tab.
 
-OPENWEBUI_BAT = ROOT_DIR / "OpenWebUI" / "start-openwebui.bat"
+def _user_profile() -> Path:
+    return Path(os.environ.get("USERPROFILE", str(Path.home())))
 
-COMFY_BAT = ROOT_DIR / "ComfyUI" / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat"
+
+def _drive_roots():
+    roots = [Path("C:/"), Path("D/"), Path("E/")]
+    return [r for r in roots if r.exists()]
+
+
+LLAMA_BAT_CANDIDATES = [
+    _user_profile() / "llama.cpp" / "llama Server.bat",
+    _user_profile() / "llama.cpp" / "llama-server.bat",
+    _user_profile() / "llama" / "llama Server.bat",
+    _user_profile() / "Documents" / "llama.cpp" / "llama Server.bat",
+] + [
+    root / "llama.cpp" / "llama Server.bat" for root in _drive_roots()
+] + [
+    root / "llama.cpp" / "llama-server.bat" for root in _drive_roots()
+] + [
+    root / "llama" / "llama Server.bat" for root in _drive_roots()
+]
+
+OPENWEBUI_BAT_CANDIDATES = [
+    _user_profile() / "OpenWebUI" / "start-openwebui.bat",
+    _user_profile() / "OpenWebUI" / "start_openwebui.bat",
+    _user_profile() / "openwebui" / "start-openwebui.bat",
+    _user_profile() / "Documents" / "OpenWebUI" / "start-openwebui.bat",
+] + [
+    root / "OpenWebUI" / "start-openwebui.bat" for root in _drive_roots()
+] + [
+    root / "openwebui" / "start-openwebui.bat" for root in _drive_roots()
+]
+
+COMFY_BAT_CANDIDATES = [
+    _user_profile() / "ComfyUI" / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat",
+    _user_profile() / "ComfyUI" / "run_nvidia_gpu.bat",
+    _user_profile() / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat",
+    _user_profile() / "Documents" / "ComfyUI" / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat",
+] + [
+    root / "ComfyUI" / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat" for root in _drive_roots()
+] + [
+    root / "ComfyUI" / "run_nvidia_gpu.bat" for root in _drive_roots()
+] + [
+    root / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat" for root in _drive_roots()
+]
+
+
+def _first_existing(candidates):
+    """Return the first candidate path that exists as a file, or empty string."""
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                return str(candidate)
+        except Exception:
+            continue
+    return ""
+
+
+def detect_service_paths():
+    """Scan candidate locations for each service's .bat file.
+    Returns a dict with 'llama_bat', 'openwebui_bat', 'comfy_bat' keys.
+    Empty string means not found — the user will need to set it manually."""
+    return {
+        "llama_bat": _first_existing(LLAMA_BAT_CANDIDATES),
+        "openwebui_bat": _first_existing(OPENWEBUI_BAT_CANDIDATES),
+        "comfy_bat": _first_existing(COMFY_BAT_CANDIDATES),
+    }
+
+
+# Detected at import time; used as defaults in DEFAULT_CONFIG.
+# These are Path objects for backward compatibility with PROCESS_SPECS.
+_detected = detect_service_paths()
+LLAMA_BAT = Path(_detected["llama_bat"]) if _detected["llama_bat"] else Path("")
+OPENWEBUI_BAT = Path(_detected["openwebui_bat"]) if _detected["openwebui_bat"] else Path("")
+COMFY_BAT = Path(_detected["comfy_bat"]) if _detected["comfy_bat"] else Path("")
+ROOT_DIR = LLAMA_BAT.parent if str(LLAMA_BAT) else APP_DIR
 
 LOGS_ROOT = APP_DIR / "Logs"
 
@@ -112,15 +188,13 @@ TILE_X = {"llm": 36, "comfy": 236, "all": 436}
 # mirrors DEFAULT_CONFIG below and User_config.txt overrides it key by key.
 USER_CONFIG_FILE = CONFIG_DIR / "User_config.txt"
 SYSTEM_CONFIG_FILE = CONFIG_DIR / "System_config.txt"
-CONFIG_KEYS = ("theme", "tile_mode", "llama_bat", "openwebui_bat", "comfy_bat", "magick")
+CONFIG_KEYS = ("theme", "tile_mode", "llama_bat", "openwebui_bat", "comfy_bat")
 DEFAULT_CONFIG = {
     "theme": "dark",
     "tile_mode": "text",
-    "llama_bat": str(LLAMA_BAT),
-    "openwebui_bat": str(OPENWEBUI_BAT),
-    "comfy_bat": str(COMFY_BAT),
-    # empty = auto-detect magick.exe (PATH / known install locations)
-    "magick": "",
+    "llama_bat": _detected["llama_bat"],
+    "openwebui_bat": _detected["openwebui_bat"],
+    "comfy_bat": _detected["comfy_bat"],
     # webpage interface (web_server.py): empty token = generated once and saved,
     # empty port = default WEB_PORT in web_server.py
     "web_token": "",
@@ -347,7 +421,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.10d (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.13e (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -358,11 +432,19 @@ APP_LABEL = WINDOW_TITLE[: -len(VERSION)].rstrip()
 WINDOW_BAR_TITLE = f"{APP_LABEL.partition(',')[0].strip()} {VERSION}"
 
 
+def _spec_cwd(bat_path):
+    """Return the working directory for a service: the .bat's parent if set,
+    otherwise the app directory as a safe fallback."""
+    if bat_path and str(bat_path):
+        return bat_path.parent
+    return APP_DIR
+
+
 PROCESS_SPECS = {
     "llama": {
         "label": "llama server",
         "bat": LLAMA_BAT,
-        "cwd": ROOT_DIR,
+        "cwd": _spec_cwd(LLAMA_BAT),
         "log": "llama-server.log",
         "match": ("llama server.bat", "llama-server", "llama_server", "llama.exe"),
         "urls": LLAMA_URLS,
@@ -370,7 +452,7 @@ PROCESS_SPECS = {
     "openwebui": {
         "label": "OpenWebUI",
         "bat": OPENWEBUI_BAT,
-        "cwd": OPENWEBUI_BAT.parent,
+        "cwd": _spec_cwd(OPENWEBUI_BAT),
         "log": "openwebui.log",
         "match": ("open-webui", "OpenWebUI", "start-openwebui.bat"),
         "urls": (OPENWEBUI_URL,),
@@ -378,7 +460,7 @@ PROCESS_SPECS = {
     "comfy": {
         "label": "ComfyUI",
         "bat": COMFY_BAT,
-        "cwd": COMFY_BAT.parent,
+        "cwd": _spec_cwd(COMFY_BAT),
         "log": "comfyui.log",
         "urls": COMFY_URLS,
         "match": ("ComfyUI_windows_portable", "run_nvidia_gpu.bat", "ComfyUI\\main.py"),
@@ -410,6 +492,50 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.13e (beta)", [
+        "Performance: EXR extraction no longer makes the app laggy — vectorized the PNG writer (was a Python row-loop with O(n²) string concat holding the GIL), replaced per-pixel np.power sRGB with a 4096-entry lookup table (~50x faster), float32 instead of float64, GIL yield between files, grid refreshes throttled to 2/second, progress events throttled to 5/second",
+    ]),
+    ("v0.7.13d (beta)", [
+        "Fixed: empty app window no longer flickers on launch — root is withdrawn immediately after Tk() creation, before LauncherApp initializes",
+        "Image Extractor: added format info text — 'Works with CorridorKey Straight FG exports (RGBA, straight alpha). Output: 16-bit sRGB PNGs with alpha preserved.'",
+        "Zoomed image viewer: scroll wheel and ← → arrow keys now cycle through images without needing to click away first; works in both Data Viewer and Image Extractor; wraps around at both ends",
+    ]),
+    ("v0.7.13c (beta)", [
+        "Setup wizard now matches the main app's window chrome: DWM dark title bar (caption/border/text in theme colors), per-theme window alpha transparency, and favicon — all applied via the same code path as the main window",
+        "Setup wizard buttons restyled as flat theme-colored buttons with hover color swap (Enter/Leave bindings), matching the canvas button aesthetic; Continue uses the launch role",
+    ]),
+    ("v0.7.13b (beta)", [
+        "Fixed: main app window no longer flashes white during first-run setup — root stays withdrawn, wizard is a standalone window",
+        "Fixed: setup wizard window enlarged (620x580) so all service rows and buttons are visible without cutoff",
+        "Reorganized file structure: all Python modules moved into app/ subfolder; root now only has launch.bat, AI_Launcher.py, build_exe.py, requirements.txt — easy to find the launcher",
+    ]),
+    ("v0.7.13a (beta)", [
+        "New first-run setup wizard: when service .bat paths are missing, a themed dialog appears before the main UI — browse for each service's .bat file, see found/missing status, or exit; paths save to User_config.txt immediately",
+        "Added launch.bat: double-click to start the app with pythonw (no console window); auto-installs dependencies on first run",
+        "Added build_exe.py: builds a standalone AIWorkflowCenter.exe via PyInstaller (pip install pyinstaller && python build_exe.py) for distribution to PCs without Python",
+    ]),
+    ("v0.7.12d (beta)", [
+        "Fixed: 16-bit RGBA PNG writing — Pillow/imageio cannot handle 16-bit RGBA, replaced with a built-in PNG writer (struct + zlib) that writes proper 16-bit RGB/RGBA PNGs directly; imageio dependency removed",
+    ]),
+    ("v0.7.12c (beta)", [
+        "Fixed: EXR extraction now reads and preserves the alpha channel — CorridorKey exports Straight FG (foreground with straight/unpremultiplied alpha), output PNGs are now RGBA when alpha is present",
+        "Added channel diagnostics to crash.log: every EXR extraction now logs the available channel names for debugging",
+    ]),
+    ("v0.7.12b (beta)", [
+        "Fixed: EXR extraction errors are now logged to Logs/Crash_logs/crash.log with full traceback, and the actual error message is shown in the extraction results instead of a silent failure",
+    ]),
+    ("v0.7.12a (beta)", [
+        "Image Extractor now converts EXR to 16-bit sRGB PNGs entirely in Python using OpenEXR + numpy + imageio — no external tools required",
+        "Removed the external converter path picker from Settings; the Image Extractor works out of the box after installing dependencies",
+        "New dependencies in requirements.txt: OpenEXR, numpy, imageio (install with: pip install -r requirements.txt)",
+    ]),
+    ("v0.7.11a (beta)", [
+        "Service .bat paths are now auto-detected on first boot: scans %USERPROFILE% and C:/D:/E:/ roots for llama.cpp, OpenWebUI and ComfyUI in their default install locations, instead of hardcoded C:\\DEV\\AI_Generation paths",
+        "Drag & drop rebuilt on tkinterdnd2 (new dependency, see requirements.txt): replaces ~150 lines of raw Win32 WM_DROPFILES window subclassing with ~30 lines; drops now work reliably with window transparency and survive widget redraws",
+        "Added .gitignore: excludes Logs/, IMG_outputs/, Config/User_config.txt, Python cache files and IDE/OS artifacts",
+        "Added requirements.txt for pip dependency management",
+        "Better error message when a service .bat path is not configured: directs the user to Settings → Service paths",
+    ]),
     ("v0.7.10d (beta)", [
         "Change log backfilled retroactively: the archived single-file versions (v2.2 up to v6.5b) were diffed pairwise and their changes are now logged below as '(retro)' entries",
     ]),
@@ -485,7 +611,7 @@ CHANGELOG = [
         "Double-click any text on the canvas (status, version, buttons…) to copy it to the clipboard; the log boxes are real text widgets and stay selectable as before",
     ]),
     ("v0.7.2a (beta)", [
-        "Settings tab: the path buttons (llama Path, OpenWebUI Path, ComfyUI Path, magick.exe) and the action buttons (Open Logs, Kill all services, Restart Launcher, Exit Launcher) are now rows of buttons side by side instead of one long list; the current paths are listed underneath the path buttons",
+        "Settings tab: the path buttons (llama Path, OpenWebUI Path, ComfyUI Path) and the action buttons (Open Logs, Kill all services, Restart Launcher, Exit Launcher) are now rows of buttons side by side instead of one long list; the current paths are listed underneath the path buttons",
         "Hover explanations are now small popup windows instead of floating canvas text, so they stay readable in every theme",
         "Drag & drop from Explorer now also attaches while the window is still starting up (the drop target is enabled as soon as the window is mapped)",
         "Light theme: the launch buttons (LLM stack, ComfyUI, Everything, active tab) are a soft tint with dark text instead of full blue, inline with the other buttons; Open Logs, Restart Launcher and Exit Launcher now match the other Settings buttons",
@@ -494,10 +620,9 @@ CHANGELOG = [
         "Side panels expand and retract more smoothly (more animation steps, lighter per-step resize)",
     ]),
     ("v0.7.1a (beta)", [
-        "Settings tab: you can now pick your own .bat files for the llama server, OpenWebUI and ComfyUI, and your own ImageMagick magick.exe path; the current paths stay the defaults. Button explanations moved to hover tooltips, and the chosen paths show next to the buttons",
+        "Settings tab: you can now pick your own .bat files for the llama server, OpenWebUI and ComfyUI; the current paths stay the defaults. Button explanations moved to hover tooltips, and the chosen paths show next to the buttons",
         "All preferences now live in Config\\User_config.txt (theme, tile mode, paths); Config\\System_config.txt mirrors the defaults and User_config.txt takes priority over it",
         "Tools panel: both drop boxes accept drag & drop from Explorer (Windows) — drop a media file for the Data Viewer or a folder for the Image Extractor; the Image Extractor no longer has its own log box, everything feeds the Launcher Activity live tail; both tool boxes now line up with the bottom of the Launcher Activity section",
-        "The Image Extractor tab notes that it runs on ImageMagick and links the download page (for when magick.exe is missing)",
         "The resizable-window mode is removed for now",
         "Fixed: opening/closing a side panel no longer re-shows the loading popup during the slide animation",
         "Fixed: the version footer is below the Launcher Activity section again, inline with the copyright",

@@ -1,0 +1,35 @@
+# Logs
+Logs/
+*.log
+
+# Extracted images
+IMG_outputs/
+
+# User-specific config (System_config.txt stays in git as the template)
+Config/User_config.txt
+Config/theme.txt
+Config/tile_mode.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyd
+*.pyo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Build artifacts
+build/
+dist/
+*.spec
+
+# Backup versions (uncomment if you want to stop tracking old versions)
+# Backup_versions/

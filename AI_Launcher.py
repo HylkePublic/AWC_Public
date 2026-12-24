@@ -32,6 +32,17 @@ except Exception:
     tk = None
     messagebox = None
 
+try:
+    from tkinterdnd2 import DND_FILES, TkinterDnD
+    DND_AVAILABLE = True
+except ImportError:
+    DND_FILES = None
+    TkinterDnD = None
+    DND_AVAILABLE = False
+
+# Application modules live in the app/ subdirectory
+sys.path.insert(0, str(Path(__file__).resolve().parent / "app"))
+
 from launcher_config import *  # constants, config files, crash logger, archiving, helpers
 from services import ServicesMixin
 from log_handler import LogHandlerMixin
@@ -161,8 +172,8 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
         # shows, and _reveal_main_panel deiconifies the window once it closes.
         self.root.withdraw()
         self._apply_window_icon(self.root)
-        # All user preferences (theme, tile mode, service .bat paths,
-        # magick.exe path) come from Config/User_config.txt, which overrides
+        # All user preferences (theme, tile mode, service .bat paths)
+        # come from Config/User_config.txt, which overrides
         # the defaults mirrored in Config/System_config.txt. Theme and tile
         # mode are read from there before the startup popup is drawn.
         write_system_config()
@@ -170,6 +181,26 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
         self.theme_name = self.load_saved_theme()
         self.tile_mode = self.load_tile_mode()
         self._apply_config_paths()
+
+        # First-run setup wizard: if any service .bat path is missing, show
+        # the setup dialog before the main UI appears. Blocks until the user
+        # clicks Continue or Exit. Root stays withdrawn — the wizard is a
+        # standalone window.
+        from setup_wizard import SetupWizard, needs_setup
+        if needs_setup(self.cfg):
+            wizard = SetupWizard(
+                self.root,
+                self.cfg,
+                self.theme(),
+                save_callback=save_user_config,
+                icons_dir=ICONS_DIR,
+                dark=self.dark,
+            )
+            if not wizard.show():
+                self.root.destroy()
+                return
+            self._apply_config_paths()
+
         # Tools panel (scissors button): only one side panel (Extra's or
         # Tools) can be open at a time.
         self.tools_panel_open = False
@@ -179,8 +210,6 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
         self.log_button = None
         self.web_button = None
         self._no_browser_starts = set()
-        self._drop_procs = {}
-        self._drop_widgets = {}
         self._drop_logged = False
         self.last_media = None
         self.last_meta_lines = []
@@ -210,7 +239,6 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
         self.zoom_path = None
         self.zoom_from = None
         self._preview_rect = None
-        self._drop_error_reported = False
         self._grid_tiles = []
         self._grid_content_h = 0
         self._zoom_photo = None
@@ -372,9 +400,9 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
         self.root.bind("<F4>", lambda _e: self.toggle_comfy())
         self.root.bind("<F5>", lambda _e: self.toggle_all())
         self.root.bind("<F6>", lambda _e: self.restart_launcher())
-        # Windows drag & drop onto the window (WM_DROPFILES), once mapped
-        self.safe_after(600, lambda: enable_drop_target(self))
-        self.root.bind("<Map>", lambda _e: enable_drop_target(self))
+        # Arrow keys navigate images when zoomed (no-op otherwise)
+        self.root.bind("<Left>", lambda _e: self._zoom_navigate(-1))
+        self.root.bind("<Right>", lambda _e: self._zoom_navigate(1))
         self.safe_after(100, self.process_events)
         self.safe_after(500, self.monitor_processes)
         self.safe_after(500, self.poll_live_log)
@@ -385,13 +413,12 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
 
     def draw_ui(self):
         # every redraw recreates the embedded widget windows, so re-register
-        # them as drop targets (no-op for the ones already registered alive)
+        # them as drop targets (tkinterdnd2 handles duplicates gracefully)
         super().draw_ui()
-        if os.name == "nt":
-            try:
-                enable_drop_target(self)
-            except Exception:
-                pass
+        try:
+            enable_drop_target(self)
+        except Exception:
+            pass
 
 
     def process_events(self):
@@ -498,8 +525,13 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
                 _, path = event
                 if path not in self.extract_pngs:
                     self.extract_pngs.append(path)
-                if (self.panel_expanded and self.tools_panel_open
+                # Throttle grid rebuilds to ~2/second — rebuilding the grid
+                # widget on every PNG made the UI laggy during batch extraction
+                now = time.monotonic()
+                if (now - getattr(self, "_last_grid_refresh", 0.0) >= 0.5
+                        and self.panel_expanded and self.tools_panel_open
                         and self.tools_tab == "extract"):
+                    self._last_grid_refresh = now
                     self._refresh_extract_grid()
             elif event[0] == "extract_done":
                 _, text, ok, lines, pngs = event
@@ -510,23 +542,20 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
                 self._extract_running = False
                 if self.panel_expanded and self.tools_panel_open:
                     self.draw_ui()
-            elif event[0] == "drop_error":
-                if not getattr(self, "_drop_error_reported", False):
-                    self._drop_error_reported = True
-                    self.emit_log(f"Drag & drop error in window proc: {event[1]} "
-                                  f"(further drop errors suppressed)")
             elif event[0] == "drop":
                 self.handle_drop(event[1])
         self.safe_after(100, self.process_events)
 
 
     def _apply_config_paths(self):
-        """Point the service specs at the .bat paths from the user config
-        (the defaults stay the hardcoded C:\\DEV\\AI_Generation paths)."""
+        """Point the service specs at the .bat paths from the user config.
+        Empty string means not configured — the service cannot be launched
+        until the user sets a path in Settings."""
         for key, name in (("llama_bat", "llama"), ("openwebui_bat", "openwebui"), ("comfy_bat", "comfy")):
-            bat = Path(self.cfg.get(key) or DEFAULT_CONFIG[key])
+            raw = self.cfg.get(key) or DEFAULT_CONFIG.get(key) or ""
+            bat = Path(raw) if raw else Path("")
             PROCESS_SPECS[name]["bat"] = bat
-            PROCESS_SPECS[name]["cwd"] = bat.parent
+            PROCESS_SPECS[name]["cwd"] = bat.parent if str(bat) else APP_DIR
 
     def restart_launcher(self):
         """Start a fresh launcher process, then close this window without
@@ -636,171 +665,48 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
 
 
 
-def _report_drop_error(app, exc):
-    """Route a wndproc/registration exception to the event queue, but at
-    most once: a recurring low-level error must not spam the log on every
-    UI refresh."""
-    if getattr(app, "_drop_error_reported", False):
-        return
-    app._drop_error_reported = True
+def _on_dnd_drop(event, app):
+    """Handle a tkinterdnd2 <<Drop>> event: parse the dropped paths from
+    event.data (a Tcl list string) and route them through the event queue,
+    same as the old WM_DROPFILES handler did."""
     try:
-        app.events.put(("drop_error", repr(exc)))
+        paths = list(event.widget.tk.splitlist(event.data))
     except Exception:
-        pass
+        paths = [event.data] if event.data else []
+    paths = [p for p in paths if p]
+    if paths:
+        app.events.put(("drop", paths))
 
 
-def enable_drop_target(app, attempts=0):
-    """Windows drag & drop: accept files/folders dropped onto the window
-    (WM_DROPFILES via subclassed wndprocs). The dropped paths are routed
-    through the event queue, so the window proc never touches Tk directly.
-    The shell delivers WM_DROPFILES to the window actually under the mouse, so
-    the drop target is registered on the top-level frame, the Tk client window,
-    the canvas AND every embedded widget window (log boxes, menus, the
-    extractor grid); without those, drops onto the children are refused and the
-    shell shows the "no drop" cursor. draw_ui() re-runs this after every redraw
-    because the embedded widget windows are recreated there (destroyed widgets
-    and recycled HWNDs are detected via winfo_exists and re-registered).
-    64-bit-safe Get/SetWindowLongPtrW API is used throughout. The main window
-    is withdrawn during startup, so keep retrying until the real HWND exists
-    (also re-run on every <Map>)."""
-    if os.name != "nt":
+def enable_drop_target(app):
+    """Register drag & drop on the canvas and embedded widgets using
+    tkinterdnd2. This replaces ~150 lines of raw Win32 WM_DROPFILES window
+    subclassing — tkinterdnd2 handles HWND registration, window transparency,
+    and widget recreation on redraws automatically.
+
+    Safe to call repeatedly (after every draw_ui): drop_target_register is
+    idempotent and dnd_bind replaces the previous binding for <<Drop>>."""
+    if not DND_AVAILABLE:
         return
-    try:
-        import ctypes
-        from ctypes import wintypes
-        user32 = ctypes.windll.user32
-        shell32 = ctypes.windll.shell32
-        # 64-bit: GWLP_WNDPROC does not fit in 32 bits on x64, GetWindowLongW
-        # would truncate the old wndproc and crash the window
-        getptr = getattr(user32, "GetWindowLongPtrW", None) or user32.GetWindowLongW
-        setptr = getattr(user32, "SetWindowLongPtrW", None) or user32.SetWindowLongW
-        # without explicit restype/argtypes ctypes truncates pointers to
-        # 32 bits, which corrupts the old wndproc address on x64 Windows
-        getptr.restype = ctypes.c_void_p
-        getptr.argtypes = [wintypes.HWND, ctypes.c_int]
-        setptr.restype = ctypes.c_void_p
-        setptr.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_void_p]
-        user32.GetParent.restype = wintypes.HWND
-        user32.GetParent.argtypes = [wintypes.HWND]
-        user32.CallWindowProcW.restype = wintypes.LRESULT
-        user32.CallWindowProcW.argtypes = [ctypes.c_void_p, wintypes.HWND, wintypes.UINT,
-                                           wintypes.WPARAM, wintypes.LPARAM]
-        shell32.DragAcceptFiles.argtypes = [wintypes.HWND, wintypes.BOOL]
-        shell32.DragQueryFileW.restype = wintypes.UINT
-        shell32.DragQueryFileW.argtypes = [wintypes.HDROP, wintypes.UINT, wintypes.LPWSTR, wintypes.UINT]
-        shell32.DragFinish.argtypes = [wintypes.HDROP]
-        client = 0
+    targets = ("canvas", "log_text", "live_log_text", "meta_text",
+               "changes_text", "log_input", "grid_canvas")
+    for attr in targets:
+        w = getattr(app, attr, None)
+        if w is None:
+            continue
         try:
-            client = int(app.root.winfo_id())
+            if not w.winfo_exists():
+                continue
+            w.drop_target_register(DND_FILES)
+            w.dnd_bind("<<Drop>>", lambda e: _on_dnd_drop(e, app))
         except Exception:
-            client = 0
-        frame = 0
+            pass
+    if not getattr(app, "_drop_logged", False):
+        app._drop_logged = True
         try:
-            if client:
-                frame = user32.GetParent(client)
+            app.emit_log("Drag & drop enabled (tkinterdnd2).")
         except Exception:
-            frame = 0
-        if not frame:
-            try:
-                fr = app.root.wm_frame()
-                if fr:
-                    frame = int(fr, 16)
-            except Exception:
-                frame = 0
-        # candidate drop-target windows: frame and client (widget None = a
-        # permanent window, registered once) plus the canvas and every
-        # embedded widget window
-        candidates = []
-        if frame:
-            candidates.append((int(frame), None))
-        if client:
-            candidates.append((int(client), None))
-        for attr in ("canvas", "log_text", "live_log_text", "meta_text", "changes_text",
-                     "log_input", "grid_canvas", "log_menu", "theme_menu", "media_menu"):
-            w = getattr(app, attr, None)
-            if w is None:
-                continue
-            try:
-                candidates.append((int(w.winfo_id()), w))
-            except Exception:
-                pass
-        if not candidates:
-            if attempts < 30:
-                app.safe_after(500, lambda: enable_drop_target(app, attempts + 1))
-            else:
-                try:
-                    app.emit_log("Drag & drop could not be registered on this window; use the Browse buttons instead.")
-                except Exception:
-                    pass
-            return
-        procs = getattr(app, "_drop_procs", None)
-        if procs is None:
-            procs = app._drop_procs = {}
-        widgets = getattr(app, "_drop_widgets", None)
-        if widgets is None:
-            widgets = app._drop_widgets = {}
-        # prune registrations whose widget was destroyed by a previous redraw
-        # (and whose HWND was not recycled), so the dicts cannot grow forever
-        for stale in list(procs):
-            old = widgets.get(stale)
-            if old is None:
-                continue
-            try:
-                alive = bool(old.winfo_exists())
-            except Exception:
-                alive = False
-            if not alive:
-                procs.pop(stale, None)
-                widgets.pop(stale, None)
-        for hwnd, widget in candidates:
-            if hwnd in procs and hwnd in widgets:
-                old = widgets[hwnd]
-                if old is None:
-                    continue  # frame/client: registered once, they never die
-                try:
-                    alive = bool(old.winfo_exists())
-                except Exception:
-                    alive = False
-                if alive:
-                    continue
-                # the old widget was destroyed by draw_ui (its HWND may be
-                # reused by the new widget): drop the stale registration
-                procs.pop(hwnd, None)
-                widgets.pop(hwnd, None)
-            shell32.DragAcceptFiles(wintypes.HWND(hwnd), True)
-            prev = getptr(hwnd, -4)  # GWLP_WNDPROC
-
-            @ctypes.WINFUNCTYPE(wintypes.LRESULT, wintypes.HWND, wintypes.UINT,
-                                wintypes.WPARAM, wintypes.LPARAM)
-            def proc(h, msg, wparam, lparam, _prev=prev):
-                if msg == 0x0233:  # WM_DROPFILES
-                    try:
-                        count = shell32.DragQueryFileW(wparam, 0xFFFFFFFF, None, 0)
-                        paths = []
-                        for i in range(count):
-                            n = shell32.DragQueryFileW(wparam, i, None, 0)
-                            buf = ctypes.create_unicode_buffer(n + 1)
-                            shell32.DragQueryFileW(wparam, i, buf, n + 1)
-                            if buf.value:
-                                paths.append(buf.value)
-                        shell32.DragFinish(wparam)
-                        if paths:
-                            app.events.put(("drop", paths))
-                    except Exception as exc:
-                        _report_drop_error(app, exc)
-                    return 0
-                return user32.CallWindowProcW(_prev, h, msg, wparam, lparam)
-
-            procs[hwnd] = proc  # keep the callbacks alive
-            widgets[hwnd] = widget
-        if not getattr(app, "_drop_logged", False):
-            app._drop_logged = True
-            try:
-                app.emit_log("Drag & drop enabled on the launcher window.")
-            except Exception:
-                pass
-    except Exception as exc:
-        _report_drop_error(app, exc)
+            pass
 
 
 def main():
@@ -816,7 +722,9 @@ def main():
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except Exception:
             pass
-    root = tk.Tk()
+    root = TkinterDnD.Tk() if DND_AVAILABLE else tk.Tk()
+    root.withdraw()  # Hide immediately — prevents the empty window flickering
+                     # before LauncherApp finishes initializing
     app = LauncherApp(root)
     try:
         root.mainloop()
