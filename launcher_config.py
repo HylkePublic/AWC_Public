@@ -421,7 +421,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.10d (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.8.0a (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -492,6 +492,13 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.8.0a (beta)", [
+        "Service .bat paths are now auto-detected on first boot: scans %USERPROFILE% and C:/D:/E:/ roots for llama.cpp, OpenWebUI and ComfyUI in their default install locations, instead of hardcoded C:\\DEV\\AI_Generation paths",
+        "Drag & drop rebuilt on tkinterdnd2 (new dependency, see requirements.txt): replaces ~150 lines of raw Win32 WM_DROPFILES window subclassing with ~30 lines; drops now work reliably with window transparency and survive widget redraws",
+        "Added .gitignore: excludes Logs/, IMG_outputs/, Config/User_config.txt, Python cache files and IDE/OS artifacts",
+        "Added requirements.txt for pip dependency management",
+        "Better error message when a service .bat path is not configured: directs the user to Settings → Service paths",
+    ]),
     ("v0.7.10d (beta)", [
         "Change log backfilled retroactively: the archived single-file versions (v2.2 up to v6.5b) were diffed pairwise and their changes are now logged below as '(retro)' entries",
     ]),
