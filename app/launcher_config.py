@@ -421,7 +421,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.13b (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.13c (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -492,6 +492,10 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.13c (beta)", [
+        "Setup wizard now matches the main app's window chrome: DWM dark title bar (caption/border/text in theme colors), per-theme window alpha transparency, and favicon — all applied via the same code path as the main window",
+        "Setup wizard buttons restyled as flat theme-colored buttons with hover color swap (Enter/Leave bindings), matching the canvas button aesthetic; Continue uses the launch role",
+    ]),
     ("v0.7.13b (beta)", [
         "Fixed: main app window no longer flashes white during first-run setup — root stays withdrawn, wizard is a standalone window",
         "Fixed: setup wizard window enlarged (620x580) so all service rows and buttons are visible without cutoff",

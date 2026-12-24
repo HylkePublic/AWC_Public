@@ -193,6 +193,8 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
                 self.cfg,
                 self.theme(),
                 save_callback=save_user_config,
+                icons_dir=ICONS_DIR,
+                dark=self.dark,
             )
             if not wizard.show():
                 self.root.destroy()
