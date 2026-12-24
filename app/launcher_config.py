@@ -421,7 +421,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.13e (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.14a (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -492,6 +492,10 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.14a (beta)", [
+        "Split the 4100-line ui.py monolith into 6 focused modules: ui_themes.py, ui_draw.py, ui_widgets.py, ui_window.py, ui_main_panel.py, ui_panels.py — ui.py is now a thin backward-compatible re-export",
+        "Matrix easter egg optimized for smoothness: rain letters are pre-created once and updated via coords/itemconfigure (was delete+recreate ~960 items per frame); fades use a stipple overlay (was full draw_ui() redraw per frame); characters are stable per position (was random.choice flicker every frame)",
+    ]),
     ("v0.7.13e (beta)", [
         "Performance: EXR extraction no longer makes the app laggy — vectorized the PNG writer (was a Python row-loop with O(n²) string concat holding the GIL), replaced per-pixel np.power sRGB with a 4096-entry lookup table (~50x faster), float32 instead of float64, GIL yield between files, grid refreshes throttled to 2/second, progress events throttled to 5/second",
     ]),
