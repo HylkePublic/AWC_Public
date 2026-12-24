@@ -556,10 +556,11 @@ class MainPanelMixin:
 
     def start_matrix_egg(self):
         """Matrix sequence: fade to black, letter rain, fade into matrix theme.
-        Optimized: rain items are created ONCE and updated via coords/
-        itemconfigure (no delete+create churn per frame). Fades use a stipple
-        overlay instead of full draw_ui() redraws. Characters are stable per
-        position (no per-frame random flicker)."""
+
+        Layering (bottom to top): UI elements < black cover < rain < fade rect.
+        The black cover stays ABOVE the UI during rain so the theme switch is
+        always hidden. Rain items are pre-created once and updated via coords.
+        Characters mutate periodically for the classic Matrix feel."""
         self.cancel_matrix_egg()
         self._matrix_active = True
         self._matrix_phase = "fadein"
@@ -569,14 +570,21 @@ class MainPanelMixin:
         shades = self._matrix_shades()
         n_shades = len(shades)
 
-        # Rain columns with stable per-position characters
+        # Rain columns: every 10px (was 8px — fewer items = less lag).
         self._matrix_cols = [
             {"x": x, "y": -random.randint(0, 700), "speed": random.randint(8, 24),
              "chars": [random.choice(MATRIX_CHARS) for _ in range(n_shades)]}
-            for x in range(6, width, 8)
+            for x in range(6, width, 10)
         ]
 
-        # Pre-create all rain text items once (updated per-frame via coords)
+        # Black cover — created AFTER the existing UI was drawn, so it sits
+        # above the UI. NEVER lowered below the UI during the effect.
+        self._matrix_bg = self.canvas.create_rectangle(
+            0, 0, width, WINDOW_HEIGHT,
+            fill="#000000", outline="", tags=("matrix_egg",), state="hidden",
+        )
+
+        # Pre-create rain text items (above the black cover).
         self._matrix_items = []
         for col_idx, col in enumerate(self._matrix_cols):
             for i in range(n_shades):
@@ -590,17 +598,14 @@ class MainPanelMixin:
                 )
                 self._matrix_items.append(item)
 
-        # Pre-create the black background for the rain phase
-        self._matrix_bg = self.canvas.create_rectangle(
-            0, 0, width, WINDOW_HEIGHT,
-            fill="#000000", outline="", tags=("matrix_egg",), state="hidden",
-        )
-
-        # Pre-create the fade overlay (stipple-based, O(1) per frame)
+        # Fade overlay — always on the very top, used for fadein/outro.
         self._matrix_fade_rect = self.canvas.create_rectangle(
             0, 0, width, WINDOW_HEIGHT,
             fill="#000000", outline="", tags=("matrix_egg",), state="hidden",
         )
+
+        # Track per-item visibility to avoid redundant itemconfigure calls.
+        self._matrix_visible = [False] * len(self._matrix_items)
 
         self._matrix_frames = 0
         self._matrix_outro_frames = 0
@@ -624,6 +629,7 @@ class MainPanelMixin:
         self._matrix_items = []
         self._matrix_bg = None
         self._matrix_fade_rect = None
+        self._matrix_visible = []
         self._show_window_items()
         pending = getattr(self, "_matrix_pending_theme", None)
         if pending:
@@ -636,9 +642,6 @@ class MainPanelMixin:
 
 
     def _set_window_items_hidden(self, hidden):
-        # Canvas window items (embedded widgets) always render above polygon
-        # items, so they must be explicitly hidden while the rain overlay covers
-        # the panel; the next draw_ui recreates them visible again.
         state = "hidden" if hidden else "normal"
         for attr in ("_log_win", "_live_win", "_input_win", "_menu_win", "_changes_win", "_theme_win",
                      "_log_sb_win", "_live_sb_win", "_changes_sb_win",
@@ -662,10 +665,8 @@ class MainPanelMixin:
 
 
     def _draw_ui_faded(self, amount):
-        """Fast fade using a stipple overlay — O(1) per frame instead of a
-        full draw_ui() redraw. amount: 0 = no fade, 1 = full black.
-        Tk builtin stipples approximate alpha: gray75=25%, gray50=50%,
-        gray25=75%, gray12=88%, solid=100%."""
+        """Fade via stipple overlay — O(1) per frame.
+        amount: 0 = clear, 1 = solid black."""
         rect = getattr(self, "_matrix_fade_rect", None)
         if rect is None:
             return
@@ -673,11 +674,11 @@ class MainPanelMixin:
             self.canvas.itemconfigure(rect, state="hidden")
         elif amount >= 1.0:
             self.canvas.itemconfigure(rect, state="normal", stipple="")
-        elif amount < 0.3:
+        elif amount < 0.25:
             self.canvas.itemconfigure(rect, state="normal", stipple="gray75")
-        elif amount < 0.55:
+        elif amount < 0.5:
             self.canvas.itemconfigure(rect, state="normal", stipple="gray50")
-        elif amount < 0.8:
+        elif amount < 0.75:
             self.canvas.itemconfigure(rect, state="normal", stipple="gray25")
         else:
             self.canvas.itemconfigure(rect, state="normal", stipple="gray12")
@@ -691,16 +692,16 @@ class MainPanelMixin:
 
 
     def _draw_matrix_rain(self, fade_to_black, advance=True):
-        """Optimized rain: update pre-created items via coords/itemconfigure.
-        No delete+create per frame. No random.choice per frame (stable chars).
-        Blended colors precomputed once per frame, not per letter."""
+        """Update pre-created rain items. During pure rain (fade_to_black=0),
+        only coords+state are updated — fill colors never change, so we skip
+        itemconfigure(fill) entirely. Characters mutate periodically."""
         shades = self._matrix_shades()
         n_shades = len(shades)
         items = getattr(self, "_matrix_items", [])
+        visible = getattr(self, "_matrix_visible", [])
         if not items:
             return False
 
-        # Precompute fill colors once per frame
         if fade_to_black > 0:
             fills = [blend_colors(s, "#000000", fade_to_black) for s in shades]
         else:
@@ -710,16 +711,31 @@ class MainPanelMixin:
         for col_idx, col in enumerate(self._matrix_cols):
             if advance:
                 col["y"] += col["speed"]
+                # Character mutation: ~15% chance per column per frame to
+                # change one random character — classic Matrix shimmer.
+                if random.random() < 0.15:
+                    mi = random.randrange(n_shades)
+                    col["chars"][mi] = random.choice(MATRIX_CHARS)
+                    item = items[col_idx * n_shades + mi]
+                    self.canvas.itemconfigure(item, text=col["chars"][mi])
 
             base = col_idx * n_shades
             for i in range(n_shades):
                 yy = col["y"] - i * 14
-                item = items[base + i]
-                if 0 <= yy < WINDOW_HEIGHT:
+                idx = base + i
+                item = items[idx]
+                is_visible = 0 <= yy < WINDOW_HEIGHT
+
+                if is_visible:
                     self.canvas.coords(item, col["x"], yy)
-                    self.canvas.itemconfigure(item, fill=fills[i], state="normal")
-                else:
+                    if not visible[idx]:
+                        self.canvas.itemconfigure(item, state="normal")
+                        visible[idx] = True
+                    if fade_to_black > 0:
+                        self.canvas.itemconfigure(item, fill=fills[i])
+                elif visible[idx]:
                     self.canvas.itemconfigure(item, state="hidden")
+                    visible[idx] = False
 
             if col["y"] - (n_shades - 1) * 14 < WINDOW_HEIGHT:
                 still_falling = True
@@ -734,33 +750,33 @@ class MainPanelMixin:
         phase = getattr(self, "_matrix_phase", "rain")
 
         if phase == "fadein":
-            # Fast stipple-overlay fade to black (no full UI redraw)
             self._matrix_frames += 1
             amount = min(1.0, self._matrix_frames / MATRIX_FADE_FRAMES)
             self._draw_ui_faded(amount)
             if amount >= 1.0:
-                # Black is fully opaque: switch to matrix theme, start rain
+                # Screen is fully black — safe to switch theme now.
                 pending = getattr(self, "_matrix_pending_theme", None)
                 if pending:
                     self._matrix_pending_theme = None
                     self.theme_name = pending
                     self.apply_window_alpha()
                 self._matrix_phase = "rain"
-                # Hide fade overlay, show black bg + rain
+                # Swap fade rect → black cover. The black cover was created
+                # AFTER the UI was drawn, so it's already above the UI.
+                # Raise it (and rain above it) to be safe. All changes batch
+                # into one screen update — theme switch stays hidden.
                 if self._matrix_fade_rect:
                     self.canvas.itemconfigure(self._matrix_fade_rect, state="hidden")
                 if self._matrix_bg:
                     self.canvas.itemconfigure(self._matrix_bg, state="normal")
-                    self.canvas.tag_lower(self._matrix_bg)
+                    self.canvas.tag_raise(self._matrix_bg)
+                    for item in self._matrix_items:
+                        self.canvas.tag_raise(item)
                 self._hide_window_items()
             self._matrix_anim_id = self.safe_after(30, self._matrix_frame)
             return
 
         if phase == "rain":
-            # Rain on pure black — items already exist, just update positions
-            if self._matrix_bg:
-                self.canvas.itemconfigure(self._matrix_bg, state="normal")
-                self.canvas.tag_lower(self._matrix_bg)
             still_falling = self._draw_matrix_rain(0.0)
             self._matrix_frames += 1
             rain_frames = self._matrix_frames - MATRIX_FADE_FRAMES
@@ -772,16 +788,17 @@ class MainPanelMixin:
                 self._matrix_anim_id = self.safe_after(30, self._matrix_frame)
             return
 
-        # Outro: fade from black into matrix-themed panel.
-        # Draw the final UI once at t=0 (behind the overlay), then fade the
-        # black overlay out via stipple — no per-frame draw_ui() calls.
+        # Outro: reveal the matrix-themed UI.
+        # Layering: new UI < fade rect (black, fades out) < rain (fades to black).
         self._matrix_outro_frames += 1
         t = min(1.0, self._matrix_outro_frames / MATRIX_OUTRO_FRAMES)
 
         if self._matrix_outro_frames == 1:
-            # First outro frame: draw the matrix-themed UI behind the overlay
+            # Frame 1: draw new theme UI, then cover with black + rain.
+            # All within one handler — Tkinter batches, new UI never visible.
             self.canvas.delete("matrix_egg")
             self._matrix_items = []
+            self._matrix_visible = []
             self._matrix_bg = None
             self._matrix_fade_rect = None
             self._matrix_redraw = True
@@ -789,16 +806,16 @@ class MainPanelMixin:
                 self.draw_ui()
             finally:
                 self._matrix_redraw = False
-            # Re-create fade overlay on top, starting fully black
+            # Solid black cover above the new UI
             self._matrix_fade_rect = self.canvas.create_rectangle(
                 0, 0, width, WINDOW_HEIGHT,
-                fill="#000000", outline="", tags=("matrix_egg",),
+                fill="#000000", outline="", stipple="", tags=("matrix_egg",),
             )
-            self._hide_window_items()
-            # Re-create rain items on top of the fade overlay for the fade-out
+            # Rain items above the black cover
             shades = self._matrix_shades()
             n_shades = len(shades)
             self._matrix_items = []
+            self._matrix_visible = []
             for col_idx, col in enumerate(self._matrix_cols):
                 for i in range(n_shades):
                     item = self.canvas.create_text(
@@ -810,13 +827,15 @@ class MainPanelMixin:
                         state="hidden",
                     )
                     self._matrix_items.append(item)
+                    self._matrix_visible.append(False)
+            self._hide_window_items()
 
-        # Fade the black overlay out (1-t: starts at 1.0=black, ends at 0=clear)
+        # Fade the black cover out (reverse of fadein): solid → clear.
+        # amount goes from 1.0 (solid black) to 0.0 (fully clear).
         self._draw_ui_faded(1.0 - t)
-        # Rain keeps falling and fades with the black
+        # Rain keeps falling above the fading cover, letters blend to black.
         if t < 1.0:
             self._draw_matrix_rain(t)
-            # Keep rain above the fade overlay
             for item in self._matrix_items:
                 self.canvas.tag_raise(item)
 
@@ -826,13 +845,13 @@ class MainPanelMixin:
             self._matrix_anim_id = None
             self.canvas.delete("matrix_egg")
             self._matrix_items = []
+            self._matrix_visible = []
             self._matrix_bg = None
             self._matrix_fade_rect = None
             self._show_window_items()
             self.draw_ui()
         else:
             self._matrix_anim_id = self.safe_after(30, self._matrix_frame)
-
 
 
 
