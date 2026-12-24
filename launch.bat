@@ -1,7 +1,12 @@
 @echo off
 REM AI Workflow Center launcher
-REM Runs the app with pythonw (no console window).
-REM Requires Python 3.10+ with tkinter and dependencies from requirements.txt
+REM Self-minimizes to avoid console flash, then launches via pythonw.
+
+REM Self-hide: if not already relaunched as hidden, relaunch minimized and exit
+if not "%1"=="hidden" (
+    start /min cmd /c "%~f0" hidden
+    exit /b
+)
 
 cd /d "%~dp0"
 

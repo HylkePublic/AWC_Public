@@ -1,6 +1,6 @@
 """build_exe.py — build a standalone Windows .exe using PyInstaller.
 
-Usage:
+Usage (on Windows):
     pip install pyinstaller
     python build_exe.py
 
@@ -18,22 +18,59 @@ APP_NAME = "AIWorkflowCenter"
 ENTRY_POINT = "AI_Launcher.py"
 ICON = "Icons/favicon.ico"
 
-# Hidden imports that PyInstaller might miss
+# Hidden imports that PyInstaller's static analysis might miss.
+# The app/ modules are found via sys.path manipulation in AI_Launcher.py,
+# which PyInstaller can't follow — so list them explicitly.
 HIDDEN_IMPORTS = [
+    # Third-party dependencies
     "tkinterdnd2",
     "OpenEXR",
     "numpy",
-    "PIL",
+    # App modules (in app/ subdirectory)
+    "launcher_config",
+    "services",
+    "log_handler",
+    "tools_backend",
+    "setup_wizard",
+    "web_server",
+    # Split UI modules
+    "ui",
+    "ui_themes",
+    "ui_draw",
+    "ui_widgets",
+    "ui_window",
+    "ui_main_panel",
+    "ui_panels",
 ]
 
 
 def main():
+    if os.name != "nt":
+        print("WARNING: This script must be run on Windows to produce a .exe")
+        print("PyInstaller builds for the host platform only.")
+        sys.exit(1)
+
     # Check if PyInstaller is installed
     try:
         import PyInstaller  # noqa: F401
     except ImportError:
         print("PyInstaller not installed. Installing...")
         subprocess.check_call([sys.executable, "-m", "pip", "install", "pyinstaller"])
+
+    # Find tkinterdnd2's Tk extension DLLs — these must be bundled as data
+    tkdnd_data = []
+    try:
+        import tkinterdnd2
+        tkdnd_dir = os.path.dirname(tkinterdnd2.__file__)
+        for root, _dirs, files in os.walk(tkdnd_dir):
+            for f in files:
+                if f.endswith((".dll", ".so", ".dylib")):
+                    src = os.path.join(root, f)
+                    rel = os.path.relpath(src, tkdnd_dir)
+                    dest = os.path.join("tkinterdnd2", os.path.dirname(rel))
+                    tkdnd_data.append((src, dest))
+    except ImportError:
+        print("WARNING: tkinterdnd2 not installed — drag & drop won't work in the exe")
 
     # Build command
     cmd = [
@@ -51,6 +88,10 @@ def main():
     # Include the Icons folder and Config template
     cmd.extend(["--add-data", "Icons;Icons"])
     cmd.extend(["--add-data", "Config/System_config.txt;Config"])
+
+    # Include tkinterdnd2 binary files
+    for src, dest in tkdnd_data:
+        cmd.extend(["--add-data", f"{src};{dest}"])
 
     cmd.append(ENTRY_POINT)
 
