@@ -1,0 +1,9 @@
+# System_config.txt — default configuration of AI Workflow Center.
+# User_config.txt overrides these values key by key.
+
+theme = dark
+tile_mode = text
+llama_bat = C:\DEV\AI_Generation\llama Server.bat
+openwebui_bat = C:\DEV\AI_Generation\OpenWebUI\start-openwebui.bat
+comfy_bat = C:\DEV\AI_Generation\ComfyUI\ComfyUI_windows_portable\run_nvidia_gpu.bat
+magick = 

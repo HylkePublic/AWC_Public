@@ -1,0 +1,31 @@
+{
+  "mode": "icon",
+  "icon": "code",
+  "text": "A",
+  "font": "space-mono",
+  "spec": {
+    "shape": "hexagon",
+    "bg": {
+      "type": "linear",
+      "c1": "#06424f",
+      "c2": "#07020f",
+      "angle": 165
+    },
+    "border": {
+      "w": 0,
+      "color": "#1f2937"
+    },
+    "glyph": {
+      "color": "#f28e4d",
+      "size": 0.56,
+      "rot": 0,
+      "dx": 0,
+      "dy": 0,
+      "stroke": 1.75
+    },
+    "longShadow": true,
+    "drop": false,
+    "gloss": false,
+    "pad": 0
+  }
+}
