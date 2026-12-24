@@ -846,9 +846,11 @@ def _log_exr_error(src, message, exc_info=False):
 
 def extract_exr_file(src, dst):
     """Convert one .exr to a 16-bit sRGB PNG using OpenEXR + numpy + imageio.
-    Reads linear float RGB channels, applies linear->sRGB transform, and
-    writes a 16-bit PNG. Returns (True, "") on success, (False, error_message)
-    on failure. Errors are logged to Logs/Crash_logs/crash.log.
+    Handles RGB and RGBA (straight alpha) channel layouts — CorridorKey
+    exports Straight FG with an alpha channel. Applies linear->sRGB transform
+    to color channels only; alpha is scaled linearly. Returns (True, "") on
+    success, (False, error_message) on failure. Errors and channel diagnostics
+    are logged to Logs/Crash_logs/crash.log.
     Requires: pip install OpenEXR numpy imageio"""
     try:
         import numpy as np
@@ -857,32 +859,64 @@ def extract_exr_file(src, dst):
 
         with OpenEXR.File(str(src)) as exr:
             channels = exr.channels()
-            if "RGB" in channels:
-                pixels = channels["RGB"].pixels
+            channel_names = list(channels.keys())
+            _log_exr_error(src, f"DEBUG: available channels: {channel_names}")
+
+            color = None
+            alpha = None
+
+            # Try grouped channels first: "RGBA" or "RGB"
+            if "RGBA" in channels:
+                rgba = channels["RGBA"].pixels
+                color = rgba[..., :3]
+                alpha = rgba[..., 3:4]
+            elif "RGB" in channels:
+                color = channels["RGB"].pixels
+                if "A" in channels:
+                    alpha = channels["A"].pixels
+                    if alpha.ndim == 2:
+                        alpha = alpha[..., np.newaxis]
+            # Fall back to separate R, G, B (+ A) channels
             elif all(c in channels for c in ("R", "G", "B")):
-                pixels = np.stack(
+                color = np.stack(
                     [channels[c].pixels for c in ("R", "G", "B")], axis=-1
                 )
+                if "A" in channels:
+                    alpha = channels["A"].pixels
+                    if alpha.ndim == 2:
+                        alpha = alpha[..., np.newaxis]
             else:
-                available = list(channels.keys())
-                msg = f"No RGB channels found. Available channels: {available}"
+                msg = f"No RGB channels found. Available channels: {channel_names}"
                 _log_exr_error(src, msg)
                 return False, msg
 
-        if pixels.ndim == 2:
-            pixels = np.stack([pixels] * 3, axis=-1)
+        if color is None:
+            msg = f"Could not extract color channels. Available: {channel_names}"
+            _log_exr_error(src, msg)
+            return False, msg
 
-        pixels = np.clip(pixels.astype(np.float64), 0.0, 1.0)
-        # Linear -> sRGB transfer function
-        pixels = np.where(
-            pixels <= 0.0031308,
-            pixels * 12.92,
-            1.055 * np.power(pixels, 1.0 / 2.4) - 0.055,
+        if color.ndim == 2:
+            color = np.stack([color] * 3, axis=-1)
+
+        # Apply linear -> sRGB to color channels only
+        color = np.clip(color.astype(np.float64), 0.0, 1.0)
+        color = np.where(
+            color <= 0.0031308,
+            color * 12.92,
+            1.055 * np.power(color, 1.0 / 2.4) - 0.055,
         )
-        pixels = np.clip(pixels, 0.0, 1.0)
-        pixels_16 = (pixels * 65535.0).astype(np.uint16)
+        color = np.clip(color, 0.0, 1.0)
+        color_16 = (color * 65535.0).astype(np.uint16)
 
-        iio.imwrite(str(dst), pixels_16, extension=".png")
+        if alpha is not None:
+            # Alpha: straight (unpremultiplied), no sRGB transform needed
+            alpha = np.clip(alpha.astype(np.float64), 0.0, 1.0)
+            alpha_16 = (alpha * 65535.0).astype(np.uint16)
+            output = np.concatenate([color_16, alpha_16], axis=-1)
+        else:
+            output = color_16
+
+        iio.imwrite(str(dst), output, extension=".png")
         if not Path(dst).exists():
             msg = "imageio wrote no output file"
             _log_exr_error(src, msg)
