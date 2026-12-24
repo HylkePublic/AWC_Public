@@ -1,8 +1,8 @@
 """tools_backend.py — backend for the Tools panel: a media metadata reader
 (ported from the user's png_meta_extractor.py: PNG/JPEG/WebP/GIF/MP4/MOV
 parsers + ComfyUI graph and Automatic1111 parameter extraction) and the
-EXR -> PNG extraction helpers (OpenEXR + numpy + imageio conversion into
-IMG_outputs/<n>). Pure logic, no Tk."""
+EXR -> PNG extraction helpers (OpenEXR + numpy conversion with a built-in
+16-bit PNG writer, into IMG_outputs/<n>). Pure logic, no Tk."""
 
 import base64
 import json
@@ -844,18 +844,50 @@ def _log_exr_error(src, message, exc_info=False):
 
 
 
+def _write_png_16bit(path, pixels):
+    """Write a 16-bit RGB or RGBA PNG manually using struct + zlib.
+    Pillow/imageio don't support 16-bit RGBA, so we write the PNG directly.
+    pixels: numpy uint16 array of shape (height, width, 3) or (height, width, 4).
+    PNG stores 16-bit samples in big-endian byte order."""
+    import struct
+    import zlib
+
+    h, w, channels = pixels.shape
+    color_type = 6 if channels == 4 else 2  # 6=RGBA, 2=RGB
+
+    def chunk(tag, data):
+        c = struct.pack(">I", len(data)) + tag + data
+        c += struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        return c
+
+    sig = b"\x89PNG\r\n\x1a\n"
+    ihdr = chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 16, color_type, 0, 0, 0))
+
+    # Raw scanlines: filter byte 0 + big-endian uint16 pixel data per row
+    raw = b""
+    for row in pixels:
+        raw += b"\x00" + row.astype(">u2").tobytes()
+
+    idat = chunk(b"IDAT", zlib.compress(raw, 6))
+    iend = chunk(b"IEND", b"")
+
+    with open(path, "wb") as f:
+        f.write(sig + ihdr + idat + iend)
+
+
+
 def extract_exr_file(src, dst):
-    """Convert one .exr to a 16-bit sRGB PNG using OpenEXR + numpy + imageio.
+    """Convert one .exr to a 16-bit sRGB PNG using OpenEXR + numpy.
     Handles RGB and RGBA (straight alpha) channel layouts — CorridorKey
     exports Straight FG with an alpha channel. Applies linear->sRGB transform
-    to color channels only; alpha is scaled linearly. Returns (True, "") on
-    success, (False, error_message) on failure. Errors and channel diagnostics
-    are logged to Logs/Crash_logs/crash.log.
-    Requires: pip install OpenEXR numpy imageio"""
+    to color channels only; alpha is scaled linearly. PNG is written manually
+    (16-bit RGBA not supported by Pillow). Returns (True, "") on success,
+    (False, error_message) on failure. Errors and channel diagnostics are
+    logged to Logs/Crash_logs/crash.log.
+    Requires: pip install OpenEXR numpy"""
     try:
         import numpy as np
         import OpenEXR
-        import imageio.v3 as iio
 
         with OpenEXR.File(str(src)) as exr:
             channels = exr.channels()
@@ -916,14 +948,14 @@ def extract_exr_file(src, dst):
         else:
             output = color_16
 
-        iio.imwrite(str(dst), output, extension=".png")
+        _write_png_16bit(str(dst), output)
         if not Path(dst).exists():
-            msg = "imageio wrote no output file"
+            msg = "PNG writer produced no output file"
             _log_exr_error(src, msg)
             return False, msg
         return True, ""
     except ImportError as exc:
-        msg = f"Missing dependency: {exc}. Install with: pip install OpenEXR numpy imageio"
+        msg = f"Missing dependency: {exc}. Install with: pip install OpenEXR numpy"
         _log_exr_error(src, msg)
         return False, msg
     except Exception as exc:

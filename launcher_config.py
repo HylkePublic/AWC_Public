@@ -419,7 +419,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.12c (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.12d (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -490,6 +490,9 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.12d (beta)", [
+        "Fixed: 16-bit RGBA PNG writing — Pillow/imageio cannot handle 16-bit RGBA, replaced with a built-in PNG writer (struct + zlib) that writes proper 16-bit RGB/RGBA PNGs directly; imageio dependency removed",
+    ]),
     ("v0.7.12c (beta)", [
         "Fixed: EXR extraction now reads and preserves the alpha channel — CorridorKey exports Straight FG (foreground with straight/unpremultiplied alpha), output PNGs are now RGBA when alpha is present",
         "Added channel diagnostics to crash.log: every EXR extraction now logs the available channel names for debugging",
