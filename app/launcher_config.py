@@ -39,7 +39,9 @@ except Exception:
 #   <app folder>\Logs\Backup_logs   archived logs from previous sessions
 #   <app folder>\Logs\Crash_logs    crash reports (one crash.log per session)
 #   <app folder>\Icons             window icons (favicon.ico, icon-code.svg, png\icon-code-*.png)
-APP_DIR = Path(__file__).resolve().parent
+# APP_DIR is the project root (parent of the app/ package directory), so
+# Config/, Icons/, Logs/, IMG_outputs/ all resolve relative to the root.
+APP_DIR = Path(__file__).resolve().parent.parent
 
 # --- Service .bat auto-detection ---
 # Candidate locations scanned on first boot, in order. The first existing
@@ -419,7 +421,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.13a (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.13b (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -490,6 +492,11 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.13b (beta)", [
+        "Fixed: main app window no longer flashes white during first-run setup — root stays withdrawn, wizard is a standalone window",
+        "Fixed: setup wizard window enlarged (620x580) so all service rows and buttons are visible without cutoff",
+        "Reorganized file structure: all Python modules moved into app/ subfolder; root now only has launch.bat, AI_Launcher.py, build_exe.py, requirements.txt — easy to find the launcher",
+    ]),
     ("v0.7.13a (beta)", [
         "New first-run setup wizard: when service .bat paths are missing, a themed dialog appears before the main UI — browse for each service's .bat file, see found/missing status, or exit; paths save to User_config.txt immediately",
         "Added launch.bat: double-click to start the app with pythonw (no console window); auto-installs dependencies on first run",

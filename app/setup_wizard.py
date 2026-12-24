@@ -53,27 +53,29 @@ class SetupWizard:
         self.status_labels = {}
 
     def show(self):
-        """Show the dialog modally. Returns True if Continue, False if Exit."""
+        """Show the dialog modally. Returns True if Continue, False if Exit.
+        The dialog is standalone (not transient) so the main app window can
+        stay hidden during setup."""
         self.dialog = tk.Toplevel(self.root)
         self.dialog.title("AI Workflow Center — First-Time Setup")
-        self.dialog.geometry("560x420")
+        self.dialog.geometry("620x580")
         self.dialog.resizable(False, False)
         self.dialog.configure(bg=self.colors["bg"])
-        self.dialog.transient(self.root)
+        # No transient() — root stays withdrawn, dialog is independent
         self.dialog.grab_set()
 
         # Center on screen
         self.dialog.update_idletasks()
         sw = self.dialog.winfo_screenwidth()
         sh = self.dialog.winfo_screenheight()
-        x = (sw - 560) // 2
-        y = (sh - 420) // 2
-        self.dialog.geometry(f"560x420+{x}+{y}")
+        x = (sw - 620) // 2
+        y = (sh - 580) // 2
+        self.dialog.geometry(f"620x580+{x}+{y}")
 
         self._build_ui()
 
         self.dialog.protocol("WM_DELETE_WINDOW", self._on_exit)
-        self.root.wait_window(self.dialog)
+        self.dialog.wait_window()
         return self.result
 
     def _build_ui(self):
@@ -147,10 +149,10 @@ class SetupWizard:
 
         row = tk.Frame(parent, bg=c["panel"], highlightbackground=c["border"],
                        highlightthickness=1)
-        row.pack(fill="x", pady=(0, 8), ipady=8)
+        row.pack(fill="x", pady=(0, 6))
 
         inner = tk.Frame(row, bg=c["panel"])
-        inner.pack(fill="x", padx=12, pady=8)
+        inner.pack(fill="x", padx=12, pady=6)
 
         # Service name + status
         left = tk.Frame(inner, bg=c["panel"])

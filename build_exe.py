@@ -42,6 +42,7 @@ def main():
         "--windowed",
         f"--name={APP_NAME}",
         f"--icon={ICON}",
+        "--paths=app",
     ]
 
     for imp in HIDDEN_IMPORTS:
