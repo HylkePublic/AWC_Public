@@ -4018,13 +4018,14 @@ class PanelsMixin:
         for src in exr_files:
             done += 1
             dst = batch_dir / (src.stem + ".png")
-            if extract_exr_file(src, dst):
+            ok, err = extract_exr_file(src, dst)
+            if ok:
                 line = f"[OK] {src.name} -> {dst.name}"
                 pngs.append(str(dst))
                 self.events.put(("extract_png", str(dst)))
             else:
                 failed += 1
-                line = f"[FAILED] {src.name}"
+                line = f"[FAILED] {src.name}: {err}"
             lines.append(line)
             self.emit_log(f"EXR {line}")
             self.events.put(("extract_progress", f"{done}/{total}: {src.name}", done / total))

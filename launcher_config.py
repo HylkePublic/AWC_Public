@@ -419,7 +419,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.12a (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.12b (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -490,6 +490,9 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.12b (beta)", [
+        "Fixed: EXR extraction errors are now logged to Logs/Crash_logs/crash.log with full traceback, and the actual error message is shown in the extraction results instead of a silent failure",
+    ]),
     ("v0.7.12a (beta)", [
         "Image Extractor now converts EXR to 16-bit sRGB PNGs entirely in Python using OpenEXR + numpy + imageio — no external tools required",
         "Removed the external converter path picker from Settings; the Image Extractor works out of the box after installing dependencies",

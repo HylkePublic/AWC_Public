@@ -828,10 +828,27 @@ def next_batch_dir(root):
 
 
 
+def _log_exr_error(src, message, exc_info=False):
+    """Write EXR extraction errors to the crash log for debugging."""
+    try:
+        CRASH_LOG_DIR.mkdir(parents=True, exist_ok=True)
+        with (CRASH_LOG_DIR / "crash.log").open("a", encoding="utf-8") as f:
+            f.write(f"--- EXR extraction error: {src} ---\n")
+            f.write(f"{message}\n")
+            if exc_info:
+                import traceback
+                f.write(traceback.format_exc())
+            f.write("\n")
+    except Exception:
+        pass
+
+
+
 def extract_exr_file(src, dst):
     """Convert one .exr to a 16-bit sRGB PNG using OpenEXR + numpy + imageio.
     Reads linear float RGB channels, applies linear->sRGB transform, and
-    writes a 16-bit PNG. Returns True on success, False on failure.
+    writes a 16-bit PNG. Returns (True, "") on success, (False, error_message)
+    on failure. Errors are logged to Logs/Crash_logs/crash.log.
     Requires: pip install OpenEXR numpy imageio"""
     try:
         import numpy as np
@@ -847,7 +864,10 @@ def extract_exr_file(src, dst):
                     [channels[c].pixels for c in ("R", "G", "B")], axis=-1
                 )
             else:
-                return False
+                available = list(channels.keys())
+                msg = f"No RGB channels found. Available channels: {available}"
+                _log_exr_error(src, msg)
+                return False, msg
 
         if pixels.ndim == 2:
             pixels = np.stack([pixels] * 3, axis=-1)
@@ -863,9 +883,19 @@ def extract_exr_file(src, dst):
         pixels_16 = (pixels * 65535.0).astype(np.uint16)
 
         iio.imwrite(str(dst), pixels_16, extension=".png")
-        return Path(dst).exists()
-    except Exception:
-        return False
+        if not Path(dst).exists():
+            msg = "imageio wrote no output file"
+            _log_exr_error(src, msg)
+            return False, msg
+        return True, ""
+    except ImportError as exc:
+        msg = f"Missing dependency: {exc}. Install with: pip install OpenEXR numpy imageio"
+        _log_exr_error(src, msg)
+        return False, msg
+    except Exception as exc:
+        msg = f"{type(exc).__name__}: {exc}"
+        _log_exr_error(src, msg, exc_info=True)
+        return False, msg
 
 
 

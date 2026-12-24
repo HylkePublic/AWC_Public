@@ -293,7 +293,7 @@ def _extract_worker(job, folder, files):
         for src in files:
             dst = batch / (src.stem + ".png")
             try:
-                ok = bool(extract_exr_file(src, dst))
+                ok, _err = extract_exr_file(src, dst)
             except Exception:
                 ok = False
             with JOBS_LOCK:
