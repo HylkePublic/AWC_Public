@@ -178,6 +178,25 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
         self.theme_name = self.load_saved_theme()
         self.tile_mode = self.load_tile_mode()
         self._apply_config_paths()
+
+        # First-run setup wizard: if any service .bat path is missing, show
+        # the setup dialog before the main UI appears. Blocks until the user
+        # clicks Continue or Exit.
+        from setup_wizard import SetupWizard, needs_setup
+        if needs_setup(self.cfg):
+            self.root.deiconify()
+            wizard = SetupWizard(
+                self.root,
+                self.cfg,
+                self.theme(),
+                save_callback=save_user_config,
+            )
+            if not wizard.show():
+                self.root.destroy()
+                return
+            self._apply_config_paths()
+            self.root.withdraw()
+
         # Tools panel (scissors button): only one side panel (Extra's or
         # Tools) can be open at a time.
         self.tools_panel_open = False

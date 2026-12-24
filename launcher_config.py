@@ -419,7 +419,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.12d (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.13a (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -490,6 +490,11 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.13a (beta)", [
+        "New first-run setup wizard: when service .bat paths are missing, a themed dialog appears before the main UI — browse for each service's .bat file, see found/missing status, or exit; paths save to User_config.txt immediately",
+        "Added launch.bat: double-click to start the app with pythonw (no console window); auto-installs dependencies on first run",
+        "Added build_exe.py: builds a standalone AIWorkflowCenter.exe via PyInstaller (pip install pyinstaller && python build_exe.py) for distribution to PCs without Python",
+    ]),
     ("v0.7.12d (beta)", [
         "Fixed: 16-bit RGBA PNG writing — Pillow/imageio cannot handle 16-bit RGBA, replaced with a built-in PNG writer (struct + zlib) that writes proper 16-bit RGB/RGBA PNGs directly; imageio dependency removed",
     ]),
