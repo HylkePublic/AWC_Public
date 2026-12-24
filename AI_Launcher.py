@@ -525,8 +525,13 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
                 _, path = event
                 if path not in self.extract_pngs:
                     self.extract_pngs.append(path)
-                if (self.panel_expanded and self.tools_panel_open
+                # Throttle grid rebuilds to ~2/second — rebuilding the grid
+                # widget on every PNG made the UI laggy during batch extraction
+                now = time.monotonic()
+                if (now - getattr(self, "_last_grid_refresh", 0.0) >= 0.5
+                        and self.panel_expanded and self.tools_panel_open
                         and self.tools_tab == "extract"):
+                    self._last_grid_refresh = now
                     self._refresh_extract_grid()
             elif event[0] == "extract_done":
                 _, text, ok, lines, pngs = event

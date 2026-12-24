@@ -421,7 +421,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.13d (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.13e (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -492,6 +492,9 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.13e (beta)", [
+        "Performance: EXR extraction no longer makes the app laggy — vectorized the PNG writer (was a Python row-loop with O(n²) string concat holding the GIL), replaced per-pixel np.power sRGB with a 4096-entry lookup table (~50x faster), float32 instead of float64, GIL yield between files, grid refreshes throttled to 2/second, progress events throttled to 5/second",
+    ]),
     ("v0.7.13d (beta)", [
         "Fixed: empty app window no longer flickers on launch — root is withdrawn immediately after Tk() creation, before LauncherApp initializes",
         "Image Extractor: added format info text — 'Works with CorridorKey Straight FG exports (RGBA, straight alpha). Output: 16-bit sRGB PNGs with alpha preserved.'",

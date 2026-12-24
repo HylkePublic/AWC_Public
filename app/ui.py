@@ -4066,7 +4066,11 @@ class PanelsMixin:
         done = failed = 0
         lines = [f"Output folder: {batch_dir}"]
         pngs = []
+        import time as _time
+        last_progress = 0.0
         for src in exr_files:
+            # Yield the GIL so the UI thread stays responsive during extraction
+            _time.sleep(0.005)
             done += 1
             dst = batch_dir / (src.stem + ".png")
             ok, err = extract_exr_file(src, dst)
@@ -4079,7 +4083,11 @@ class PanelsMixin:
                 line = f"[FAILED] {src.name}: {err}"
             lines.append(line)
             self.emit_log(f"EXR {line}")
-            self.events.put(("extract_progress", f"{done}/{total}: {src.name}", done / total))
+            # Throttle progress events to ~5/second instead of every file
+            now = _time.monotonic()
+            if now - last_progress >= 0.2 or done == total:
+                last_progress = now
+                self.events.put(("extract_progress", f"{done}/{total}: {src.name}", done / total))
         success = total - failed
         if failed == 0:
             text = f"Success: {success}/{total} PNGs saved to IMG_outputs\\{batch_dir.name}"
