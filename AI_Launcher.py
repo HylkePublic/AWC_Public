@@ -400,6 +400,9 @@ class LauncherApp(ServicesMixin, LogHandlerMixin, WindowMixin, MainPanelMixin, P
         self.root.bind("<F4>", lambda _e: self.toggle_comfy())
         self.root.bind("<F5>", lambda _e: self.toggle_all())
         self.root.bind("<F6>", lambda _e: self.restart_launcher())
+        # Arrow keys navigate images when zoomed (no-op otherwise)
+        self.root.bind("<Left>", lambda _e: self._zoom_navigate(-1))
+        self.root.bind("<Right>", lambda _e: self._zoom_navigate(1))
         self.safe_after(100, self.process_events)
         self.safe_after(500, self.monitor_processes)
         self.safe_after(500, self.poll_live_log)
@@ -715,6 +718,8 @@ def main():
         except Exception:
             pass
     root = TkinterDnD.Tk() if DND_AVAILABLE else tk.Tk()
+    root.withdraw()  # Hide immediately — prevents the empty window flickering
+                     # before LauncherApp finishes initializing
     app = LauncherApp(root)
     try:
         root.mainloop()

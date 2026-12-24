@@ -1828,6 +1828,46 @@ class WindowMixin:
                 return
 
 
+    def _zoom_navigate(self, direction):
+        """Cycle through images while zoomed. direction=+1 for next, -1 for
+        previous. Uses media_files for Data Viewer, extract_pngs for Extractor.
+        Wraps around at both ends. No-op if not zoomed or only one image.
+        Does NOT call _select_media_file (it would clear zoom_path)."""
+        if getattr(self, "zoom_path", None) is None:
+            return
+        zoom_from = getattr(self, "zoom_from", None)
+        if zoom_from == "data":
+            files = getattr(self, "media_files", [])
+            if len(files) < 2:
+                return
+            idx = getattr(self, "media_index", 0)
+            idx = (idx + direction) % len(files)
+            self.media_index = idx
+            path = files[idx]
+            self.zoom_path = path
+            self.last_media = path
+            # Load metadata in background if not cached (same as _select_media_file
+            # but without clearing zoom_path/zoom_from)
+            cached = self.meta_cache.get(path)
+            if cached is not None:
+                self.last_meta_lines = cached
+            else:
+                self.last_meta_lines = []
+                threading.Thread(target=self._meta_worker, args=(path,), daemon=True).start()
+        elif zoom_from == "extract":
+            pngs = getattr(self, "extract_pngs", [])
+            if len(pngs) < 2:
+                return
+            current = self.zoom_path
+            try:
+                idx = pngs.index(current)
+            except ValueError:
+                idx = 0
+            idx = (idx + direction) % len(pngs)
+            self.zoom_path = pngs[idx]
+        self.draw_ui()
+
+
     def on_canvas_press(self, event):
         if getattr(self, "zoom_path", None) is not None:
             # zoomed preview: any click anywhere minimizes it again
@@ -3599,7 +3639,8 @@ class PanelsMixin:
         )
         self.canvas.create_text(
             panel_x + PANEL_MARGIN, 64, anchor="nw",
-            text="click anywhere to go back", font=("Segoe UI", 9),
+            text="scroll or ← → to browse  •  click anywhere to go back",
+            font=("Segoe UI", 9),
             fill=colors["muted"], tags=("zoom_overlay",),
         )
         avail_w, avail_h = PANEL_CONTENT_WIDTH - 32, WINDOW_HEIGHT - 160
@@ -3624,10 +3665,15 @@ class PanelsMixin:
 
 
     def on_canvas_wheel(self, event, delta=None):
-        """Mouse wheel over the extractor grid scrolls the thumbnail grid."""
+        """Mouse wheel: when zoomed, cycles through images; otherwise scrolls
+        the extractor thumbnail grid."""
         d = delta if delta is not None else getattr(event, "delta", 0)
         if not d:
             return
+        # When zoomed, scroll wheel cycles through images
+        if getattr(self, "zoom_path", None) is not None:
+            self._zoom_navigate(-1 if d > 0 else 1)
+            return "break"
         rect = getattr(self, "_grid_rect", None)
         if (rect is not None and self.panel_expanded and self.tools_panel_open
                 and self.tools_tab == "extract"
@@ -3922,7 +3968,7 @@ class PanelsMixin:
         Progress goes to the Launcher Activity live tail (no own log box here)."""
         box_y = 142
         draw_rounded(
-            self.canvas, panel_x + PANEL_MARGIN, box_y, PANEL_CONTENT_WIDTH, 120, 12,
+            self.canvas, panel_x + PANEL_MARGIN, box_y, PANEL_CONTENT_WIDTH, 140, 12,
             fill=colors["panel"], outline=colors["border"], outline2=colors.get("border_stops") or colors.get("border2"), width=1, dash=(4, 4),
         )
         self.canvas.create_text(
@@ -3930,19 +3976,24 @@ class PanelsMixin:
             text="Image Extractor: drop a folder of .exr files here, or browse",
             font=("Segoe UI", 9, "bold"), fill=colors["fg"],
         )
+        self.canvas.create_text(
+            panel_x + PANEL_MARGIN + 24, box_y + 36, anchor="nw",
+            text="Works with CorridorKey Straight FG exports (RGBA, straight alpha).\nOutput: 16-bit sRGB PNGs with alpha preserved.",
+            font=("Segoe UI", 8), fill=colors["muted"],
+        )
         self.add_button(
-            panel_x + PANEL_MARGIN + 24, box_y + 62, 150, 34, "Browse folder…",
+            panel_x + PANEL_MARGIN + 24, box_y + 82, 150, 34, "Browse folder…",
             self.browse_extract_folder, "secondary", ("Segoe UI", 9, "bold"),
             hint="Pick a folder with .exr files",
         )
         self.canvas.create_text(
-            panel_x + PANEL_MARGIN + 186, box_y + 79, anchor="w",
+            panel_x + PANEL_MARGIN + 186, box_y + 99, anchor="w",
             text=str(self.extract_folder) if self.extract_folder else "no folder selected yet",
             font=("Segoe UI", 9),
             fill=colors["fg"] if self.extract_folder else colors["muted"],
         )
         extract_button = self.add_button(
-            panel_x + PANEL_MARGIN + PANEL_CONTENT_WIDTH - 12 - 144, box_y + 62, 144, 34, "Extract",
+            panel_x + PANEL_MARGIN + PANEL_CONTENT_WIDTH - 12 - 144, box_y + 82, 144, 34, "Extract",
             self.run_exr_extraction, "secondary", ("Segoe UI", 9, "bold"),
             hint="Convert all .exr files in the folder to 16-bit sRGB PNGs",
         )
@@ -3956,7 +4007,7 @@ class PanelsMixin:
         else:
             status_color = colors["muted"]
         self.canvas.create_text(
-            panel_x + PANEL_MARGIN, box_y + 134, anchor="w",
+            panel_x + PANEL_MARGIN, box_y + 154, anchor="w",
             text=self.extract_status_text or "Idle.",
             font=("Segoe UI", 10, "bold"), fill=status_color,
         )
