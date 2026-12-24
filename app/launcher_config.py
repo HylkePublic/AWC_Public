@@ -421,7 +421,7 @@ BUTTON_RADIUS = 6
 # Single source of truth for the app name and version: edit WINDOW_TITLE only.
 # The canvas header and the footer version are derived from this one string;
 # the window title bar uses WINDOW_BAR_TITLE (program name + version only).
-WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.14a (beta)"
+WINDOW_TITLE = "AI Workflow Center, server monitoring & data extraction v0.7.14b (beta)"
 
 # VERSION is everything after the last " v" in the title, so it can carry a
 # subtitle as well, e.g. "v0.6.22d (beta)".
@@ -492,6 +492,11 @@ MATRIX_MAX_FRAMES = 100
 
 # Shown in the Extra panel's "Change log" tab, newest first.
 CHANGELOG = [
+    ("v0.7.14b (beta)", [
+        "Matrix easter egg fixed: black cover now stays ABOVE the UI during rain (was lowered below it, exposing the old theme during the theme switch); theme change is fully hidden behind the black + falling letters",
+        "Matrix rain letters now mutate as they fall (~15% chance per column per frame to change a character) — restores the classic Matrix shimmer instead of static letters",
+        "Matrix rain performance: columns every 10px (was 8px), visibility tracking avoids redundant itemconfigure calls, fill colors only updated during outro fade (not every rain frame)",
+    ]),
     ("v0.7.14a (beta)", [
         "Split the 4100-line ui.py monolith into 6 focused modules: ui_themes.py, ui_draw.py, ui_widgets.py, ui_window.py, ui_main_panel.py, ui_panels.py — ui.py is now a thin backward-compatible re-export",
         "Matrix easter egg optimized for smoothness: rain letters are pre-created once and updated via coords/itemconfigure (was delete+recreate ~960 items per frame); fades use a stipple overlay (was full draw_ui() redraw per frame); characters are stable per position (was random.choice flicker every frame)",
