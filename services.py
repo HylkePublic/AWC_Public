@@ -253,6 +253,12 @@ class ServicesMixin:
             if old_handle is not None:
                 old_handle.close()
             batch_path = spec["bat"]
+            if not str(batch_path):
+                self.emit_log(
+                    f"{spec['label']} path is not configured. "
+                    f"Set it in Settings → Service paths, or place the .bat in a default location."
+                )
+                return None
             if not batch_path.is_file():
                 self.emit_log(f"Missing batch file: {batch_path}")
                 return None

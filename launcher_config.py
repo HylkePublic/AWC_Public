@@ -33,8 +33,6 @@ except Exception:
 
 
 # Paths and folder layout
-ROOT_DIR = Path(r"C:\DEV\AI_Generation")
-
 # The launcher itself lives in its own program folder; its logs live in a
 # Logs subfolder beside it:
 #   <app folder>\Logs\Active_logs   current session logs
@@ -43,11 +41,87 @@ ROOT_DIR = Path(r"C:\DEV\AI_Generation")
 #   <app folder>\Icons             window icons (favicon.ico, icon-code.svg, png\icon-code-*.png)
 APP_DIR = Path(__file__).resolve().parent
 
-LLAMA_BAT = ROOT_DIR / "llama Server.bat"
+# --- Service .bat auto-detection ---
+# Candidate locations scanned on first boot, in order. The first existing
+# .bat wins. Users can override any path in Config/User_config.txt or via
+# the Settings tab.
 
-OPENWEBUI_BAT = ROOT_DIR / "OpenWebUI" / "start-openwebui.bat"
+def _user_profile() -> Path:
+    return Path(os.environ.get("USERPROFILE", str(Path.home())))
 
-COMFY_BAT = ROOT_DIR / "ComfyUI" / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat"
+
+def _drive_roots():
+    roots = [Path("C:/"), Path("D/"), Path("E/")]
+    return [r for r in roots if r.exists()]
+
+
+LLAMA_BAT_CANDIDATES = [
+    _user_profile() / "llama.cpp" / "llama Server.bat",
+    _user_profile() / "llama.cpp" / "llama-server.bat",
+    _user_profile() / "llama" / "llama Server.bat",
+    _user_profile() / "Documents" / "llama.cpp" / "llama Server.bat",
+] + [
+    root / "llama.cpp" / "llama Server.bat" for root in _drive_roots()
+] + [
+    root / "llama.cpp" / "llama-server.bat" for root in _drive_roots()
+] + [
+    root / "llama" / "llama Server.bat" for root in _drive_roots()
+]
+
+OPENWEBUI_BAT_CANDIDATES = [
+    _user_profile() / "OpenWebUI" / "start-openwebui.bat",
+    _user_profile() / "OpenWebUI" / "start_openwebui.bat",
+    _user_profile() / "openwebui" / "start-openwebui.bat",
+    _user_profile() / "Documents" / "OpenWebUI" / "start-openwebui.bat",
+] + [
+    root / "OpenWebUI" / "start-openwebui.bat" for root in _drive_roots()
+] + [
+    root / "openwebui" / "start-openwebui.bat" for root in _drive_roots()
+]
+
+COMFY_BAT_CANDIDATES = [
+    _user_profile() / "ComfyUI" / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat",
+    _user_profile() / "ComfyUI" / "run_nvidia_gpu.bat",
+    _user_profile() / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat",
+    _user_profile() / "Documents" / "ComfyUI" / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat",
+] + [
+    root / "ComfyUI" / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat" for root in _drive_roots()
+] + [
+    root / "ComfyUI" / "run_nvidia_gpu.bat" for root in _drive_roots()
+] + [
+    root / "ComfyUI_windows_portable" / "run_nvidia_gpu.bat" for root in _drive_roots()
+]
+
+
+def _first_existing(candidates):
+    """Return the first candidate path that exists as a file, or empty string."""
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                return str(candidate)
+        except Exception:
+            continue
+    return ""
+
+
+def detect_service_paths():
+    """Scan candidate locations for each service's .bat file.
+    Returns a dict with 'llama_bat', 'openwebui_bat', 'comfy_bat' keys.
+    Empty string means not found — the user will need to set it manually."""
+    return {
+        "llama_bat": _first_existing(LLAMA_BAT_CANDIDATES),
+        "openwebui_bat": _first_existing(OPENWEBUI_BAT_CANDIDATES),
+        "comfy_bat": _first_existing(COMFY_BAT_CANDIDATES),
+    }
+
+
+# Detected at import time; used as defaults in DEFAULT_CONFIG.
+# These are Path objects for backward compatibility with PROCESS_SPECS.
+_detected = detect_service_paths()
+LLAMA_BAT = Path(_detected["llama_bat"]) if _detected["llama_bat"] else Path("")
+OPENWEBUI_BAT = Path(_detected["openwebui_bat"]) if _detected["openwebui_bat"] else Path("")
+COMFY_BAT = Path(_detected["comfy_bat"]) if _detected["comfy_bat"] else Path("")
+ROOT_DIR = LLAMA_BAT.parent if str(LLAMA_BAT) else APP_DIR
 
 LOGS_ROOT = APP_DIR / "Logs"
 
@@ -116,9 +190,9 @@ CONFIG_KEYS = ("theme", "tile_mode", "llama_bat", "openwebui_bat", "comfy_bat", 
 DEFAULT_CONFIG = {
     "theme": "dark",
     "tile_mode": "text",
-    "llama_bat": str(LLAMA_BAT),
-    "openwebui_bat": str(OPENWEBUI_BAT),
-    "comfy_bat": str(COMFY_BAT),
+    "llama_bat": _detected["llama_bat"],
+    "openwebui_bat": _detected["openwebui_bat"],
+    "comfy_bat": _detected["comfy_bat"],
     # empty = auto-detect magick.exe (PATH / known install locations)
     "magick": "",
     # webpage interface (web_server.py): empty token = generated once and saved,
@@ -358,11 +432,19 @@ APP_LABEL = WINDOW_TITLE[: -len(VERSION)].rstrip()
 WINDOW_BAR_TITLE = f"{APP_LABEL.partition(',')[0].strip()} {VERSION}"
 
 
+def _spec_cwd(bat_path):
+    """Return the working directory for a service: the .bat's parent if set,
+    otherwise the app directory as a safe fallback."""
+    if bat_path and str(bat_path):
+        return bat_path.parent
+    return APP_DIR
+
+
 PROCESS_SPECS = {
     "llama": {
         "label": "llama server",
         "bat": LLAMA_BAT,
-        "cwd": ROOT_DIR,
+        "cwd": _spec_cwd(LLAMA_BAT),
         "log": "llama-server.log",
         "match": ("llama server.bat", "llama-server", "llama_server", "llama.exe"),
         "urls": LLAMA_URLS,
@@ -370,7 +452,7 @@ PROCESS_SPECS = {
     "openwebui": {
         "label": "OpenWebUI",
         "bat": OPENWEBUI_BAT,
-        "cwd": OPENWEBUI_BAT.parent,
+        "cwd": _spec_cwd(OPENWEBUI_BAT),
         "log": "openwebui.log",
         "match": ("open-webui", "OpenWebUI", "start-openwebui.bat"),
         "urls": (OPENWEBUI_URL,),
@@ -378,7 +460,7 @@ PROCESS_SPECS = {
     "comfy": {
         "label": "ComfyUI",
         "bat": COMFY_BAT,
-        "cwd": COMFY_BAT.parent,
+        "cwd": _spec_cwd(COMFY_BAT),
         "log": "comfyui.log",
         "urls": COMFY_URLS,
         "match": ("ComfyUI_windows_portable", "run_nvidia_gpu.bat", "ComfyUI\\main.py"),

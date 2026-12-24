@@ -1,9 +1,11 @@
 # System_config.txt — default configuration of AI Workflow Center.
 # User_config.txt overrides these values key by key.
+# Service .bat paths are auto-detected on first boot from common install
+# locations. Empty means not found — set them manually in Settings or here.
 
 theme = dark
 tile_mode = text
-llama_bat = C:\DEV\AI_Generation\llama Server.bat
-openwebui_bat = C:\DEV\AI_Generation\OpenWebUI\start-openwebui.bat
-comfy_bat = C:\DEV\AI_Generation\ComfyUI\ComfyUI_windows_portable\run_nvidia_gpu.bat
+llama_bat = 
+openwebui_bat = 
+comfy_bat = 
 magick = 
