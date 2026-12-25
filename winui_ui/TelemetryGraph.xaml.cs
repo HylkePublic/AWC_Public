@@ -5,7 +5,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Windows.Devices.Input;
 using Windows.Foundation;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
 
@@ -70,11 +69,6 @@ public sealed partial class TelemetryGraph : UserControl
     private void GraphSurface_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
         var point = e.GetCurrentPoint(GraphSurface);
-        if (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse && !point.Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-
         _isDragging = true;
         _dragStartX = point.Position.X;
         _dragStartPan = _panOffset;
