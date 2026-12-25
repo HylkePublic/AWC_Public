@@ -17,13 +17,11 @@
             <SolidColorBrush x:Key="ConceptShellBrush" Color="#600B0D14" />
             <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF0B0D14" />
             <SolidColorBrush x:Key="ConceptPanelBrush" Color="#500B0D14" />
-            <SolidColorBrush x:Key="ConceptBodyBrush" Color="#900A0C12" />
-            <SolidColorBrush x:Key="ConceptCardBrush" Color="#0DFFFFFF" />
             <SolidColorBrush x:Key="ConceptBorderBrush" Color="#40FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#80FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#C0FFFFFF" />
             <SolidColorBrush x:Key="ConceptShadowBrush" Color="#50000000" />
-            <LinearGradientBrush x:Key="ConceptGlassBorderBrush" StartPoint="0,0" EndPoint="1,1">
+            <LinearGradientBrush x:Key="ConceptGlassBorderBrush" StartPoint="1,0" EndPoint="0,1">
                 <GradientStop Color="#80FFFFFF" Offset="0" />
                 <GradientStop Color="#30FFFFFF" Offset="0.45" />
                 <GradientStop Color="#14FFFFFF" Offset="1" />
@@ -34,7 +32,7 @@
                 <Setter Property="Foreground" Value="{StaticResource ConceptTextBrush}" />
                 <Setter Property="BorderBrush" Value="{StaticResource ConceptPillBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="20" />
+                <Setter Property="MinHeight" Value="34" />
                 <Setter Property="Padding" Value="18,7" />
                 <Setter Property="MinWidth" Value="88" />
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -42,53 +40,58 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border
-                                x:Name="RootBorder"
-                                Padding="{TemplateBinding Padding}"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="{TemplateBinding CornerRadius}">
+                            <Grid x:Name="PillRoot" UseLayoutRounding="False">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
                                             <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="RootBorder.Opacity" Value="1" />
+                                                <Setter Target="PillShape.Fill" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="PillShape.Stroke" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="PillRoot.Opacity" Value="1" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="{StaticResource ConceptPillHoverBrush}" />
-                                                <Setter Target="RootBorder.Opacity" Value="1" />
+                                                <Setter Target="PillShape.Fill" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="PillShape.Stroke" Value="{StaticResource ConceptPillHoverBrush}" />
+                                                <Setter Target="PillRoot.Opacity" Value="1" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="{StaticResource ConceptAccentBrush}" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="{StaticResource ConceptAccentBrush}" />
-                                                <Setter Target="RootBorder.Opacity" Value="1" />
+                                                <Setter Target="PillShape.Fill" Value="{StaticResource ConceptAccentBrush}" />
+                                                <Setter Target="PillShape.Stroke" Value="{StaticResource ConceptAccentBrush}" />
+                                                <Setter Target="PillRoot.Opacity" Value="1" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Disabled">
                                             <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="RootBorder.Opacity" Value="0.45" />
+                                                <Setter Target="PillShape.Fill" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="PillShape.Stroke" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="PillRoot.Opacity" Value="0.45" />
                                             </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>
                                 </VisualStateManager.VisualStateGroups>
+                                <Rectangle
+                                    x:Name="PillShape"
+                                    Margin="1"
+                                    RadiusX="20"
+                                    RadiusY="20"
+                                    Stretch="Fill"
+                                    UseLayoutRounding="False"
+                                    Fill="{TemplateBinding Background}"
+                                    Stroke="{TemplateBinding BorderBrush}"
+                                    StrokeThickness="{TemplateBinding BorderThickness}" />
                                 <ContentPresenter
                                     x:Name="ContentPresenter"
+                                    Margin="{TemplateBinding Padding}"
                                     HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                     Content="{TemplateBinding Content}"
                                     ContentTemplate="{TemplateBinding ContentTemplate}"
                                     Foreground="{TemplateBinding Foreground}" />
-                            </Border>
+                            </Grid>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -103,7 +106,7 @@
             </Style>
 
             <Style x:Key="CardStyle" TargetType="local:GlassCard">
-                <Setter Property="Background" Value="{StaticResource ConceptCardBrush}" />
+                <Setter Property="Background" Value="{StaticResource ConceptPanelBrush}" />
                 <Setter Property="Foreground" Value="{StaticResource ConceptTextBrush}" />
                 <Setter Property="BorderBrush" Value="{StaticResource ConceptGlassBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />

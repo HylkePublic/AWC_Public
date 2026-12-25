@@ -95,7 +95,6 @@
         <ScrollViewer
             Grid.Row="1"
             Grid.Column="1"
-            Background="{StaticResource ConceptBodyBrush}"
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
             <StackPanel Padding="28" Spacing="18">
