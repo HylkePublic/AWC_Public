@@ -4,6 +4,7 @@ using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Windowing;
 using WinRT;
 
 namespace AIWorkflowCenter.WinUI;
@@ -21,6 +22,15 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         SetActiveNavButton(DashboardNavButton);
+        LlamaCard.SetSampleTelemetry(42, 67, "10.7 GB");
+        OpenWebUiCard.SetSampleTelemetry(22, 31, "4.9 GB");
+        ComfyUiCard.SetSampleTelemetry(73, 58, "9.2 GB", 86, "9.2 GB");
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = 800;
+            presenter.PreferredMinimumHeight = 600;
+        }
+
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
 

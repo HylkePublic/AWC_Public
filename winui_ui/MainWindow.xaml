@@ -95,6 +95,8 @@
         <ScrollViewer
             Grid.Row="1"
             Grid.Column="1"
+            HorizontalScrollBarVisibility="Disabled"
+            HorizontalScrollMode="Disabled"
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
             <StackPanel Padding="28" Spacing="18">
@@ -144,7 +146,7 @@
                             <TextBlock
                                 Style="{StaticResource MutedTextStyle}"
                                 Foreground="{StaticResource ConceptTextBrush}"
-                                Text="UI concept only - service controls and live telemetry are not connected." />
+                                Text="UI preview only - buttons change local state; gauges and graph use sample data. No services are controlled." />
                             <TextBlock
                                 x:Name="DiagnosticsText"
                                 Style="{StaticResource MutedTextStyle}"
@@ -163,93 +165,20 @@
                         FontWeight="SemiBold"
                         Text="Services" />
 
-                    <local:GlassCard Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Spacing="5">
-                                <TextBlock Style="{StaticResource CardTitleStyle}" Text="llama.cpp" />
-                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="CPU and RAM placeholders - no process sampling" />
-                            </StackPanel>
-                            <Border
-                                Grid.Column="1"
-                                Padding="10,5"
-                                Background="#33376A8C"
-                                CornerRadius="10"
-                                VerticalAlignment="Center">
-                                <TextBlock Foreground="{StaticResource ConceptMutedBrush}" Text="OFFLINE" />
-                            </Border>
-                        </Grid>
-                    </local:GlassCard>
-
-                    <local:GlassCard Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Spacing="5">
-                                <TextBlock Style="{StaticResource CardTitleStyle}" Text="OpenWebUI" />
-                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="HTTP readiness and browser handling not connected" />
-                            </StackPanel>
-                            <Border
-                                Grid.Column="1"
-                                Padding="10,5"
-                                Background="#33376A8C"
-                                CornerRadius="10"
-                                VerticalAlignment="Center">
-                                <TextBlock Foreground="{StaticResource ConceptMutedBrush}" Text="OFFLINE" />
-                            </Border>
-                        </Grid>
-                    </local:GlassCard>
-
-                    <local:GlassCard Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Spacing="5">
-                                <TextBlock Style="{StaticResource CardTitleStyle}" Text="ComfyUI" />
-                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="CPU, RAM, and nvidia-smi sampling not connected" />
-                            </StackPanel>
-                            <Border
-                                Grid.Column="1"
-                                Padding="10,5"
-                                Background="#33376A8C"
-                                CornerRadius="10"
-                                VerticalAlignment="Center">
-                                <TextBlock Foreground="{StaticResource ConceptMutedBrush}" Text="OFFLINE" />
-                            </Border>
-                        </Grid>
-                    </local:GlassCard>
-
-                    <local:GlassCard Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="Telemetry layout sample" />
-                            <TextBlock
-                                Style="{StaticResource MutedTextStyle}"
-                                Text="Static values only. The custom graph and gauges will be added in a later iteration." />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="70" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource MutedTextStyle}" Text="CPU" />
-                                <ProgressBar Grid.Row="0" Grid.Column="1" Value="42" Margin="0,6" Foreground="{StaticResource ConceptAccentBrush}" />
-                                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource MutedTextStyle}" Text="RAM" />
-                                <ProgressBar Grid.Row="1" Grid.Column="1" Value="67" Margin="0,6" Foreground="{StaticResource ConceptAccentBrush}" />
-                                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource MutedTextStyle}" Text="GPU" />
-                                <ProgressBar Grid.Row="2" Grid.Column="1" Value="28" Margin="0,6" Foreground="{StaticResource ConceptAccentBrush}" />
-                            </Grid>
+                    <ScrollViewer
+                        HorizontalScrollBarVisibility="Auto"
+                        HorizontalScrollMode="Auto"
+                        VerticalScrollBarVisibility="Disabled"
+                        VerticalScrollMode="Disabled">
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <local:ServiceCard x:Name="LlamaCard" ServiceName="llama.cpp" />
+                            <local:ServiceCard x:Name="OpenWebUiCard" ServiceName="OpenWebUI" />
+                            <local:ServiceCard x:Name="ComfyUiCard" ServiceName="ComfyUI" />
                         </StackPanel>
+                    </ScrollViewer>
+
+                    <local:GlassCard Style="{StaticResource CardStyle}">
+                        <local:TelemetryGraph x:Name="DashboardTelemetryGraph" />
                     </local:GlassCard>
                 </StackPanel>
 
