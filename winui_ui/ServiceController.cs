@@ -129,6 +129,15 @@ public sealed class ServiceController : IDisposable
         }
     }
 
+    /// <summary>Marks a start attempt as failed and banners it once.</summary>
+    private void FailStart(string key)
+    {
+        var spec = SpecOf(key);
+        SetStatus(key, "error");
+        NoticeHub.Show(NoticeKind.Error,
+            $"{spec.Label} failed to start — check Active_logs/{spec.LogFile}.", force: true);
+    }
+
     public bool IsRunning(string key) => GetStatus(key) == "running";
 
     public bool IsBusy
@@ -212,13 +221,13 @@ public sealed class ServiceController : IDisposable
             if (string.IsNullOrWhiteSpace(bat))
             {
                 Log($"{spec.Label} path is not configured. Set it in Settings → Service paths.");
-                SetStatus(key, "error");
+                FailStart(key);
                 return;
             }
             if (!ServicePathDetector.IsValidBatchPath(bat))
             {
                 Log($"Missing batch file: {bat}");
-                SetStatus(key, "error");
+                FailStart(key);
                 return;
             }
 
@@ -267,7 +276,7 @@ public sealed class ServiceController : IDisposable
             catch (Exception ex)
             {
                 Log($"Could not start {spec.Label}: {ex.Message}");
-                SetStatus(key, "error");
+                FailStart(key);
                 return;
             }
 
@@ -289,7 +298,7 @@ public sealed class ServiceController : IDisposable
                     Log($"{spec.Label} is ready.");
                     break;
                 case "exited":
-                    SetStatus(key, "error");
+                    FailStart(key);
                     Log($"{spec.Label} exited during startup. Check Active_logs/{spec.LogFile}.");
                     break;
                 case "timeout":
@@ -308,7 +317,7 @@ public sealed class ServiceController : IDisposable
         catch (Exception ex)
         {
             Log($"Could not start {SpecOf(key).Label}: {ex.Message}");
-            SetStatus(key, "error");
+            FailStart(key);
         }
     }
 

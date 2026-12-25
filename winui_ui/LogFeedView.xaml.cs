@@ -26,10 +26,15 @@ public sealed partial class LogFeedView : UserControl
         FeedScroll.LayoutUpdated += FeedScroll_LayoutUpdated;
     }
 
-    public void AppendLine(string text, bool isError = false)
+    public void AppendLine(string text, LogSeverity severity = LogSeverity.Neutral)
     {
-        var brush = (Brush)Application.Current.Resources[
-            isError ? "TelemetryErrorBrush" : "ConceptTextBrush"];
+        var brush = (Brush)Application.Current.Resources[severity switch
+        {
+            LogSeverity.Error => "TelemetryErrorBrush",
+            LogSeverity.Warning => "TelemetryWarningBrush",
+            LogSeverity.Success => "TelemetryGoodBrush",
+            _ => "ConceptTextBrush",
+        }];
         _lines.Add(new LogLine(text, brush));
         while (_lines.Count > MaxLines)
         {

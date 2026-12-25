@@ -9,28 +9,37 @@
     mc:Ignorable="d"
     VerticalAlignment="Top">
     <StackPanel Spacing="12" VerticalAlignment="Top">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button
-                x:Name="RunButton"
-                Style="{StaticResource PillButtonStyle}"
-                Content="Run checks"
-                Click="RunButton_Click" />
-            <Button
-                x:Name="ExportButton"
-                Style="{StaticResource PillButtonStyle}"
-                Content="Export report"
-                IsEnabled="False"
-                Click="ExportButton_Click" />
-            <TextBlock
-                x:Name="SummaryText"
-                VerticalAlignment="Center"
-                Style="{StaticResource MutedTextStyle}" />
-        </StackPanel>
-        <TextBlock
-            Style="{StaticResource MutedTextStyle}"
-            FontSize="12"
-            TextWrapping="Wrap"
-            Text="Privacy-scoped local checks: only configured paths, app-owned folders, matching service processes and configured loopback URLs are probed. Nothing leaves this PC and no software is installed." />
-        <StackPanel x:Name="ResultsPanel" Spacing="8" />
+        <local:GlassCard Style="{StaticResource CardStyle}">
+            <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button
+                        x:Name="RunButton"
+                        Style="{StaticResource PillButtonStyle}"
+                        Content="Run checks"
+                        Click="RunButton_Click" />
+                    <Button
+                        x:Name="ExportButton"
+                        Style="{StaticResource PillButtonStyle}"
+                        Content="Export report"
+                        IsEnabled="False"
+                        Click="ExportButton_Click" />
+                    <TextBlock
+                        x:Name="SummaryText"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource MutedTextStyle}" />
+                </StackPanel>
+                <TextBlock
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    TextWrapping="Wrap"
+                    Text="Privacy-scoped local checks: only configured paths, app-owned folders, matching service processes and configured loopback URLs are probed. Nothing leaves this PC and no software is installed." />
+            </StackPanel>
+        </local:GlassCard>
+
+        <local:GlassCard Style="{StaticResource CardStyle}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="420">
+                <StackPanel x:Name="ResultsPanel" Spacing="8" />
+            </ScrollViewer>
+        </local:GlassCard>
     </StackPanel>
 </UserControl>

@@ -9,7 +9,7 @@
     <Grid x:Name="ClipRoot" Visibility="Collapsed">
         <Border
             x:Name="BannerBorder"
-            Padding="12,8"
+            Padding="12,5"
             BorderThickness="1"
             CornerRadius="10">
             <Border.RenderTransform>
@@ -18,11 +18,11 @@
             <StackPanel Orientation="Horizontal" Spacing="10">
                 <FontIcon
                     x:Name="NoticeIcon"
-                    FontSize="16"
+                    FontSize="14"
                     VerticalAlignment="Center" />
                 <TextBlock
                     x:Name="NoticeText"
-                    FontSize="13"
+                    FontSize="12"
                     TextWrapping="Wrap"
                     VerticalAlignment="Center" />
             </StackPanel>

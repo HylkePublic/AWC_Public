@@ -6,16 +6,31 @@ using System.Text.RegularExpressions;
 
 namespace AIWorkflowCenter.WinUI;
 
+/// <summary>Severity of a feed line, driving its color in the log views.</summary>
+public enum LogSeverity
+{
+    Neutral,
+    Error,
+    Warning,
+    Success,
+}
+
 /// <summary>
 /// Incremental file tail for the service log viewer. Tracks a read offset,
-/// survives truncation, and flags lines matching the error pattern
-/// (same expression as the Python launcher).
+/// survives truncation, and classifies lines by severity
+/// (same error expression as the Python launcher).
 /// </summary>
 public sealed class LogTail
 {
     private const int MaxReadBytes = 65536;
     private static readonly Regex ErrorRegex = new(
         "error|exception|traceback|fatal|failed",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex WarningRegex = new(
+        "warning|warn|caution|deprecated",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex SuccessRegex = new(
+        "success|successfully|completed|finished|ready|\\bdone\\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private string _path;
@@ -39,6 +54,24 @@ public sealed class LogTail
 
     public static bool IsErrorLine(string line) => ErrorRegex.IsMatch(line);
 
+    /// <summary>Classifies a line: error beats warning beats success beats neutral.</summary>
+    public static LogSeverity Classify(string line)
+    {
+        if (ErrorRegex.IsMatch(line))
+        {
+            return LogSeverity.Error;
+        }
+        if (WarningRegex.IsMatch(line))
+        {
+            return LogSeverity.Warning;
+        }
+        if (SuccessRegex.IsMatch(line))
+        {
+            return LogSeverity.Success;
+        }
+        return LogSeverity.Neutral;
+    }
+
     public void Reset()
     {
         _offset = 0;
@@ -61,9 +94,9 @@ public sealed class LogTail
     }
 
     /// <summary>Read complete new lines since the last poll.</summary>
-    public List<(string Text, bool IsError)> Poll()
+    public List<(string Text, LogSeverity Severity)> Poll()
     {
-        var result = new List<(string, bool)>();
+        var result = new List<(string, LogSeverity)>();
         long size;
         try
         {
@@ -103,7 +136,7 @@ public sealed class LogTail
             for (var i = 0; i < lines.Length - 1; i++)
             {
                 var line = lines[i].TrimEnd('\r');
-                result.Add((line, ErrorRegex.IsMatch(line)));
+                result.Add((line, Classify(line)));
             }
         }
         catch

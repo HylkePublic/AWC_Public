@@ -59,7 +59,7 @@ public sealed partial class NoticeBanner : UserControl
         AnimateSlide(from: SlideTransform.Y, to: -BannerHeight, hideAfter: true);
     }
 
-    private double BannerHeight => BannerBorder.ActualHeight > 0 ? BannerBorder.ActualHeight : 48;
+    private double BannerHeight => BannerBorder.ActualHeight > 0 ? BannerBorder.ActualHeight : 36;
 
     private void UpdateClip()
     {

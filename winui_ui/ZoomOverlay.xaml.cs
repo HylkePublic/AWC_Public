@@ -8,24 +8,28 @@ using Microsoft.UI.Xaml.Media.Imaging;
 namespace AIWorkflowCenter.WinUI;
 
 /// <summary>
-/// In-page zoom overlay for image previews (port of the Qt in-window zoom):
-/// shows one image large, scroll wheel or arrow keys cycle through the loaded
-/// images (wrapping at both ends), Esc or a click outside the image closes.
+/// Shared zoom overlay for image previews (port of the Qt in-window zoom),
+/// hosted in MainWindow so it covers the whole content area including the
+/// page title. Scroll wheel or arrow keys cycle through the loaded images
+/// (wrapping at both ends); Esc or any click closes it.
 /// </summary>
 public sealed partial class ZoomOverlay : UserControl
 {
+    public static ZoomOverlay? Instance { get; private set; }
+
     private IReadOnlyList<string> _paths = Array.Empty<string>();
     private int _index;
 
     public ZoomOverlay()
     {
         InitializeComponent();
+        Instance = this;
         KeyDown += ZoomOverlay_KeyDown;
         PointerWheelChanged += ZoomOverlay_PointerWheelChanged;
         ZoomImage.Tapped += (_, e) =>
         {
             e.Handled = true;
-            Cycle(1);
+            HideOverlay();
         };
     }
 
@@ -57,8 +61,8 @@ public sealed partial class ZoomOverlay : UserControl
         ZoomImage.Source = bitmap;
         CounterText.Text = $"{_index + 1} / {_paths.Count}";
         HintText.Text = _paths.Count > 1
-            ? "Scroll or ← → to cycle · Esc or click outside the image to close"
-            : "Esc or click outside the image to close";
+            ? "Scroll or ← → to cycle · Esc or click to close"
+            : "Esc or click to close";
     }
 
     private void Cycle(int delta)

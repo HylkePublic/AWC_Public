@@ -22,7 +22,7 @@ public sealed partial class ActivityFeed : UserControl
         foreach (var raw in tail.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var line = raw.TrimEnd('\r');
-            Feed.AppendLine(line, LogTail.IsErrorLine(line));
+            Feed.AppendLine(line, LogTail.Classify(line));
         }
         Feed.ScrollToEnd();
         ActivityLog.LineAppended -= OnLineAppended;
@@ -31,9 +31,9 @@ public sealed partial class ActivityFeed : UserControl
 
     private void OnLineAppended(string line)
     {
-        var isError = LogTail.IsErrorLine(line);
-        Feed.AppendLine(line, isError);
-        if (isError)
+        var severity = LogTail.Classify(line);
+        Feed.AppendLine(line, severity);
+        if (severity == LogSeverity.Error)
         {
             var message = StripTimestamp(line);
             NoticeHub.Show(NoticeKind.Error, message.Length > 140 ? message[..140] + "…" : message);

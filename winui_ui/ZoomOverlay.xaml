@@ -19,7 +19,7 @@
             Margin="0,0,0,16"
             FontSize="12"
             Foreground="#FFB0BAC8"
-            Text="Scroll or ← → to cycle · Esc or click outside the image to close" />
+            Text="Scroll or ← → to cycle · Esc or click to close" />
         <TextBlock
             x:Name="CounterText"
             HorizontalAlignment="Right"

@@ -12,13 +12,42 @@
 
 Recent code commits:
 
+- `f60db9f` — `Add Tools pages: Data Viewer, Image Extractor, Diagnostics` (tools overview + submenu, Data Viewer with native PNG metadata parser, Image Extractor Python bridge `tools/extract_exr.py`, Diagnostics page, shared ZoomOverlay hosted in MainWindow, RunPowerShellAsync deadlock fix, diagnostics settings-key fix, notice banner overlay, GlassCard shadow LayoutUpdated fix)
 - `bae0961` — `Update compressed WinUI handoff`
 - `7a0c5fc` — `Add missing-path setup dialog`
 - `f5ae36f` — `Merge settings and detect service paths`
 - `e8a0837` — `Fit window minimum to cleaned UI content`
 - `73d4209` / `aef0e49` — rejected Full-HD sizing; superseded and must not be restored.
 
-The current uncommitted-at-checkpoint work (now committed on top of `bae0961`) ports real service control, the Services page, the activity feed, launch tiles, notice banners, and layout/theme refinements from the PySide6 app. All of it was built clean (0 warnings/0 errors) and confirmed working by the user in the running app.
+## Active work — batch 2 (committed on top of `f60db9f`, see HEAD) and the scrollbar investigation
+
+Batch 2 (user-requested, build clean 0/0):
+
+1. **MetadataReader.cs full chain resolution** — generic `ResolveValue`/`ResolveNodeOutput` link resolver for ComfyUI prompt JSON: follows `[nodeId, outputIndex]` links through chained custom nodes (CLIPTextEncode → Text Concatenate → Text String), output 0 candidates `text/prompt/string/value/seed/text_a`, output N → `text_<letter>`, Concatenate-class nodes join `text_*` inputs with `delimiter`, depth limit 10. KSampler seed/steps/cfg/prompts, EmptyLatentImage, CheckpointLoader, LoraLoader all resolve through it; added WASPowerLoraLoader (`lora_N`/`lora_N_enabled`/`lora_N_weight`). Verified against the user's real PNG (`C:\DEV\CorridorKey 2.0\Test\Test images 3\Render 1\Output_00036_.png`) via a console harness: seed, full positive/negative prompts and the WAS lora all parse correctly. Harness: copy `MetadataReader.cs` into a temp console project (pure BCL, no WinUI deps) and call `Summarize(path)`.
+2. **Tool pages in GlassCards** — DataViewerPage/ExtractorPage/DiagnosticsPage rewritten: controls card + separate outputs card (`CardStyle`), inner border chrome removed, Diagnostics results in a ScrollViewer MaxHeight 420.
+3. **Feed terminal inset + color coding** — `App.xaml` added `FeedBackgroundBrush` (#99000000); `LogFeedView.xaml` root is now a Border (FeedBackgroundBrush, CornerRadius 8, Padding 8,6) around the ScrollViewer — a terminal inset INSIDE the glass card, card itself unchanged (user clarified this is what they meant). `LogTail.cs` gained `LogSeverity` (Neutral/Error/Warning/Success) + `Classify()` (error regex > warning `warning|warn|caution|deprecated` > success `success|successfully|completed|finished|ready|\bdone\b`); `Poll()` returns `(Text, Severity)`; `LogFeedView.AppendLine(text, severity)` maps to TelemetryErrorBrush/TelemetryWarningBrush/TelemetryGoodBrush/ConceptTextBrush. ActivityFeed + ServicesPage call sites updated.
+4. **Tool outcome banners** — DataViewerPage.AddMedia → Success "Loaded <file>." (throttled); ExtractorPage script-missing/py-failure → Error (force), NOFILES → Info (force), completion → Success "Extracted N image(s)." (force); DiagnosticsPage run end → Error/Info/Success by fails/warns (force).
+5. **Banner always-reserved slot** (user chose this over an expanding slot) — shared `PageNoticeBanner` in MainWindow.xaml inside `<Grid Height="32" Margin="0,-16,0,-16">` directly after TitleBlock in PageContent; per-page overlays (DashboardNoticeBanner, ServicesNoticeBanner) removed. Negative margins absorb the StackPanel spacing so the slot hugs title and content with 2px gaps. NoticeBanner slimmed (Padding 12,5, FontSize 12/14, height fallback 36).
+6. **Startup error suppression** — ServicesPage.PollTail only banners tail errors when the service status is `running` (new `SourceKey()` label→key helper); ServiceController gained `FailStart(key)` (SetStatus error + forced Error banner "failed to start — check Active_logs/<log>") replacing all 5 `SetStatus(key, "error")` sites in StartServiceCoreAsync.
+7. **Zoom overlay** (user-confirmed working) — shared `PageZoomOverlay` in MainWindow row 1/col 1 (covers content incl. page title, excl. sidebar/title bar), `ZoomOverlay.Instance` static accessor, click closes (was: click cycled), scroll/arrows cycle, per-page overlay elements removed from DataViewerPage/ExtractorPage.
+
+### Scrollbar investigation — measured facts (UIA ScrollPattern + BoundingRectangle)
+
+- User reports persistent scrollbars after the banner slot was added. User states they do NOT resize the window.
+- Window rects measured across launches: 1168×1007 → 1168×989 → 1168×985 → 1168×985. **The handoff (below) documents that `MainWindow.xaml.cs` computes the window size at launch** (measures content, caps to work area, centers) — so the varying launch heights are the app's own sizing code output, not user resizing. Open question: why the computed size shrinks below the content minimum across launches (measurement timing vs layout settle? save/restore interaction with forced taskkill?).
+- At window 985 (dashboard): PageHostScroll viewport 944px, `viewV = 98.13%` → content ≈ 962px, overflow ≈ 18px. At window 1007 (services): viewV 98.17%, overflow ≈ 18px.
+- Measured dashboard components at window 989: padding 28, title 43, slot region ~36-40, cards row 250 (driven by LaunchTileColumn's three tiles), preview card ~304, activity card ~234, padding 28.
+- Things tried that did NOT change the overflow: page MinHeight reductions (746→700 — content desire exceeds them, so they don't bind), card MinHeight reductions (262→234), feed MaxHeight caps (activity 180, service 120-140), moving ShadowPath into a Canvas in the GlassCard template (byte-identical metrics — shadow path never contributed to measure). Some of these changes are still in the working tree and may be reverted or kept once the real driver is found.
+- Current working-tree sizing values: slot Grid Height=32 Margin="0,-16,0,-16"; DashboardPage MinHeight=700; ServicesPage root+inner MinHeight=700; PreviewCard MinHeight=234; telemetry graph card MinHeight=234; activity feed MaxHeight=180; service log feed MaxHeight=120; Settings changelog ScrollViewer MaxHeight=266; LogFeedView Border Padding 8,6.
+- UIA measurement scripts (Git Bash /tmp or %TEMP%\xc_iso): `measure2.ps1` (window rect + scrollable panes with viewV%), `measure3.ps1` (element rects). ScrollPattern GetCurrentPattern throws on unsupported elements — wrap in try/catch. File picker automation is flaky (picker closes on focus changes) — user tests UI manually.
+
+## Next tasks (explicit, in priority order)
+
+1. **Find the real driver of the ~18px overflow.** The app computes window size at launch in `MainWindow.xaml.cs` (measurement + `UpdatePageHeights()` page-height locking) — read that code first. Determine why the computed launch size (985-1007) ends up below the content minimum (~994), and why it varies between launches. Check measurement timing (measuring before layout settles), the work-area cap, and any saved-window-size restore interacting with forced `taskkill`.
+2. **Then fix the scrollbar properly** — likely in the sizing code, not in XAML minimums (all XAML minimum edits so far were no-ops because content desire exceeds them). User wants: no scrollbars at launch size, banner slot with 2px margins top/bottom (already implemented), pixels may come off the preview card / telemetry graph card.
+3. Decide whether to keep or revert the exploratory sizing changes listed above (feed caps, card MinHeight cuts, Canvas template change) once the real driver is known — the Canvas change is harmless but unproven; the feed caps bound log-length growth and are probably worth keeping.
+4. Update `winui_ui/README.md` for the tools pages (still pending from batch 1).
+5. Deferred (do not touch without explicit request): window minimum-size refinement beyond the scrollbar fix, theme refinement beyond Dark Glass darkening, Resource Guard, real service hotkeys (F1-F6), Python backend/IPC.
 
 ## Latest user feedback — deferred
 

@@ -83,7 +83,7 @@ public sealed partial class ServicesPage : UserControl
         LogFeed.AppendLine($"--- Tailing {fileName} ---");
         foreach (var line in _tail.Poll())
         {
-            LogFeed.AppendLine(line.Text, line.IsError);
+            LogFeed.AppendLine(line.Text, line.Severity);
         }
         LogFeed.ScrollToEnd();
     }
@@ -97,17 +97,29 @@ public sealed partial class ServicesPage : UserControl
         var hasError = false;
         foreach (var line in _tail.Poll())
         {
-            LogFeed.AppendLine(line.Text, line.IsError);
-            if (line.IsError)
+            LogFeed.AppendLine(line.Text, line.Severity);
+            if (line.Severity == LogSeverity.Error)
             {
                 hasError = true;
             }
         }
-        if (hasError)
+        // Startup noise is expected and usually harmless: only banner errors
+        // from a service that is already running. Startup failures banner
+        // from ServiceController itself.
+        if (hasError && _controller != null &&
+            _controller.GetStatus(SourceKey(_currentSource)) == "running")
         {
             NoticeHub.Show(NoticeKind.Error, $"An error was detected in {_currentSource}");
         }
     }
+
+    private static string SourceKey(string label) => label switch
+    {
+        "llama server" => "llama",
+        "OpenWebUI" => "openwebui",
+        "ComfyUI" => "comfy",
+        _ => "llama",
+    };
 
     private void LogSourceSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

@@ -131,7 +131,18 @@
                         Text="Dashboard" />
                 </StackPanel>
 
-                <Grid x:Name="DashboardPage" RowSpacing="18" MinHeight="786" VerticalAlignment="Top">
+                <!-- Always-reserved banner slot under the page title: empty unless a
+                     notice is showing, so banners never overlap or displace content.
+                     Negative margins absorb the StackPanel spacing above and below so
+                     the slot hugs the title and the content; the residual cost is
+                     compensated in the page MinHeight values below. -->
+                <Grid Height="32" Margin="0,-16,0,-16">
+                    <local:NoticeBanner
+                        x:Name="PageNoticeBanner"
+                        VerticalAlignment="Top" />
+                </Grid>
+
+                <Grid x:Name="DashboardPage" RowSpacing="18" MinHeight="700" VerticalAlignment="Top">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="280*" />
@@ -167,7 +178,7 @@
                         Style="{StaticResource CardStyle}"
                         Padding="16"
                         MinWidth="782"
-                        MinHeight="280">
+                        MinHeight="234">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -193,14 +204,6 @@
                         MinHeight="220">
                         <local:ActivityFeed x:Name="DashboardActivityFeed" />
                     </local:GlassCard>
-
-                    <!-- Overlay: floats above the cards row without displacing any content -->
-                    <local:NoticeBanner
-                        x:Name="DashboardNoticeBanner"
-                        Grid.Row="0"
-                        VerticalAlignment="Top"
-                        Canvas.ZIndex="10"
-                        IsHitTestVisible="False" />
                 </Grid>
 
                 <local:SettingsPage
@@ -237,5 +240,12 @@
                 </local:GlassCard>
             </StackPanel>
         </ScrollViewer>
+
+        <local:ZoomOverlay
+            x:Name="PageZoomOverlay"
+            Grid.Row="1"
+            Grid.Column="1"
+            Canvas.ZIndex="50"
+            Visibility="Collapsed" />
     </Grid>
 </Window>

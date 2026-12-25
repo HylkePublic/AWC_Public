@@ -89,6 +89,7 @@ public sealed partial class DataViewerPage : UserControl
         MediaCombo.SelectedIndex = MediaCombo.Items.Count - 1;
         _updatingCombo = false;
         ShowMedia(path);
+        NoticeHub.Show(NoticeKind.Success, $"Loaded {Path.GetFileName(path)}.");
     }
 
     private void MediaCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -127,7 +128,7 @@ public sealed partial class DataViewerPage : UserControl
         if (_mediaPaths.Count > 0 && PreviewImage.Source != null)
         {
             var index = MediaCombo.SelectedIndex >= 0 ? MediaCombo.SelectedIndex : 0;
-            ZoomOverlay.Show(_mediaPaths, index);
+            ZoomOverlay.Instance?.Show(_mediaPaths, index);
         }
     }
 }

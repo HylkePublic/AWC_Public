@@ -69,6 +69,7 @@ public sealed partial class ExtractorPage : UserControl
         if (!File.Exists(ScriptPath))
         {
             OutputText.Text = $"Extraction script not found: {ScriptPath}";
+            NoticeHub.Show(NoticeKind.Error, "Extraction script not found.", force: true);
             return;
         }
 
@@ -116,6 +117,7 @@ public sealed partial class ExtractorPage : UserControl
         if (process == null)
         {
             AppendLine("ERROR: could not start the Python launcher (py).");
+            NoticeHub.Show(NoticeKind.Error, "Could not start the Python launcher (py).", force: true);
             return;
         }
 
@@ -156,6 +158,7 @@ public sealed partial class ExtractorPage : UserControl
         else if (line == "NOFILES")
         {
             AppendLine("No .exr files found in the selected folder.");
+            NoticeHub.Show(NoticeKind.Info, "No .exr files found in the selected folder.", force: true);
         }
         else if (line == "DONE")
         {
@@ -208,12 +211,20 @@ public sealed partial class ExtractorPage : UserControl
             bitmap.UriSource = new Uri(path);
             bitmap.DecodePixelWidth = 300;
             image.Source = bitmap;
-            image.Tapped += (_, _) => ZoomOverlay.Show(_previewPaths, _previewPaths.IndexOf(path));
+            image.Tapped += (_, _) => ZoomOverlay.Instance?.Show(_previewPaths, _previewPaths.IndexOf(path));
             PreviewGrid.Children.Add(image);
         }
 
         GridLabel.Visibility = paths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         GridBorder.Visibility = paths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ActivityLog.Write($"Image Extractor: extracted {paths.Count} PNG(s) to {_batchDir}.");
+        if (paths.Count > 0)
+        {
+            NoticeHub.Show(NoticeKind.Success, $"Extracted {paths.Count} image(s).", force: true);
+        }
+        else
+        {
+            NoticeHub.Show(NoticeKind.Info, "Extraction finished with no images.", force: true);
+        }
     }
 }

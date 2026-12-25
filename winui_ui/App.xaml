@@ -28,6 +28,7 @@
             <SolidColorBrush x:Key="TelemetryGoodBrush" Color="#FF42D392" />
             <SolidColorBrush x:Key="TelemetryWarningBrush" Color="#FFE5B567" />
             <SolidColorBrush x:Key="TelemetryErrorBrush" Color="#FFFF6B6B" />
+            <SolidColorBrush x:Key="FeedBackgroundBrush" Color="#99000000" />
             <LinearGradientBrush x:Key="ConceptGlassBorderBrush" MappingMode="Absolute" StartPoint="0,0" EndPoint="300,300">
                 <GradientStop Color="#26FFFFFF" Offset="0" />
                 <GradientStop Color="#0FFFFFFF" Offset="0.45" />
@@ -260,15 +261,18 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="local:GlassCard">
                             <Grid>
-                                <Path
-                                    x:Name="ShadowPath"
-                                    Margin="2,2,-2,-2"
-                                    HorizontalAlignment="Stretch"
-                                    VerticalAlignment="Stretch"
-                                    Stretch="None"
-                                    UseLayoutRounding="False"
-                                    Fill="{StaticResource ConceptShadowBrush}"
-                                    IsHitTestVisible="False" />
+                                <!-- Canvas reports zero desired size: the pinned shadow
+                                     path must not feed the card's arranged height back
+                                     into its own measure (that made layouts sticky and
+                                     produced persistent scrollbars on window shrinks). -->
+                                <Canvas Margin="2,2,-2,-2" IsHitTestVisible="False">
+                                    <Path
+                                        x:Name="ShadowPath"
+                                        Stretch="None"
+                                        UseLayoutRounding="False"
+                                        Fill="{StaticResource ConceptShadowBrush}"
+                                        IsHitTestVisible="False" />
+                                </Canvas>
                                 <Border
                                     Padding="{TemplateBinding Padding}"
                                     Background="{TemplateBinding Background}"

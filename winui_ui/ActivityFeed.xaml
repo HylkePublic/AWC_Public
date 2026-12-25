@@ -28,6 +28,6 @@
                 Text="live tail"
                 VerticalAlignment="Center" />
         </Grid>
-        <local:LogFeedView Grid.Row="1" x:Name="Feed" />
+        <local:LogFeedView Grid.Row="1" x:Name="Feed" MaxHeight="180" />
     </Grid>
 </UserControl>

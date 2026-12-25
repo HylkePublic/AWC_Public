@@ -213,6 +213,8 @@ public sealed partial class DiagnosticsPage : UserControl
         var warns = _results.Count(r => r.Status == "warn");
         SummaryText.Text = $"{_results.Count} checks — {fails} failed, {warns} warnings.";
         ActivityLog.Write($"Diagnostics: {_results.Count} checks — {fails} failed, {warns} warnings.");
+        var kind = fails > 0 ? NoticeKind.Error : warns > 0 ? NoticeKind.Info : NoticeKind.Success;
+        NoticeHub.Show(kind, $"Diagnostics: {_results.Count} checks — {fails} failed, {warns} warnings.", force: true);
     }
 
     private string? GetConfiguredPath(string key)

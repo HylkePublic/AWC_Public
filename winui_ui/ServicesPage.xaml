@@ -7,8 +7,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:AIWorkflowCenter.WinUI"
     mc:Ignorable="d"
-    MinHeight="786">
-    <Grid RowSpacing="18" MinHeight="786">
+    MinHeight="700">
+    <Grid RowSpacing="18" MinHeight="700">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="280*" />
@@ -43,7 +43,7 @@
             Style="{StaticResource CardStyle}"
             Padding="16"
             MinWidth="782"
-            MinHeight="280">
+            MinHeight="234">
             <local:TelemetryGraph x:Name="ServicesTelemetryGraph" />
         </local:GlassCard>
 
@@ -94,7 +94,7 @@
                             Click="RefreshButton_Click" />
                     </StackPanel>
                 </Grid>
-                <local:LogFeedView Grid.Row="1" x:Name="LogFeed" />
+                <local:LogFeedView Grid.Row="1" x:Name="LogFeed" MaxHeight="120" />
                 <Grid Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -115,13 +115,5 @@
                 </Grid>
             </Grid>
         </local:GlassCard>
-
-        <!-- Overlay: floats above the cards row without displacing any content -->
-        <local:NoticeBanner
-            x:Name="ServicesNoticeBanner"
-            Grid.Row="0"
-            VerticalAlignment="Top"
-            Canvas.ZIndex="10"
-            IsHitTestVisible="False" />
     </Grid>
 </UserControl>

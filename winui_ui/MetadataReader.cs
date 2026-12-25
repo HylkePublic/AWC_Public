@@ -228,6 +228,12 @@ public static class MetadataReader
         var lines = new List<string>();
         using var doc = JsonDocument.Parse(promptJson);
         var root = doc.RootElement;
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            lines.Add("");
+            lines.Add("Unrecognized prompt JSON structure (root is not an object).");
+            return lines;
+        }
 
         string? model = null, sampler = null, seed = null, steps = null, cfg = null, size = null;
         string? positive = null, negative = null;
@@ -236,9 +242,16 @@ public static class MetadataReader
 
         foreach (var node in root.EnumerateObject())
         {
-            var classType = node.Value.TryGetProperty("class_type", out var ct) ? ct.GetString() ?? "" : "";
+            if (node.Value.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var classType = node.Value.TryGetProperty("class_type", out var ct) && ct.ValueKind == JsonValueKind.String
+                ? ct.GetString() ?? ""
+                : "";
             classCounts[classType] = classCounts.GetValueOrDefault(classType) + 1;
-            if (!node.Value.TryGetProperty("inputs", out var inputs))
+            if (!node.Value.TryGetProperty("inputs", out var inputs) || inputs.ValueKind != JsonValueKind.Object)
             {
                 continue;
             }
@@ -246,29 +259,54 @@ public static class MetadataReader
             switch (classType)
             {
                 case "CheckpointLoaderSimple":
-                    model = GetString(inputs, "ckpt_name");
+                    model = ResolveInput(root, inputs, "ckpt_name");
                     break;
                 case "KSampler":
                 case "KSamplerAdvanced":
-                    seed = GetString(inputs, "seed") ?? GetString(inputs, "noise_seed");
-                    steps = GetString(inputs, "steps");
-                    cfg = GetString(inputs, "cfg");
-                    sampler = GetString(inputs, "sampler_name");
-                    positive = ResolveTextLink(root, inputs, "positive") ?? positive;
-                    negative = ResolveTextLink(root, inputs, "negative") ?? negative;
+                    seed = ResolveInput(root, inputs, "seed") ?? ResolveInput(root, inputs, "noise_seed");
+                    steps = ResolveInput(root, inputs, "steps");
+                    cfg = ResolveInput(root, inputs, "cfg");
+                    sampler = ResolveInput(root, inputs, "sampler_name");
+                    positive = ResolveInput(root, inputs, "positive") ?? positive;
+                    negative = ResolveInput(root, inputs, "negative") ?? negative;
                     break;
                 case "EmptyLatentImage":
-                    var w = GetString(inputs, "width");
-                    var h = GetString(inputs, "height");
+                    var w = ResolveInput(root, inputs, "width");
+                    var h = ResolveInput(root, inputs, "height");
                     if (w != null && h != null) size = $"{w} x {h}";
                     break;
                 case "LoraLoader":
-                    var name = GetString(inputs, "lora_name");
+                    var name = ResolveInput(root, inputs, "lora_name");
                     if (name != null)
                     {
-                        var sm = GetString(inputs, "strength_model");
-                        var sc = GetString(inputs, "strength_clip");
+                        var sm = ResolveInput(root, inputs, "strength_model");
+                        var sc = ResolveInput(root, inputs, "strength_clip");
                         loras.Add($"{name} (model {sm ?? "?"}, clip {sc ?? "?"})");
+                    }
+                    break;
+                case "WASPowerLoraLoader":
+                    for (var i = 1; i <= 8; i++)
+                    {
+                        if (!inputs.TryGetProperty($"lora_{i}", out var loraEl) ||
+                            loraEl.ValueKind != JsonValueKind.String)
+                        {
+                            continue;
+                        }
+                        var loraName = loraEl.GetString();
+                        if (string.IsNullOrWhiteSpace(loraName) || loraName == "None")
+                        {
+                            continue;
+                        }
+                        if (inputs.TryGetProperty($"lora_{i}_enabled", out var enabledEl) &&
+                            enabledEl.ValueKind == JsonValueKind.False)
+                        {
+                            continue;
+                        }
+                        var weight = inputs.TryGetProperty($"lora_{i}_weight", out var weightEl) &&
+                            weightEl.ValueKind == JsonValueKind.Number
+                            ? weightEl.GetRawText()
+                            : "?";
+                        loras.Add($"{loraName} (weight {weight})");
                     }
                     break;
             }
@@ -310,38 +348,101 @@ public static class MetadataReader
         return lines;
     }
 
-    /// <summary>Follows a [nodeId, outputIndex] link to a CLIPTextEncode text input.</summary>
-    private static string? ResolveTextLink(JsonElement root, JsonElement inputs, string inputName)
+    /// <summary>Resolves a node input to display text, following [nodeId, outputIndex] links.</summary>
+    private static string? ResolveInput(JsonElement root, JsonElement inputs, string name)
     {
-        if (!inputs.TryGetProperty(inputName, out var link) || link.GetArrayLength() < 1)
-        {
-            return null;
-        }
-
-        var nodeId = link[0].ToString();
-        if (!root.TryGetProperty(nodeId, out var node) ||
-            !node.TryGetProperty("inputs", out var nodeInputs) ||
-            !nodeInputs.TryGetProperty("text", out var text))
-        {
-            return null;
-        }
-
-        return text.GetString();
+        return inputs.TryGetProperty(name, out var value) ? ResolveValue(root, value, 0) : null;
     }
 
-    private static string? GetString(JsonElement inputs, string name)
+    private static string? ResolveValue(JsonElement root, JsonElement value, int depth)
     {
-        if (!inputs.TryGetProperty(name, out var value))
+        if (depth > 10)
         {
             return null;
         }
 
-        return value.ValueKind switch
+        switch (value.ValueKind)
         {
-            JsonValueKind.String => value.GetString(),
-            JsonValueKind.Number => value.GetRawText(),
-            _ => null
-        };
+            case JsonValueKind.String:
+                return value.GetString();
+            case JsonValueKind.Number:
+            case JsonValueKind.True:
+            case JsonValueKind.False:
+                return value.GetRawText();
+            case JsonValueKind.Array:
+                if (value.GetArrayLength() < 1)
+                {
+                    return null;
+                }
+                var nodeId = value[0].ToString();
+                var outIndex = value.GetArrayLength() > 1 && value[1].ValueKind == JsonValueKind.Number
+                    ? value[1].GetInt32()
+                    : 0;
+                return ResolveNodeOutput(root, nodeId, outIndex, depth + 1);
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    /// Resolves one output of a linked node. Output 0 maps to the node's primary
+    /// text-ish input (text, prompt, string, value, seed, text_a); output N maps
+    /// to text_&lt;letter&gt; (output 1 → text_b), matching multi-output text nodes.
+    /// Concatenate-style nodes join all their text_* inputs with the delimiter.
+    /// </summary>
+    private static string? ResolveNodeOutput(JsonElement root, string nodeId, int outIndex, int depth)
+    {
+        if (depth > 10 ||
+            !root.TryGetProperty(nodeId, out var node) ||
+            node.ValueKind != JsonValueKind.Object ||
+            !node.TryGetProperty("inputs", out var inputs) ||
+            inputs.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var classType = node.TryGetProperty("class_type", out var ct) && ct.ValueKind == JsonValueKind.String
+            ? ct.GetString() ?? ""
+            : "";
+
+        if (classType.Contains("Concatenate", StringComparison.OrdinalIgnoreCase) &&
+            inputs.TryGetProperty("delimiter", out var delimiterEl) &&
+            delimiterEl.ValueKind == JsonValueKind.String)
+        {
+            var parts = new List<string>();
+            foreach (var prop in inputs.EnumerateObject())
+            {
+                if (prop.Name.StartsWith("text", StringComparison.Ordinal))
+                {
+                    var part = ResolveValue(root, prop.Value, depth + 1);
+                    if (!string.IsNullOrEmpty(part))
+                    {
+                        parts.Add(part);
+                    }
+                }
+            }
+            if (parts.Count > 0)
+            {
+                return string.Join(delimiterEl.GetString() ?? "", parts);
+            }
+        }
+
+        var candidates = outIndex == 0
+            ? new[] { "text", "prompt", "string", "value", "seed", "text_a" }
+            : new[] { "text_" + (char)('a' + outIndex) };
+        foreach (var name in candidates)
+        {
+            if (inputs.TryGetProperty(name, out var candidate))
+            {
+                var resolved = ResolveValue(root, candidate, depth + 1);
+                if (!string.IsNullOrEmpty(resolved))
+                {
+                    return resolved;
+                }
+            }
+        }
+
+        return null;
     }
 
     private static IEnumerable<string> WrapPrompt(string? text)
