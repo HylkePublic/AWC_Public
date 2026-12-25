@@ -35,66 +35,66 @@
                     FontSize="11"
                     Text="Drag left/right to pan - double-click to return to latest" />
             </StackPanel>
-            <TextBlock
-                x:Name="SampleCountText"
+            <StackPanel
                 Grid.Column="1"
-                MaxWidth="190"
+                HorizontalAlignment="Right"
                 VerticalAlignment="Top"
-                Style="{StaticResource MutedTextStyle}"
-                FontSize="12"
-                Text="Samples: 1 | Uptime: 00:00:00"
-                TextAlignment="Right" />
+                Orientation="Horizontal"
+                Spacing="8">
+                <ComboBox
+                    x:Name="ServiceSelector"
+                    MinWidth="170"
+                    VerticalAlignment="Center"
+                    SelectionChanged="ServiceSelector_SelectionChanged">
+                    <ComboBoxItem Content="All system usage" Tag="all" />
+                    <ComboBoxItem Content="llama.cpp" Tag="llama" />
+                    <ComboBoxItem Content="OpenWebUI" Tag="openwebui" />
+                    <ComboBoxItem Content="ComfyUI" Tag="comfy" />
+                </ComboBox>
+                <ComboBox
+                    x:Name="RangeSelector"
+                    MinWidth="150"
+                    VerticalAlignment="Center"
+                    SelectionChanged="RangeSelector_SelectionChanged"
+                    ToolTipService.ToolTip="Visible telemetry time range">
+                    <ComboBoxItem Content="5 minutes" Tag="150" />
+                    <ComboBoxItem Content="15 minutes" Tag="450" />
+                    <ComboBoxItem Content="1 hour" Tag="1800" />
+                    <ComboBoxItem Content="6 hours" Tag="10800" />
+                    <ComboBoxItem Content="12 hours" Tag="21600" />
+                    <ComboBoxItem Content="24 hours" Tag="43200" />
+                    <ComboBoxItem Content="Total uptime" Tag="total" />
+                </ComboBox>
+            </StackPanel>
         </Grid>
 
         <StackPanel
-            Grid.Row="1"
-            Margin="0,10,0,0"
-            Orientation="Horizontal"
-            Spacing="8">
-            <ComboBox
-                x:Name="ServiceSelector"
-                MinWidth="170"
-                VerticalAlignment="Center"
-                SelectionChanged="ServiceSelector_SelectionChanged">
-                <ComboBoxItem Content="All system usage" Tag="all" />
-                <ComboBoxItem Content="llama.cpp" Tag="llama" />
-                <ComboBoxItem Content="OpenWebUI" Tag="openwebui" />
-                <ComboBoxItem Content="ComfyUI" Tag="comfy" />
-            </ComboBox>
-            <ComboBox
-                x:Name="RangeSelector"
-                MinWidth="150"
-                VerticalAlignment="Center"
-                SelectionChanged="RangeSelector_SelectionChanged"
-                ToolTipService.ToolTip="Visible telemetry time range">
-                <ComboBoxItem Content="5 minutes" Tag="150" />
-                <ComboBoxItem Content="15 minutes" Tag="450" />
-                <ComboBoxItem Content="1 hour" Tag="1800" />
-                <ComboBoxItem Content="6 hours" Tag="10800" />
-                <ComboBoxItem Content="12 hours" Tag="21600" />
-                <ComboBoxItem Content="24 hours" Tag="43200" />
-                <ComboBoxItem Content="Total uptime" Tag="total" />
-            </ComboBox>
-        </StackPanel>
-
-        <StackPanel
             x:Name="ServiceLegend"
-            Grid.Row="2"
+            Grid.Row="1"
             Margin="0,10,0,0"
             Orientation="Horizontal"
             Spacing="18" />
         <StackPanel
             x:Name="MetricLegend"
-            Grid.Row="3"
+            Grid.Row="2"
             Margin="0,6,0,0"
             Orientation="Horizontal"
             Spacing="18" />
+
+        <TextBlock
+            x:Name="GraphUptimeText"
+            Grid.Row="3"
+            Margin="0,8,0,0"
+            HorizontalAlignment="Right"
+            Style="{StaticResource MutedTextStyle}"
+            FontSize="11"
+            Text="Uptime: 00:00:00" />
 
         <Grid
             x:Name="GraphSurface"
             Grid.Row="4"
             Height="221"
-            Margin="0,8,0,0"
+            Margin="0,4,0,0"
             VerticalAlignment="Top"
             Background="Transparent"
             SizeChanged="GraphSurface_SizeChanged"

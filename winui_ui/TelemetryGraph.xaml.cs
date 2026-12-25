@@ -275,9 +275,9 @@ public sealed partial class TelemetryGraph : UserControl
             uptime = TimeSpan.Zero;
         }
 
-        if (SampleCountText != null)
+        if (GraphUptimeText != null)
         {
-            SampleCountText.Text = $"Samples: {GetLongestHistoryCount()} | Uptime: {FormatRuntime(uptime)}";
+            GraphUptimeText.Text = $"Uptime: {FormatRuntime(uptime)}";
         }
 
         if (GraphHintText != null)
