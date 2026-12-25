@@ -7,10 +7,10 @@ This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modif
 - Controller-based `DesktopAcrylicKind.Thin` with `IsInputActive` kept true when the window loses focus.
 - Live controller diagnostics showing **Active**, **Fallback**, or **HighContrast** state.
 - Windows version and acrylic-support diagnostics inside the dashboard.
-- A custom transparent `TitleBar` integrated with the acrylic surface.
+- A custom `TitleBar` using the same panel glass as the sidebar and cards.
 - A darker page shell with no separate page-body tint behind the cards.
 - Lighter, exactly matched sidebar/card glass using the same subtle light overlay and a reusable `GlassCard` control.
-- A sharp 2 px card shadow and a diagonal gradient glass border with the dark side on the left and bright side on the right.
+- A reusable EvenOdd-masked 2 px ring shadow that stays outside the card instead of darkening its translucent interior, plus a diagonal gradient border with the dark side on the left and bright side on the right.
 - Vector-rendered pill buttons with smoother corners, transparent resting and hover backgrounds, blue pressed fill, and a persistent blue fill for the active navigation item.
 - A button that switches between Acrylic Thin and an explicit solid background.
 - Static service cards and a static telemetry layout sample.
@@ -54,7 +54,7 @@ The dashboard also prints the Windows version and whether `DesktopAcrylicControl
 - Click outside the app while it remains visible over the wallpaper. The acrylic should remain visible and the controller should remain **Active**.
 - Move the window so a bright part of the wallpaper or another window is directly behind its center.
 - Confirm that the page background is darker while the sidebar and cards are lighter and match each other exactly.
-- Check that each card has a sharp 2 px shadow and a diagonal border that is dark on the left and bright on the right.
+- Check that the title bar matches the sidebar/cards, each shadow appears only outside its card, and each border is dark on the left and bright on the right.
 - Check that pill corners are smooth. Hover over an inactive pill: its fill should remain transparent. Press it: it should fill blue. The selected navigation pill should remain blue.
 - Drag and resize the window and look for stale frames or ghosting.
 - Use **Use solid fallback** and then **Use Acrylic Thin** to compare the two paths.

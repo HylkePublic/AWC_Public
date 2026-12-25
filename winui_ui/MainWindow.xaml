@@ -23,7 +23,7 @@
             x:Name="AppTitleBar"
             Grid.Row="0"
             Grid.ColumnSpan="2"
-            Background="Transparent"
+            Background="{StaticResource ConceptPanelBrush}"
             Title="AI Workflow Center - WinUI 3 Concept" />
 
         <Border

@@ -118,10 +118,14 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="local:GlassCard">
                             <Grid>
-                                <Border
+                                <Path
+                                    x:Name="ShadowPath"
                                     Margin="2,2,-2,-2"
-                                    Background="{StaticResource ConceptShadowBrush}"
-                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    Stretch="None"
+                                    UseLayoutRounding="False"
+                                    Fill="{StaticResource ConceptShadowBrush}"
                                     IsHitTestVisible="False" />
                                 <Border
                                     Padding="{TemplateBinding Padding}"
