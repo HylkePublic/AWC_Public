@@ -77,6 +77,7 @@ public sealed partial class SettingsPage : UserControl
         if (saved)
         {
             SetStatus($"Theme applied: {ThemeCatalog.Get(_settings.Theme).Label}.");
+            ActivityLog.Write($"Theme applied: {ThemeCatalog.Get(_settings.Theme).Label}.");
         }
     }
 
@@ -93,6 +94,7 @@ public sealed partial class SettingsPage : UserControl
         if (saved)
         {
             SetStatus($"Quick-action style applied: {_settings.TileMode}.");
+            ActivityLog.Write($"Quick-action style applied: {_settings.TileMode}.");
         }
     }
 
@@ -112,6 +114,7 @@ public sealed partial class SettingsPage : UserControl
                 UseShellExecute = true
             });
             SetStatus("Opened the local Logs folder.");
+            ActivityLog.Write("Opened the local Logs folder.");
         }
         catch (Exception ex)
         {

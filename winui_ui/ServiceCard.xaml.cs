@@ -1,22 +1,28 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace AIWorkflowCenter.WinUI;
 
 public sealed partial class ServiceCard : UserControl
 {
     private readonly DispatcherTimer _uptimeTimer;
-    private TimeSpan _uptime;
-    private bool _isRunning;
+    private ServiceController? _controller;
+    private string _serviceKey = string.Empty;
     private string _serviceName = "Service";
+    private string _status = "stopped";
+    private TelemetryGauge? _cpuGauge;
+    private TelemetryGauge? _ramGauge;
+    private TelemetryGauge? _gpuGauge;
 
     public ServiceCard()
     {
         InitializeComponent();
         _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _uptimeTimer.Tick += UptimeTimer_Tick;
-        UpdatePreviewState();
+        UpdateDisplay();
     }
 
     public string ServiceName
@@ -32,32 +38,18 @@ public sealed partial class ServiceCard : UserControl
         }
     }
 
-    public void SetSampleTelemetry(
-        double cpu,
-        double ram,
-        string ramSubtitle,
-        double? gpu = null,
-        string gpuSubtitle = "")
+    public void Initialize(ServiceController controller, string serviceKey)
     {
-        GaugeGrid.Children.Clear();
-        GaugeGrid.ColumnDefinitions.Clear();
-
-        var gaugeCount = gpu.HasValue ? 3 : 2;
-        for (var i = 0; i < gaugeCount; i++)
-        {
-            GaugeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        }
-
-        var cpuGauge = CreateGauge("CPU", cpu, "load", 0);
-        var ramGauge = CreateGauge("RAM", ram, ramSubtitle, 1);
-        GaugeGrid.Children.Add(cpuGauge);
-        GaugeGrid.Children.Add(ramGauge);
-
-        if (gpu.HasValue)
-        {
-            var gpuGauge = CreateGauge("GPU", gpu.Value, gpuSubtitle, 2);
-            GaugeGrid.Children.Add(gpuGauge);
-        }
+        _controller = controller;
+        _serviceKey = serviceKey;
+        controller.StatusChanged -= OnStatusChanged;
+        controller.StatusChanged += OnStatusChanged;
+        controller.UsageUpdated -= OnUsageUpdated;
+        controller.UsageUpdated += OnUsageUpdated;
+        EnsureGauges(serviceKey == "comfy");
+        _status = controller.GetStatus(serviceKey);
+        UpdateDisplay();
+        _uptimeTimer.Start();
     }
 
     public static string FormatUptime(TimeSpan uptime)
@@ -77,12 +69,39 @@ public sealed partial class ServiceCard : UserControl
         return $"{totalMinutes / 60}h {totalMinutes % 60}m";
     }
 
-    private TelemetryGauge CreateGauge(string label, double value, string subtitle, int column)
+    private void EnsureGauges(bool includeGpu)
+    {
+        if (_cpuGauge != null)
+        {
+            return;
+        }
+
+        GaugeGrid.Children.Clear();
+        GaugeGrid.ColumnDefinitions.Clear();
+        var gaugeCount = includeGpu ? 3 : 2;
+        for (var i = 0; i < gaugeCount; i++)
+        {
+            GaugeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        }
+
+        _cpuGauge = CreateGauge("CPU", "load", 0);
+        _ramGauge = CreateGauge("RAM", "0.0 GB", 1);
+        GaugeGrid.Children.Add(_cpuGauge);
+        GaugeGrid.Children.Add(_ramGauge);
+
+        if (includeGpu)
+        {
+            _gpuGauge = CreateGauge("GPU", "n/a", 2);
+            GaugeGrid.Children.Add(_gpuGauge);
+        }
+    }
+
+    private TelemetryGauge CreateGauge(string label, string subtitle, int column)
     {
         var gauge = new TelemetryGauge
         {
             Label = label,
-            Value = value,
+            Value = 0,
             Subtitle = subtitle,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Margin = new Thickness(2, 0, 2, 0)
@@ -91,40 +110,71 @@ public sealed partial class ServiceCard : UserControl
         return gauge;
     }
 
+    private void OnStatusChanged(string key, string state)
+    {
+        if (key != _serviceKey)
+        {
+            return;
+        }
+        _status = state;
+        UpdateDisplay();
+    }
+
+    private void OnUsageUpdated(IReadOnlyDictionary<string, ServiceUsage> usage)
+    {
+        if (!usage.TryGetValue(_serviceKey, out var usage1))
+        {
+            return;
+        }
+        if (_cpuGauge != null)
+        {
+            _cpuGauge.Value = usage1.Cpu;
+            _cpuGauge.Subtitle = "load";
+        }
+        if (_ramGauge != null)
+        {
+            _ramGauge.Value = usage1.RamPercent;
+            _ramGauge.Subtitle = $"{usage1.RamBytes / 1073741824.0:0.0} GB";
+        }
+        if (_gpuGauge != null)
+        {
+            _gpuGauge.Value = usage1.Gpu ?? 0;
+            _gpuGauge.Subtitle = usage1.Gpu.HasValue ? "util" : "n/a";
+        }
+    }
+
     private void StartButton_Click(object sender, RoutedEventArgs e)
     {
-        _isRunning = true;
-        _uptime = TimeSpan.Zero;
-        _uptimeTimer.Start();
-        UpdatePreviewState();
+        if (_controller != null)
+        {
+            _ = _controller.StartServiceAsync(_serviceKey);
+        }
     }
 
     private void StopButton_Click(object sender, RoutedEventArgs e)
     {
-        _isRunning = false;
-        _uptime = TimeSpan.Zero;
-        _uptimeTimer.Stop();
-        UpdatePreviewState();
+        if (_controller != null)
+        {
+            _ = _controller.StopServiceAsync(_serviceKey);
+        }
     }
 
     private void RestartButton_Click(object sender, RoutedEventArgs e)
     {
-        _uptime = TimeSpan.Zero;
-        _isRunning = true;
-        _uptimeTimer.Stop();
-        _uptimeTimer.Start();
-        UpdatePreviewState();
+        if (_controller != null)
+        {
+            _ = _controller.RestartServiceAsync(_serviceKey);
+        }
     }
 
     private void UptimeTimer_Tick(object? sender, object e)
     {
-        _uptime = _uptime.Add(TimeSpan.FromSeconds(1));
-        UptimeText.Text = FormatUptime(_uptime);
+        UpdateDisplay();
     }
 
     public void RefreshTheme()
     {
-        UpdatePreviewState();
+        UpdateDisplay();
         foreach (var child in GaugeGrid.Children)
         {
             if (child is TelemetryGauge gauge)
@@ -134,15 +184,40 @@ public sealed partial class ServiceCard : UserControl
         }
     }
 
-    private void UpdatePreviewState()
+    private void UpdateDisplay()
     {
-        StartButton.Visibility = _isRunning ? Visibility.Collapsed : Visibility.Visible;
-        StopButton.Visibility = _isRunning ? Visibility.Visible : Visibility.Collapsed;
-        RestartButton.Visibility = _isRunning ? Visibility.Visible : Visibility.Collapsed;
-        StateText.Text = _isRunning ? "RUNNING" : "STOPPED";
-        StateText.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
-            _isRunning ? "TelemetryGoodBrush" : "ConceptMutedBrush"];
-        UptimeText.Text = FormatUptime(_uptime);
+        if (StartButton == null || StateText == null)
+        {
+            return;
+        }
+
+        var busy = _controller?.IsBusy ?? false;
+        var running = _status == "running";
+        var transitional = _status is "starting" or "stopping";
+        StartButton.Visibility = running || transitional ? Visibility.Collapsed : Visibility.Visible;
+        StopButton.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        RestartButton.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        StartButton.IsEnabled = !busy && !transitional;
+        StopButton.IsEnabled = !busy;
+        RestartButton.IsEnabled = !busy;
+
+        StateText.Text = _status switch
+        {
+            "running" => "RUNNING",
+            "starting" => "STARTING",
+            "stopping" => "STOPPING",
+            "error" => "CHECK LOG",
+            _ => "STOPPED",
+        };
+        var brushKey = _status switch
+        {
+            "running" => "TelemetryGoodBrush",
+            "error" => "TelemetryErrorBrush",
+            "starting" or "stopping" => "TelemetryWarningBrush",
+            _ => "ConceptMutedBrush",
+        };
+        StateText.Foreground = (Brush)Application.Current.Resources[brushKey];
         TitleText.Text = _serviceName;
+        UptimeText.Text = FormatUptime(_controller?.GetUptime(_serviceKey) ?? TimeSpan.Zero);
     }
 }

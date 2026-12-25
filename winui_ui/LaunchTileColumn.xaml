@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="AIWorkflowCenter.WinUI.LaunchTileColumn"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:AIWorkflowCenter.WinUI"
+    mc:Ignorable="d">
+    <StackPanel
+        Width="78"
+        Spacing="8"
+        VerticalAlignment="Top">
+        <local:GlassTileButton
+            x:Name="LlmTile"
+            Width="78"
+            Height="78"
+            Style="{StaticResource TileButtonStyle}"
+            Click="LlmTile_Click" />
+        <local:GlassTileButton
+            x:Name="ComfyTile"
+            Width="78"
+            Height="78"
+            Style="{StaticResource TileButtonStyle}"
+            Click="ComfyTile_Click" />
+        <local:GlassTileButton
+            x:Name="EverythingTile"
+            Width="78"
+            Height="78"
+            Style="{StaticResource TileButtonStyle}"
+            Click="EverythingTile_Click" />
+    </StackPanel>
+</UserControl>

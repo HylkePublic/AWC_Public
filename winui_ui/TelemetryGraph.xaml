@@ -6,16 +6,14 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    VerticalAlignment="Top"
-    Loaded="TelemetryGraph_Loaded"
-    Unloaded="TelemetryGraph_Unloaded">
+    Loaded="TelemetryGraph_Loaded">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
@@ -86,9 +84,7 @@
         <Grid
             x:Name="GraphSurface"
             Grid.Row="4"
-            Height="221"
             Margin="0,4,0,0"
-            VerticalAlignment="Top"
             Background="Transparent"
             SizeChanged="GraphSurface_SizeChanged">
             <Canvas x:Name="GraphCanvas" IsHitTestVisible="False" />

@@ -34,6 +34,7 @@ public sealed partial class SetupView : UserControl
         {
             _store.Save(_settings);
             SetupStatusText.Text = string.Empty;
+            ActivityLog.Write("Settings saved from first-time setup.");
             return true;
         }
         catch (Exception ex)

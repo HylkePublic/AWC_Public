@@ -83,6 +83,7 @@
         </Border>
 
         <ScrollViewer
+            x:Name="PageHostScroll"
             Grid.Row="1"
             Grid.Column="1"
             HorizontalScrollBarVisibility="Disabled"
@@ -90,94 +91,88 @@
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
             <StackPanel x:Name="PageContent" Padding="28" Spacing="18">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="230" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0" Spacing="5" VerticalAlignment="Center">
-                        <TextBlock
-                            x:Name="PageTitleText"
-                            Foreground="{StaticResource ConceptTextBrush}"
-                            FontSize="32"
-                            FontWeight="SemiBold"
-                            Text="Dashboard" />
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1" Spacing="7">
-                        <Button
-                            x:Name="BackdropButton"
-                            Style="{StaticResource PillButtonStyle}"
-                            Click="BackdropButton_Click"
-                            Content="Use solid fallback"
-                            HorizontalAlignment="Stretch" />
-                        <TextBlock
-                            x:Name="BackdropStatusText"
-                            Style="{StaticResource MutedTextStyle}"
-                            FontSize="12"
-                            Text="Starting Acrylic Thin..."
-                            TextAlignment="Center" />
-                    </StackPanel>
-                </Grid>
-
-                <StackPanel x:Name="DashboardPage" Spacing="18" VerticalAlignment="Top">
-                    <Border
-                        Padding="16"
-                        Background="{StaticResource ConceptDiagnosticBrush}"
-                        BorderBrush="{StaticResource ConceptGlassBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="12">
-                        <StackPanel Spacing="12">
-                            <TextBlock
-                                x:Name="DiagnosticsText"
-                                Style="{StaticResource MutedTextStyle}"
-                                FontSize="12"
-                                Text="Checking Windows acrylic support..." />
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Button
-                                    x:Name="LaunchEverythingButton"
-                                    Style="{StaticResource PillButtonStyle}"
-                                    Content="Launch everything"
-                                    IsEnabled="False" />
-                                <Button
-                                    x:Name="StopAllButton"
-                                    Style="{StaticResource PillButtonStyle}"
-                                    Content="Stop all"
-                                    IsEnabled="False" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-
+                <StackPanel x:Name="TitleBlock" Spacing="5" VerticalAlignment="Center">
                     <TextBlock
+                        x:Name="PageTitleText"
                         Foreground="{StaticResource ConceptTextBrush}"
-                        FontSize="20"
+                        FontSize="32"
                         FontWeight="SemiBold"
-                        Text="Services" />
+                        Text="Dashboard" />
+                </StackPanel>
 
-                    <ScrollViewer
-                        HorizontalScrollBarVisibility="Auto"
-                        HorizontalScrollMode="Auto"
-                        VerticalScrollBarVisibility="Disabled"
-                        VerticalScrollMode="Disabled">
-                        <StackPanel x:Name="ServiceCardRow" Orientation="Horizontal" Spacing="16">
-                            <local:ServiceCard x:Name="LlamaCard" ServiceName="llama.cpp" />
-                            <local:ServiceCard x:Name="OpenWebUiCard" ServiceName="OpenWebUI" />
-                            <local:ServiceCard x:Name="ComfyUiCard" ServiceName="ComfyUI" />
-                        </StackPanel>
-                    </ScrollViewer>
+                <Grid x:Name="DashboardPage" RowSpacing="18" MinHeight="804" VerticalAlignment="Top">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="280*" />
+                        <RowDefinition Height="220*" />
+                    </Grid.RowDefinitions>
+
+                    <local:NoticeBanner Grid.Row="0" x:Name="DashboardNoticeBanner" />
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ScrollViewer
+                            Grid.Column="0"
+                            HorizontalScrollBarVisibility="Auto"
+                            HorizontalScrollMode="Auto"
+                            VerticalScrollBarVisibility="Disabled"
+                            VerticalScrollMode="Disabled">
+                            <StackPanel x:Name="ServiceCardRow" Orientation="Horizontal" Spacing="16">
+                                <local:ServiceCard x:Name="LlamaCard" ServiceName="llama.cpp" />
+                                <local:ServiceCard x:Name="OpenWebUiCard" ServiceName="OpenWebUI" />
+                                <local:ServiceCard x:Name="ComfyUiCard" ServiceName="ComfyUI" />
+                            </StackPanel>
+                        </ScrollViewer>
+                        <local:LaunchTileColumn
+                            x:Name="DashboardTileColumn"
+                            Grid.Column="1"
+                            Margin="16,0,0,0" />
+                    </Grid>
 
                     <local:GlassCard
+                        x:Name="PreviewCard"
+                        Grid.Row="2"
                         Style="{StaticResource CardStyle}"
                         Padding="16"
-                        VerticalAlignment="Top"
-                        VerticalContentAlignment="Top">
-                        <local:TelemetryGraph x:Name="DashboardTelemetryGraph" VerticalAlignment="Top" />
+                        MinWidth="782"
+                        MinHeight="280">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock
+                                Grid.Row="0"
+                                Style="{StaticResource CardTitleStyle}"
+                                Text="Preview" />
+                            <Grid
+                                x:Name="PreviewContent"
+                                Grid.Row="1"
+                                Margin="0,8,0,0" />
+                        </Grid>
                     </local:GlassCard>
-                </StackPanel>
+
+                    <local:GlassCard
+                        x:Name="DashboardActivityCard"
+                        Grid.Row="3"
+                        Style="{StaticResource CardStyle}"
+                        Padding="16"
+                        MinWidth="782"
+                        MinHeight="220">
+                        <local:ActivityFeed x:Name="DashboardActivityFeed" />
+                    </local:GlassCard>
+                </Grid>
 
                 <local:SettingsPage
                     x:Name="SettingsPageView"
+                    Visibility="Collapsed" />
+
+                <local:ServicesPage
+                    x:Name="ServicesPageView"
                     Visibility="Collapsed" />
 
                 <local:GlassCard x:Name="PlaceholderPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">

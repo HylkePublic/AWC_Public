@@ -13,6 +13,7 @@ namespace AIWorkflowCenter.WinUI;
 public sealed partial class MainWindow : Window
 {
     private readonly SettingsStore _settingsStore = new();
+    private ServiceController _controller = null!;
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
@@ -25,12 +26,22 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         RootGrid.Loaded += RootGrid_Loaded;
         RootGrid.Loaded += RootGrid_SetupLoaded;
+        PageHostScroll.SizeChanged += (_, _) => UpdatePageHeights();
         var initialPresenter = OverlappedPresenter.Create();
         initialPresenter.PreferredMinimumWidth = 800;
         initialPresenter.PreferredMinimumHeight = 600;
         AppWindow.SetPresenter(initialPresenter);
         _settings = _settingsStore.Load();
         SettingsPageView.Initialize(this, _settingsStore, _settings);
+        ActivityLog.Configure(_settingsStore.ActiveLogsDirectory, DispatcherQueue);
+        _controller = new ServiceController(_settings, _settingsStore.ActiveLogsDirectory);
+        _controller.ConfirmDestructive = ConfirmDestructiveAsync;
+        LlamaCard.Initialize(_controller, "llama");
+        OpenWebUiCard.Initialize(_controller, "openwebui");
+        ComfyUiCard.Initialize(_controller, "comfy");
+        ServicesPageView.Initialize(this, _controller, _settingsStore, _settings);
+        DashboardTileColumn.Initialize(_controller);
+        DashboardActivityFeed.Initialize();
         SettingsPageView.ThemeChanged += ApplyTheme;
         SettingsPageView.TileModeChanged += ApplyTileMode;
         SettingsPageView.RestartRequested += RestartApplication;
@@ -38,21 +49,44 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         SetActiveNavButton(DashboardNavButton);
-        LlamaCard.SetSampleTelemetry(42, 67, "10.7 GB");
-        OpenWebUiCard.SetSampleTelemetry(22, 31, "4.9 GB");
-        ComfyUiCard.SetSampleTelemetry(73, 58, "9.2 GB", 86, "9.2 GB");
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
         ApplyTheme(_settings.Theme);
         ApplyTileMode(_settings.TileMode);
-        UpdateDiagnostics();
+    }
+
+    /// <summary>
+    /// Locks the dashboard and services pages to the scroll viewer viewport so
+    /// their star rows absorb all leftover space and no scrollbar is needed.
+    /// </summary>
+    private void UpdatePageHeights()
+    {
+        var viewport = PageHostScroll.ViewportHeight;
+        if (viewport <= 0)
+        {
+            return;
+        }
+        var reserved = PageContent.Padding.Top + PageContent.Padding.Bottom
+            + TitleBlock.ActualHeight + PageContent.Spacing;
+        var height = Math.Max(0, viewport - reserved);
+        if (double.IsNaN(DashboardPage.Height) || Math.Abs(DashboardPage.Height - height) > 0.5)
+        {
+            DashboardPage.Height = height;
+        }
+        if (double.IsNaN(ServicesPageView.Height) || Math.Abs(ServicesPageView.Height - height) > 0.5)
+        {
+            ServicesPageView.Height = height;
+        }
     }
 
     private void RootGrid_Loaded(object sender, RoutedEventArgs e)
     {
         RootGrid.Loaded -= RootGrid_Loaded;
+        _controller.Start();
+        _ = _controller.AdoptRunningServicesAsync();
         var dashboardVisibility = DashboardPage.Visibility;
         var settingsVisibility = SettingsPageView.Visibility;
+        var servicesVisibility = ServicesPageView.Visibility;
         var placeholderVisibility = PlaceholderPage.Visibility;
         var currentTitle = PageTitleText.Text;
         var currentPlaceholder = PlaceholderText.Text;
@@ -77,7 +111,11 @@ public sealed partial class MainWindow : Window
         {
             DashboardPage.Visibility = dashboardVisibility;
             SettingsPageView.Visibility = settingsVisibility;
+            ServicesPageView.Visibility = servicesVisibility;
             PlaceholderPage.Visibility = placeholderVisibility;
+            PreviewCard.Visibility = Visibility.Visible;
+            DashboardActivityCard.Visibility = Visibility.Visible;
+            DispatcherQueue.TryEnqueue(UpdatePageHeights);
             PageTitleText.Text = currentTitle;
             PlaceholderText.Text = currentPlaceholder;
             PageContent.InvalidateMeasure();
@@ -127,7 +165,12 @@ public sealed partial class MainWindow : Window
     {
         DashboardPage.Visibility = Visibility.Collapsed;
         SettingsPageView.Visibility = Visibility.Collapsed;
+        ServicesPageView.Visibility = Visibility.Collapsed;
         PlaceholderPage.Visibility = Visibility.Collapsed;
+        DashboardPage.Height = double.NaN;
+        ServicesPageView.Height = double.NaN;
+        PreviewCard.Visibility = Visibility.Collapsed;
+        DashboardActivityCard.Visibility = Visibility.Collapsed;
         page.Visibility = Visibility.Visible;
         PageTitleText.Text = title;
         if (ReferenceEquals(page, PlaceholderPage))
@@ -209,7 +252,6 @@ public sealed partial class MainWindow : Window
         {
             Kind = DesktopAcrylicKind.Thin
         };
-        _acrylicController.StateChanged += AcrylicController_StateChanged;
         _acrylicController.AddSystemBackdropTarget(this.As<ICompositionSupportsSystemBackdrop>());
         _acrylicController.SetSystemBackdropConfiguration(_configurationSource);
         return true;
@@ -219,39 +261,11 @@ public sealed partial class MainWindow : Window
     {
         if (_acrylicController != null)
         {
-            _acrylicController.StateChanged -= AcrylicController_StateChanged;
             _acrylicController.Dispose();
             _acrylicController = null;
         }
 
         _configurationSource = null;
-    }
-
-    private void BackdropButton_Click(object sender, RoutedEventArgs e)
-    {
-        _useAcrylic = !_useAcrylic;
-        BackdropButton.Content = _useAcrylic ? "Use solid fallback" : "Use Acrylic Thin";
-
-        if (_useAcrylic)
-        {
-            SetRootBackground("ConceptShellBrush");
-            if (!TrySetAcrylicBackdrop())
-            {
-                SetRootBackground("ConceptSolidBrush");
-            }
-        }
-        else
-        {
-            RemoveAcrylicBackdrop();
-            SetRootBackground("ConceptSolidBrush");
-        }
-
-        UpdateBackdropStatus();
-    }
-
-    private void AcrylicController_StateChanged(ISystemBackdropControllerWithTargets sender, object args)
-    {
-        DispatcherQueue.TryEnqueue(UpdateBackdropStatus);
     }
 
     private void ApplyTheme(string themeName)
@@ -262,8 +276,6 @@ public sealed partial class MainWindow : Window
         _useAcrylic = preset.IsGlass;
         _isLightTheme = preset.IsLight;
         RootGrid.RequestedTheme = _isLightTheme ? ElementTheme.Light : ElementTheme.Dark;
-        BackdropButton.IsEnabled = preset.IsGlass;
-        BackdropButton.Content = _useAcrylic ? "Use solid fallback" : "Use Acrylic Thin";
 
         if (_useAcrylic)
         {
@@ -279,31 +291,46 @@ public sealed partial class MainWindow : Window
             SetRootBackground("ConceptSolidBrush");
         }
 
-        DashboardTelemetryGraph.RefreshTheme();
+        ServicesPageView.RefreshTheme();
         LlamaCard.RefreshTheme();
         OpenWebUiCard.RefreshTheme();
         ComfyUiCard.RefreshTheme();
-        UpdateBackdropStatus();
     }
 
     private void ApplyTileMode(string mode)
     {
         _settings.TileMode = mode == "icons" ? "icons" : "text";
-        LaunchEverythingButton.Content = CreateQuickActionContent("Launch everything", "\uE768");
-        StopAllButton.Content = CreateQuickActionContent("Stop all", "\uE71A");
+        DashboardTileColumn.ApplyTileMode(_settings.TileMode);
+        ServicesPageView.ApplyTileMode(_settings.TileMode);
     }
 
-    private object CreateQuickActionContent(string text, string glyph)
+    private async System.Threading.Tasks.Task<bool> ConfirmDestructiveAsync(string action, string subject, string detail)
     {
-        return _settings.TileMode == "icons"
-            ? new FontIcon { Glyph = glyph, FontSize = 18 }
-            : text;
+        var dialog = new ContentDialog
+        {
+            XamlRoot = RootGrid.XamlRoot,
+            Title = $"{action} {subject}?",
+            Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = action,
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            RequestedTheme = RootGrid.RequestedTheme
+        };
+        try
+        {
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void RestartApplication()
     {
         try
         {
+            ActivityLog.Write("Restarting launcher…");
             var executable = Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(executable))
             {
@@ -326,6 +353,7 @@ public sealed partial class MainWindow : Window
 
     private void CloseApplication()
     {
+        ActivityLog.Write("Exiting launcher.");
         Close();
     }
 
@@ -333,6 +361,7 @@ public sealed partial class MainWindow : Window
     {
         RootGrid.Loaded -= RootGrid_Loaded;
         RootGrid.Loaded -= RootGrid_SetupLoaded;
+        _controller.Dispose();
         SettingsPageView.ThemeChanged -= ApplyTheme;
         SettingsPageView.TileModeChanged -= ApplyTileMode;
         SettingsPageView.RestartRequested -= RestartApplication;
@@ -359,34 +388,6 @@ public sealed partial class MainWindow : Window
         button.BorderBrush = (Brush)Application.Current.Resources["ConceptAccentBrush"];
     }
 
-    private void UpdateDiagnostics()
-    {
-        DiagnosticsText.Text = $"Windows {Environment.OSVersion.Version} | Acrylic supported: {DesktopAcrylicController.IsSupported()}";
-        UpdateBackdropStatus();
-    }
-
-    private void UpdateBackdropStatus()
-    {
-        if (!_useAcrylic)
-        {
-            BackdropStatusText.Text = "Backdrop: solid Windows fallback";
-            return;
-        }
-
-        if (_acrylicController is ISystemBackdropControllerWithTargets controller)
-        {
-            var state = controller.State.ToString();
-            BackdropStatusText.Text = state == "Active"
-                ? "Acrylic Thin: Active"
-                : $"Acrylic Thin: {state} (solid fallback)";
-            return;
-        }
-
-        BackdropStatusText.Text = DesktopAcrylicController.IsSupported()
-            ? "Acrylic Thin: initialization failed"
-            : "Acrylic Thin: unsupported by Windows";
-    }
-
     private void NavButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button || button.Tag?.ToString() is not { } page)
@@ -397,10 +398,16 @@ public sealed partial class MainWindow : Window
         SetActiveNavButton(button);
         var isDashboard = page == "Dashboard";
         var isSettings = page == "Settings";
+        var isServices = page == "Services";
         DashboardPage.Visibility = isDashboard ? Visibility.Visible : Visibility.Collapsed;
         SettingsPageView.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
-        PlaceholderPage.Visibility = !isDashboard && !isSettings ? Visibility.Visible : Visibility.Collapsed;
+        ServicesPageView.Visibility = isServices ? Visibility.Visible : Visibility.Collapsed;
+        PlaceholderPage.Visibility = !isDashboard && !isSettings && !isServices ? Visibility.Visible : Visibility.Collapsed;
         PageTitleText.Text = page;
         PlaceholderText.Text = page;
+        if (isDashboard || isServices)
+        {
+            DispatcherQueue.TryEnqueue(UpdatePageHeights);
+        }
     }
 }

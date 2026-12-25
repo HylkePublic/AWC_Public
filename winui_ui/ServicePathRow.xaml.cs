@@ -110,6 +110,7 @@ public sealed partial class ServicePathRow : UserControl
         {
             store.Save(settings);
             StatusMessage?.Invoke("Service path saved.");
+            ActivityLog.Write($"Service path saved for {_serviceName}: {settings.GetEffectiveServicePath(_pathKey)}");
         }
         catch (Exception ex)
         {

@@ -14,13 +14,13 @@
             <SolidColorBrush x:Key="ConceptTextBrush" Color="#FFF3F6FB" />
             <SolidColorBrush x:Key="ConceptMutedBrush" Color="#FFB0BAC8" />
             <SolidColorBrush x:Key="ConceptAccentBrush" Color="#FF1598E6" />
-            <SolidColorBrush x:Key="ConceptShellBrush" Color="#980B0D14" />
-            <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF0B0D14" />
+            <SolidColorBrush x:Key="ConceptShellBrush" Color="#9806060A" />
+            <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF06060A" />
             <SolidColorBrush x:Key="ConceptDiagnosticBrush" Color="#66173149" />
-            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#18FFFFFF" />
-            <SolidColorBrush x:Key="ConceptBorderBrush" Color="#30FFFFFF" />
-            <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#60FFFFFF" />
-            <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#90FFFFFF" />
+            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#0CFFFFFF" />
+            <SolidColorBrush x:Key="ConceptBorderBrush" Color="#18FFFFFF" />
+            <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#2FFFFFFF" />
+            <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#47FFFFFF" />
             <SolidColorBrush x:Key="ConceptShadowBrush" Color="#40000000" />
             <SolidColorBrush x:Key="ServiceLlamaBrush" Color="#FF1598E6" />
             <SolidColorBrush x:Key="ServiceOpenWebUiBrush" Color="#FF42D392" />
@@ -29,9 +29,9 @@
             <SolidColorBrush x:Key="TelemetryWarningBrush" Color="#FFE5B567" />
             <SolidColorBrush x:Key="TelemetryErrorBrush" Color="#FFFF6B6B" />
             <LinearGradientBrush x:Key="ConceptGlassBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#60FFFFFF" Offset="0" />
-                <GradientStop Color="#24FFFFFF" Offset="0.45" />
-                <GradientStop Color="#10FFFFFF" Offset="1" />
+                <GradientStop Color="#2FFFFFFF" Offset="0" />
+                <GradientStop Color="#12FFFFFF" Offset="0.45" />
+                <GradientStop Color="#08FFFFFF" Offset="1" />
             </LinearGradientBrush>
 
             <Style x:Key="PillButtonStyle" TargetType="Button">
@@ -98,6 +98,77 @@
                                     Content="{TemplateBinding Content}"
                                     ContentTemplate="{TemplateBinding ContentTemplate}"
                                     Foreground="{TemplateBinding Foreground}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="TileButtonStyle" TargetType="local:GlassTileButton">
+                <Setter Property="Background" Value="{StaticResource ConceptPanelBrush}" />
+                <Setter Property="Foreground" Value="{StaticResource ConceptTextBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource ConceptGlassBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="Padding" Value="4" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="local:GlassTileButton">
+                            <Grid x:Name="TileRoot" UseLayoutRounding="False">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal">
+                                            <VisualState.Setters>
+                                                <Setter Target="TileBorder.BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="TileRoot.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="TileBorder.BorderBrush" Value="{StaticResource ConceptPillHoverBrush}" />
+                                                <Setter Target="TileRoot.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="TileBorder.BorderBrush" Value="{StaticResource ConceptAccentBrush}" />
+                                                <Setter Target="TileRoot.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="TileBorder.BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="TileRoot.Opacity" Value="0.45" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Path
+                                    x:Name="ShadowPath"
+                                    Margin="2,2,-2,-2"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    Stretch="None"
+                                    UseLayoutRounding="False"
+                                    Fill="{StaticResource ConceptShadowBrush}"
+                                    IsHitTestVisible="False" />
+                                <Border
+                                    x:Name="TileBorder"
+                                    Padding="{TemplateBinding Padding}"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="14">
+                                    <ContentPresenter
+                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                        Content="{TemplateBinding Content}"
+                                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                                        Foreground="{TemplateBinding Foreground}" />
+                                </Border>
                             </Grid>
                         </ControlTemplate>
                     </Setter.Value>

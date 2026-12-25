@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="AIWorkflowCenter.WinUI.ActivityFeed"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:AIWorkflowCenter.WinUI"
+    mc:Ignorable="d">
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                Style="{StaticResource CardTitleStyle}"
+                Text="Activity"
+                VerticalAlignment="Center" />
+            <TextBlock
+                Grid.Column="1"
+                Style="{StaticResource MutedTextStyle}"
+                FontSize="11"
+                Text="live tail"
+                VerticalAlignment="Center" />
+        </Grid>
+        <local:LogFeedView Grid.Row="1" x:Name="Feed" />
+    </Grid>
+</UserControl>

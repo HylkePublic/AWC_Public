@@ -14,7 +14,7 @@ public sealed partial class TelemetryGraph : UserControl
 {
     private const int DefaultVisibleSampleCount = 150;
     private const int MaxPaintPoints = 600;
-    private const double SampleIntervalSeconds = 2;
+    private const int HistorySamples = 10800;
     private const double PlotLeft = 48;
     private const double PlotRight = 16;
     private const double PlotTop = 10;
@@ -28,10 +28,9 @@ public sealed partial class TelemetryGraph : UserControl
         ["openwebui"] = new List<TelemetrySample>(),
         ["comfy"] = new List<TelemetrySample>()
     };
-    private readonly DispatcherTimer _sampleTimer;
+    private readonly DispatcherTimer _uptimeTimer;
     private readonly DateTime _startedAt = DateTime.Now;
     private string _selectedService = "all";
-    private int _nextSampleIndex;
     private int _visibleSampleCount = DefaultVisibleSampleCount;
     private bool _showTotalUptime;
     private int _panOffset;
@@ -47,12 +46,37 @@ public sealed partial class TelemetryGraph : UserControl
         GraphSurface.PointerReleased += GraphSurface_PointerReleased;
         GraphSurface.PointerCanceled += GraphSurface_PointerCanceled;
         GraphSurface.DoubleTapped += GraphSurface_DoubleTapped;
-        _sampleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(SampleIntervalSeconds) };
-        _sampleTimer.Tick += SampleTimer_Tick;
-        AppendSamples();
+        _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _uptimeTimer.Tick += (_, _) => UpdateStatusText();
+        _uptimeTimer.Start();
         ServiceSelector.SelectedIndex = 0;
         RangeSelector.SelectedIndex = 0;
         BuildLegends();
+        UpdateGraph();
+    }
+
+    public void Initialize(ServiceController controller)
+    {
+        controller.UsageUpdated -= OnUsageUpdated;
+        controller.UsageUpdated += OnUsageUpdated;
+    }
+
+    private void OnUsageUpdated(IReadOnlyDictionary<string, ServiceUsage> usage)
+    {
+        var now = DateTime.Now;
+        foreach (var pair in usage)
+        {
+            if (!_samples.TryGetValue(pair.Key, out var history))
+            {
+                continue;
+            }
+            history.Add(new TelemetrySample(now, pair.Value.Cpu, pair.Value.RamPercent, pair.Value.Gpu));
+            if (history.Count > HistorySamples + MaxPaintPoints)
+            {
+                history.RemoveRange(0, MaxPaintPoints);
+            }
+        }
+        _panOffset = ClampPan(_panOffset);
         UpdateGraph();
     }
 
@@ -60,24 +84,7 @@ public sealed partial class TelemetryGraph : UserControl
 
     private void TelemetryGraph_Loaded(object sender, RoutedEventArgs e)
     {
-        AppendSamples();
-        if (!_sampleTimer.IsEnabled)
-        {
-            _sampleTimer.Start();
-        }
-
         BuildLegends();
-        UpdateGraph();
-    }
-
-    private void TelemetryGraph_Unloaded(object sender, RoutedEventArgs e)
-    {
-        _sampleTimer.Stop();
-    }
-
-    private void SampleTimer_Tick(object? sender, object e)
-    {
-        AppendSamples();
         UpdateGraph();
     }
 
@@ -173,37 +180,6 @@ public sealed partial class TelemetryGraph : UserControl
         return _selectedService == "all"
             ? ServiceOrder
             : ServiceOrder.Where(service => service == _selectedService);
-    }
-
-    private void AppendSamples()
-    {
-        var elapsed = Math.Max(0, (DateTime.Now - _startedAt).TotalSeconds);
-        var targetIndex = (int)(elapsed / SampleIntervalSeconds);
-        while (_nextSampleIndex <= targetIndex)
-        {
-            AddSample(_nextSampleIndex);
-            _nextSampleIndex++;
-        }
-    }
-
-    private void AddSample(int index)
-    {
-        var timestamp = _startedAt.AddSeconds(index * SampleIntervalSeconds);
-        _samples["llama"].Add(new TelemetrySample(
-            timestamp,
-            Clamp(44 + 15 * Math.Sin(index / 11.0) + 5 * Math.Sin(index / 3.7)),
-            Clamp(62 + 5 * Math.Sin(index / 17.0)),
-            null));
-        _samples["openwebui"].Add(new TelemetrySample(
-            timestamp,
-            Clamp(22 + 8 * Math.Sin(index / 13.0 + 1)),
-            Clamp(31 + 4 * Math.Cos(index / 19.0)),
-            null));
-        _samples["comfy"].Add(new TelemetrySample(
-            timestamp,
-            Clamp(68 + 13 * Math.Sin(index / 9.0 + 2)),
-            Clamp(56 + 7 * Math.Cos(index / 15.0)),
-            Clamp(78 + 14 * Math.Sin(index / 7.0 + 0.5))));
     }
 
     private int GetLongestHistoryCount()

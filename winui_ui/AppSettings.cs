@@ -65,7 +65,9 @@ public sealed class SettingsStore
 
     public string ConfigPath => Path.Combine(_rootDirectory, "Config", "User_config.txt");
     public string SystemConfigPath => Path.Combine(_rootDirectory, "Config", "System_config.txt");
+    public string RootDirectory => _rootDirectory;
     public string LogsDirectory => Path.Combine(_rootDirectory, "Logs");
+    public string ActiveLogsDirectory => Path.Combine(LogsDirectory, "Active_logs");
 
     public AppSettings Load()
     {
