@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:AIWorkflowCenter.WinUI"
     Title="AI Workflow Center - WinUI 3 Concept"
     mc:Ignorable="d">
     <Grid x:Name="RootGrid" Background="{StaticResource ConceptShellBrush}" RequestedTheme="Dark">
@@ -163,7 +164,7 @@
                         FontWeight="SemiBold"
                         Text="Services" />
 
-                    <Border Style="{StaticResource CardStyle}">
+                    <local:GlassCard Style="{StaticResource CardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -182,9 +183,9 @@
                                 <TextBlock Foreground="{StaticResource ConceptMutedBrush}" Text="OFFLINE" />
                             </Border>
                         </Grid>
-                    </Border>
+                    </local:GlassCard>
 
-                    <Border Style="{StaticResource CardStyle}">
+                    <local:GlassCard Style="{StaticResource CardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -203,9 +204,9 @@
                                 <TextBlock Foreground="{StaticResource ConceptMutedBrush}" Text="OFFLINE" />
                             </Border>
                         </Grid>
-                    </Border>
+                    </local:GlassCard>
 
-                    <Border Style="{StaticResource CardStyle}">
+                    <local:GlassCard Style="{StaticResource CardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -224,9 +225,9 @@
                                 <TextBlock Foreground="{StaticResource ConceptMutedBrush}" Text="OFFLINE" />
                             </Border>
                         </Grid>
-                    </Border>
+                    </local:GlassCard>
 
-                    <Border Style="{StaticResource CardStyle}">
+                    <local:GlassCard Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="12">
                             <TextBlock Style="{StaticResource CardTitleStyle}" Text="Telemetry layout sample" />
                             <TextBlock
@@ -250,15 +251,15 @@
                                 <ProgressBar Grid.Row="2" Grid.Column="1" Value="28" Margin="0,6" Foreground="{StaticResource ConceptAccentBrush}" />
                             </Grid>
                         </StackPanel>
-                    </Border>
+                    </local:GlassCard>
                 </StackPanel>
 
-                <Border x:Name="PlaceholderPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                <local:GlassCard x:Name="PlaceholderPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">
                     <StackPanel Spacing="10">
                         <TextBlock Style="{StaticResource CardTitleStyle}" Text="Concept placeholder" />
                         <TextBlock x:Name="PlaceholderText" Style="{StaticResource MutedTextStyle}" />
                     </StackPanel>
-                </Border>
+                </local:GlassCard>
             </StackPanel>
         </ScrollViewer>
     </Grid>

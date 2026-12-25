@@ -8,8 +8,9 @@ This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modif
 - Live controller diagnostics showing **Active**, **Fallback**, or **HighContrast** state.
 - Windows version and acrylic-support diagnostics inside the dashboard.
 - A custom transparent `TitleBar` integrated with the acrylic surface.
-- A dark translucent outer shell and an even darker main page body.
-- Lighter translucent cards layered over the darker page body.
+- A slightly more transparent dark outer shell and an even darker main page body.
+- Unified sidebar/card darkness with a reusable `GlassCard` control.
+- A sharp 2 px card shadow and an angled gradient glass border, without additional packages.
 - Outlined pill buttons with transparent resting and hover backgrounds, blue pressed fill, and a persistent blue fill for the active navigation item.
 - A button that switches between Acrylic Thin and an explicit solid background.
 - Static service cards and a static telemetry layout sample.
@@ -52,7 +53,8 @@ The dashboard also prints the Windows version and whether `DesktopAcrylicControl
 
 - Click outside the app while it remains visible over the wallpaper. The acrylic should remain visible and the controller should remain **Active**.
 - Move the window so a bright part of the wallpaper or another window is directly behind its center.
-- Compare the dark outer shell, darker page body, and lighter cards.
+- Compare the dark outer shell, darker page body, and unified sidebar/card darkness.
+- Check that each card has a sharp 2 px shadow and a diagonal border that fades from lighter to darker.
 - Hover over an inactive pill: its fill should remain transparent. Press it: it should fill blue. The selected navigation pill should remain blue.
 - Drag and resize the window and look for stale frames or ghosting.
 - Use **Use solid fallback** and then **Use Acrylic Thin** to compare the two paths.
