@@ -8,8 +8,8 @@ namespace AIWorkflowCenter.WinUI;
 
 public sealed partial class TelemetryGauge : UserControl
 {
-    private const double Center = 32;
-    private const double Radius = 29;
+    private const double Center = 26;
+    private const double Radius = 23;
     private string _label = string.Empty;
     private string _subtitle = string.Empty;
     private double _value;
