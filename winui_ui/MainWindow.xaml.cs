@@ -11,10 +11,14 @@ namespace AIWorkflowCenter.WinUI;
 
 public sealed partial class MainWindow : Window
 {
+    private const int MinimumWindowWidth = 800;
+    private const int MinimumWindowHeight = 600;
+
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
     private bool _useAcrylic = true;
+    private bool _enforcingMinimumSize;
 
     public MainWindow()
     {
@@ -27,10 +31,11 @@ public sealed partial class MainWindow : Window
         ComfyUiCard.SetSampleTelemetry(73, 58, "9.2 GB", 86, "9.2 GB");
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = 800;
-            presenter.PreferredMinimumHeight = 600;
+            presenter.PreferredMinimumWidth = MinimumWindowWidth;
+            presenter.PreferredMinimumHeight = MinimumWindowHeight;
         }
 
+        AppWindow.Changed += AppWindow_Changed;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
 
@@ -106,8 +111,35 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(UpdateBackdropStatus);
     }
 
+    private void AppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (!args.DidSizeChange || _enforcingMinimumSize)
+        {
+            return;
+        }
+
+        var size = sender.Size;
+        var width = Math.Max(MinimumWindowWidth, size.Width);
+        var height = Math.Max(MinimumWindowHeight, size.Height);
+        if (width == size.Width && height == size.Height)
+        {
+            return;
+        }
+
+        _enforcingMinimumSize = true;
+        try
+        {
+            sender.Resize(new Windows.Graphics.SizeInt32(width, height));
+        }
+        finally
+        {
+            _enforcingMinimumSize = false;
+        }
+    }
+
     private void Window_Closed(object sender, WindowEventArgs args)
     {
+        AppWindow.Changed -= AppWindow_Changed;
         RemoveAcrylicBackdrop();
         Closed -= Window_Closed;
     }
