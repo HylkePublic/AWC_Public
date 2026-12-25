@@ -8,6 +8,14 @@ namespace AIWorkflowCenter.WinUI;
 internal sealed class WindowSizeLimits : IDisposable
 {
     private const uint WmGetMinMaxInfo = 0x0024;
+    private const uint WmWindowPosChanging = 0x0046;
+    private const uint WmSizing = 0x0214;
+    private const uint SwpNoSize = 0x0001;
+    private const int WmszLeft = 1;
+    private const int WmszTop = 3;
+    private const int WmszTopLeft = 4;
+    private const int WmszTopRight = 5;
+    private const int WmszBottomLeft = 7;
     private static readonly IntPtr SubclassId = new(0xA17);
 
     private readonly IntPtr _hwnd;
@@ -48,23 +56,74 @@ internal sealed class WindowSizeLimits : IDisposable
         IntPtr subclassId,
         IntPtr referenceData)
     {
-        var result = DefSubclassProc(hwnd, message, wParam, lParam);
-        if (message != WmGetMinMaxInfo)
+        if (message == WmGetMinMaxInfo)
         {
+            var result = DefSubclassProc(hwnd, message, wParam, lParam);
+            var info = Marshal.PtrToStructure<MINMAXINFO>(lParam);
+            var dpi = GetDpi(hwnd);
+            info.ptMinTrackSize.X = ScaleForDpi(_minimumWidth, dpi);
+            info.ptMinTrackSize.Y = ScaleForDpi(_minimumHeight, dpi);
+            Marshal.StructureToPtr(info, lParam, false);
             return result;
         }
 
-        var info = Marshal.PtrToStructure<MINMAXINFO>(lParam);
-        var dpi = GetDpiForWindow(hwnd);
-        if (dpi == 0)
+        if (message == WmWindowPosChanging)
         {
-            dpi = 96;
+            var position = Marshal.PtrToStructure<WINDOWPOS>(lParam);
+            if (!IsIconic(hwnd) && (position.Flags & SwpNoSize) == 0)
+            {
+                var dpi = GetDpi(hwnd);
+                position.Cx = Math.Max(position.Cx, ScaleForDpi(_minimumWidth, dpi));
+                position.Cy = Math.Max(position.Cy, ScaleForDpi(_minimumHeight, dpi));
+                Marshal.StructureToPtr(position, lParam, false);
+            }
+        }
+        else if (message == WmSizing)
+        {
+            var rect = Marshal.PtrToStructure<RECT>(lParam);
+            var dpi = GetDpi(hwnd);
+            ClampSizingRect(
+                ref rect,
+                wParam.ToInt32(),
+                ScaleForDpi(_minimumWidth, dpi),
+                ScaleForDpi(_minimumHeight, dpi));
+            Marshal.StructureToPtr(rect, lParam, false);
         }
 
-        info.ptMinTrackSize.X = ScaleForDpi(_minimumWidth, dpi);
-        info.ptMinTrackSize.Y = ScaleForDpi(_minimumHeight, dpi);
-        Marshal.StructureToPtr(info, lParam, false);
-        return result;
+        return DefSubclassProc(hwnd, message, wParam, lParam);
+    }
+
+    private static void ClampSizingRect(ref RECT rect, int edge, int minimumWidth, int minimumHeight)
+    {
+        if (rect.Right - rect.Left < minimumWidth)
+        {
+            if (edge == WmszLeft || edge == WmszTopLeft || edge == WmszBottomLeft)
+            {
+                rect.Left = rect.Right - minimumWidth;
+            }
+            else
+            {
+                rect.Right = rect.Left + minimumWidth;
+            }
+        }
+
+        if (rect.Bottom - rect.Top < minimumHeight)
+        {
+            if (edge == WmszTop || edge == WmszTopLeft || edge == WmszTopRight)
+            {
+                rect.Top = rect.Bottom - minimumHeight;
+            }
+            else
+            {
+                rect.Bottom = rect.Top + minimumHeight;
+            }
+        }
+    }
+
+    private static uint GetDpi(IntPtr hwnd)
+    {
+        var dpi = GetDpiForWindow(hwnd);
+        return dpi == 0 ? 96u : dpi;
     }
 
     private static int ScaleForDpi(int value, uint dpi)
@@ -97,6 +156,26 @@ internal sealed class WindowSizeLimits : IDisposable
         public POINT ptMaxTrackSize;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WINDOWPOS
+    {
+        public IntPtr Hwnd;
+        public int X;
+        public int Y;
+        public int Cx;
+        public int Cy;
+        public uint Flags;
+    }
+
     [DllImport("comctl32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowSubclass(
@@ -121,4 +200,8 @@ internal sealed class WindowSizeLimits : IDisposable
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr hwnd);
 }
