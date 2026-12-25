@@ -19,7 +19,6 @@ public sealed partial class MainWindow : Window
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
-    private WindowSizeLimits? _sizeLimits;
     private AppSettings _settings = new();
     private bool _useAcrylic = true;
     private bool _isLightTheme;
@@ -27,6 +26,10 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var presenter = OverlappedPresenter.Create();
+        presenter.PreferredMinimumWidth = MinimumWindowWidth;
+        presenter.PreferredMinimumHeight = MinimumWindowHeight;
+        AppWindow.SetPresenter(presenter);
         _settings = _settingsStore.Load();
         SettingsPageView.Initialize(this, _settingsStore, _settings);
         SettingsPageView.ThemeChanged += ApplyTheme;
@@ -39,13 +42,6 @@ public sealed partial class MainWindow : Window
         LlamaCard.SetSampleTelemetry(42, 67, "10.7 GB");
         OpenWebUiCard.SetSampleTelemetry(22, 31, "4.9 GB");
         ComfyUiCard.SetSampleTelemetry(73, 58, "9.2 GB", 86, "9.2 GB");
-        if (AppWindow.Presenter is OverlappedPresenter presenter)
-        {
-            presenter.PreferredMinimumWidth = MinimumWindowWidth;
-            presenter.PreferredMinimumHeight = MinimumWindowHeight;
-        }
-
-        _sizeLimits = new WindowSizeLimits(this, MinimumWindowWidth, MinimumWindowHeight);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
         ApplyTheme(_settings.Theme);
@@ -198,8 +194,6 @@ public sealed partial class MainWindow : Window
         SettingsPageView.TileModeChanged -= ApplyTileMode;
         SettingsPageView.RestartRequested -= RestartApplication;
         SettingsPageView.ExitRequested -= CloseApplication;
-        _sizeLimits?.Dispose();
-        _sizeLimits = null;
         RemoveAcrylicBackdrop();
         Closed -= Window_Closed;
     }
