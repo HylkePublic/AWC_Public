@@ -156,7 +156,7 @@ public static class ThemeManager
 
     private static Color ToColor(uint value)
     {
-        return ColorHelper.FromArgb(
+        return Microsoft.UI.ColorHelper.FromArgb(
             (byte)(value >> 24),
             (byte)(value >> 16),
             (byte)(value >> 8),

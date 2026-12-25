@@ -22,7 +22,12 @@ public sealed partial class TelemetryGraph : UserControl
     private static readonly string[] ServiceOrder = { "llama", "openwebui", "comfy" };
     private static readonly double[] CpuDash = { 1, 3 };
     private static readonly double[] GpuDash = { 6, 3 };
-    private readonly Dictionary<string, List<TelemetrySample>> _samples = new();
+    private readonly Dictionary<string, List<TelemetrySample>> _samples = new()
+    {
+        ["llama"] = new List<TelemetrySample>(),
+        ["openwebui"] = new List<TelemetrySample>(),
+        ["comfy"] = new List<TelemetrySample>()
+    };
     private readonly DispatcherTimer _sampleTimer;
     private readonly DateTime _startedAt = DateTime.Now;
     private string _selectedService = "all";
@@ -42,9 +47,6 @@ public sealed partial class TelemetryGraph : UserControl
         GraphSurface.PointerReleased += GraphSurface_PointerReleased;
         GraphSurface.PointerCanceled += GraphSurface_PointerCanceled;
         GraphSurface.DoubleTapped += GraphSurface_DoubleTapped;
-        _samples["llama"] = new List<TelemetrySample>();
-        _samples["openwebui"] = new List<TelemetrySample>();
-        _samples["comfy"] = new List<TelemetrySample>();
         _sampleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(SampleIntervalSeconds) };
         _sampleTimer.Tick += SampleTimer_Tick;
         AppendSamples();
