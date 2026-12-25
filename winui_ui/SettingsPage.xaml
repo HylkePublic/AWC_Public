@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="AIWorkflowCenter.WinUI.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:AIWorkflowCenter.WinUI"
+    mc:Ignorable="d"
+    VerticalAlignment="Top">
+    <StackPanel Spacing="14" VerticalAlignment="Top">
+        <local:GlassCard Style="{StaticResource CardStyle}" Padding="16" VerticalAlignment="Top">
+            <StackPanel Spacing="12">
+                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Appearance" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{StaticResource ConceptTextBrush}"
+                        Text="Theme" />
+                    <ComboBox
+                        x:Name="ThemeSelector"
+                        Grid.Column="1"
+                        MinWidth="220"
+                        HorizontalAlignment="Left"
+                        SelectionChanged="ThemeSelector_SelectionChanged" />
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{StaticResource ConceptTextBrush}"
+                        Text="Quick-action style" />
+                    <ComboBox
+                        x:Name="TileModeSelector"
+                        Grid.Column="1"
+                        MinWidth="220"
+                        HorizontalAlignment="Left"
+                        SelectionChanged="TileModeSelector_SelectionChanged">
+                        <ComboBoxItem Content="Text" Tag="text" />
+                        <ComboBoxItem Content="Icons" Tag="icons" />
+                    </ComboBox>
+                </Grid>
+                <TextBlock
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    Text="Themes and Text/Icons mode apply to the WinUI shell and dashboard preview buttons." />
+                <TextBlock
+                    x:Name="SettingsStatusText"
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    Text="Settings are saved in Config/User_config.txt. Service control is not connected." />
+            </StackPanel>
+        </local:GlassCard>
+
+        <local:GlassCard Style="{StaticResource CardStyle}" Padding="16" VerticalAlignment="Top">
+            <StackPanel Spacing="12">
+                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Service Paths" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" Foreground="{StaticResource ConceptTextBrush}" Text="llama server" />
+                    <TextBlock
+                        x:Name="LlamaPathText"
+                        Grid.Column="1"
+                        Margin="8,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource MutedTextStyle}"
+                        Text="(not set)"
+                        TextWrapping="Wrap" />
+                    <Button Grid.Column="2" Style="{StaticResource PillButtonStyle}" Tag="llama_bat" Click="BrowseButton_Click" Content="Browse..." />
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" Foreground="{StaticResource ConceptTextBrush}" Text="OpenWebUI" />
+                    <TextBlock
+                        x:Name="OpenWebUiPathText"
+                        Grid.Column="1"
+                        Margin="8,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource MutedTextStyle}"
+                        Text="(not set)"
+                        TextWrapping="Wrap" />
+                    <Button Grid.Column="2" Style="{StaticResource PillButtonStyle}" Tag="openwebui_bat" Click="BrowseButton_Click" Content="Browse..." />
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" Foreground="{StaticResource ConceptTextBrush}" Text="ComfyUI" />
+                    <TextBlock
+                        x:Name="ComfyPathText"
+                        Grid.Column="1"
+                        Margin="8,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource MutedTextStyle}"
+                        Text="(not set)"
+                        TextWrapping="Wrap" />
+                    <Button Grid.Column="2" Style="{StaticResource PillButtonStyle}" Tag="comfy_bat" Click="BrowseButton_Click" Content="Browse..." />
+                </Grid>
+                <TextBlock
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    Text="Paths are saved for the existing Python configuration format. WinUI does not start or stop services yet." />
+            </StackPanel>
+        </local:GlassCard>
+
+        <local:GlassCard Style="{StaticResource CardStyle}" Padding="16" VerticalAlignment="Top">
+            <StackPanel Spacing="12">
+                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Actions" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Style="{StaticResource PillButtonStyle}" Click="OpenLogsButton_Click" Content="Open Logs" />
+                    <Button Style="{StaticResource PillButtonStyle}" Click="RestartButton_Click" Content="Restart Launcher" />
+                    <Button Style="{StaticResource PillButtonStyle}" Click="ExitButton_Click" Content="Exit" />
+                </StackPanel>
+            </StackPanel>
+        </local:GlassCard>
+
+        <local:GlassCard Style="{StaticResource CardStyle}" Padding="16" VerticalAlignment="Top">
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Hotkeys" />
+                <TextBlock
+                    Foreground="{StaticResource ConceptTextBrush}"
+                    Text="F1  llama server on/off&#x0a;F2  OpenWebUI on/off&#x0a;F3  LLM stack on/off&#x0a;F4  ComfyUI on/off&#x0a;F5  everything on/off&#x0a;F6  restart launcher" />
+                <TextBlock
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    Text="Reference from the PySide6 app. WinUI service hotkeys are not connected yet; use Restart Launcher for the equivalent F6 action." />
+            </StackPanel>
+        </local:GlassCard>
+
+        <local:GlassCard Style="{StaticResource CardStyle}" Padding="16" VerticalAlignment="Top">
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Changelog" />
+                <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
+                    <TextBlock
+                        x:Name="ChangelogText"
+                        Style="{StaticResource MutedTextStyle}"
+                        TextWrapping="Wrap" />
+                </ScrollViewer>
+            </StackPanel>
+        </local:GlassCard>
+    </StackPanel>
+</UserControl>

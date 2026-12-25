@@ -122,6 +122,18 @@ public sealed partial class ServiceCard : UserControl
         UptimeText.Text = FormatUptime(_uptime);
     }
 
+    public void RefreshTheme()
+    {
+        UpdatePreviewState();
+        foreach (var child in GaugeGrid.Children)
+        {
+            if (child is TelemetryGauge gauge)
+            {
+                gauge.RefreshTheme();
+            }
+        }
+    }
+
     private void UpdatePreviewState()
     {
         StartButton.Visibility = _isRunning ? Visibility.Collapsed : Visibility.Visible;

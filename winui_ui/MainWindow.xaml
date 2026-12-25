@@ -138,7 +138,7 @@
                 <StackPanel x:Name="DashboardPage" Spacing="18" VerticalAlignment="Top">
                     <Border
                         Padding="16"
-                        Background="#66173149"
+                        Background="{StaticResource ConceptDiagnosticBrush}"
                         BorderBrush="{StaticResource ConceptGlassBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="12">
@@ -153,8 +153,16 @@
                                 FontSize="12"
                                 Text="Checking Windows acrylic support..." />
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Button Style="{StaticResource PillButtonStyle}" Content="Launch everything" IsEnabled="False" />
-                                <Button Style="{StaticResource PillButtonStyle}" Content="Stop all" IsEnabled="False" />
+                                <Button
+                                    x:Name="LaunchEverythingButton"
+                                    Style="{StaticResource PillButtonStyle}"
+                                    Content="Launch everything"
+                                    IsEnabled="False" />
+                                <Button
+                                    x:Name="StopAllButton"
+                                    Style="{StaticResource PillButtonStyle}"
+                                    Content="Stop all"
+                                    IsEnabled="False" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -185,6 +193,10 @@
                         <local:TelemetryGraph x:Name="DashboardTelemetryGraph" VerticalAlignment="Top" />
                     </local:GlassCard>
                 </StackPanel>
+
+                <local:SettingsPage
+                    x:Name="SettingsPageView"
+                    Visibility="Collapsed" />
 
                 <local:GlassCard x:Name="PlaceholderPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">
                     <StackPanel Spacing="10">

@@ -50,6 +50,11 @@ public sealed partial class TelemetryGauge : UserControl
         }
     }
 
+    public void RefreshTheme()
+    {
+        UpdateDisplay();
+    }
+
     private void UpdateDisplay()
     {
         if (LabelText == null || ValueText == null || SubtitleText == null || ValueArc == null)

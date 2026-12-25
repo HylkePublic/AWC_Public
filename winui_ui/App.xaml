@@ -16,6 +16,7 @@
             <SolidColorBrush x:Key="ConceptAccentBrush" Color="#FF1598E6" />
             <SolidColorBrush x:Key="ConceptShellBrush" Color="#980B0D14" />
             <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF0B0D14" />
+            <SolidColorBrush x:Key="ConceptDiagnosticBrush" Color="#66173149" />
             <SolidColorBrush x:Key="ConceptPanelBrush" Color="#18FFFFFF" />
             <SolidColorBrush x:Key="ConceptBorderBrush" Color="#30FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#60FFFFFF" />

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
@@ -14,15 +15,24 @@ public sealed partial class MainWindow : Window
     private const int MinimumWindowWidth = 800;
     private const int MinimumWindowHeight = 600;
 
+    private readonly SettingsStore _settingsStore = new();
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
     private WindowSizeLimits? _sizeLimits;
+    private AppSettings _settings = new();
     private bool _useAcrylic = true;
+    private bool _isLightTheme;
 
     public MainWindow()
     {
         InitializeComponent();
+        _settings = _settingsStore.Load();
+        SettingsPageView.Initialize(this, _settingsStore, _settings);
+        SettingsPageView.ThemeChanged += ApplyTheme;
+        SettingsPageView.TileModeChanged += ApplyTileMode;
+        SettingsPageView.RestartRequested += RestartApplication;
+        SettingsPageView.ExitRequested += CloseApplication;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         SetActiveNavButton(DashboardNavButton);
@@ -38,12 +48,8 @@ public sealed partial class MainWindow : Window
         _sizeLimits = new WindowSizeLimits(this, MinimumWindowWidth, MinimumWindowHeight);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
-
-        if (!TrySetAcrylicBackdrop())
-        {
-            SetRootBackground("ConceptSolidBrush");
-        }
-
+        ApplyTheme(_settings.Theme);
+        ApplyTileMode(_settings.TileMode);
         UpdateDiagnostics();
     }
 
@@ -60,7 +66,7 @@ public sealed partial class MainWindow : Window
         _configurationSource = new SystemBackdropConfiguration
         {
             IsInputActive = true,
-            Theme = SystemBackdropTheme.Dark
+            Theme = _isLightTheme ? SystemBackdropTheme.Light : SystemBackdropTheme.Dark
         };
         _acrylicController = new DesktopAcrylicController
         {
@@ -111,8 +117,87 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(UpdateBackdropStatus);
     }
 
+    private void ApplyTheme(string themeName)
+    {
+        var preset = ThemeCatalog.Get(themeName);
+        _settings.Theme = preset.Name;
+        ThemeManager.Apply(preset);
+        _useAcrylic = preset.IsGlass;
+        _isLightTheme = preset.IsLight;
+        RootGrid.RequestedTheme = _isLightTheme ? ElementTheme.Light : ElementTheme.Dark;
+        BackdropButton.IsEnabled = preset.IsGlass;
+        BackdropButton.Content = _useAcrylic ? "Use solid fallback" : "Use Acrylic Thin";
+
+        if (_useAcrylic)
+        {
+            SetRootBackground("ConceptShellBrush");
+            if (!TrySetAcrylicBackdrop())
+            {
+                SetRootBackground("ConceptSolidBrush");
+            }
+        }
+        else
+        {
+            RemoveAcrylicBackdrop();
+            SetRootBackground("ConceptSolidBrush");
+        }
+
+        DashboardTelemetryGraph.RefreshTheme();
+        LlamaCard.RefreshTheme();
+        OpenWebUiCard.RefreshTheme();
+        ComfyUiCard.RefreshTheme();
+        UpdateBackdropStatus();
+    }
+
+    private void ApplyTileMode(string mode)
+    {
+        _settings.TileMode = mode == "icons" ? "icons" : "text";
+        LaunchEverythingButton.Content = CreateQuickActionContent("Launch everything", "\uE768");
+        StopAllButton.Content = CreateQuickActionContent("Stop all", "\uE71A");
+    }
+
+    private object CreateQuickActionContent(string text, string glyph)
+    {
+        return _settings.TileMode == "icons"
+            ? new FontIcon { Glyph = glyph, FontSize = 18 }
+            : text;
+    }
+
+    private void RestartApplication()
+    {
+        try
+        {
+            var executable = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(executable))
+            {
+                SettingsPageView.SetStatus("Could not restart: the application executable path is unavailable.");
+                return;
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = executable,
+                UseShellExecute = true
+            });
+            Close();
+        }
+        catch (Exception ex)
+        {
+            SettingsPageView.SetStatus($"Could not restart the launcher: {ex.Message}");
+        }
+    }
+
+    private void CloseApplication()
+    {
+        Close();
+    }
+
     private void Window_Closed(object sender, WindowEventArgs args)
     {
+        SettingsPageView.ThemeChanged -= ApplyTheme;
+        SettingsPageView.TileModeChanged -= ApplyTileMode;
+        SettingsPageView.RestartRequested -= RestartApplication;
+        SettingsPageView.ExitRequested -= CloseApplication;
         _sizeLimits?.Dispose();
         _sizeLimits = null;
         RemoveAcrylicBackdrop();
@@ -174,12 +259,16 @@ public sealed partial class MainWindow : Window
 
         SetActiveNavButton(button);
         var isDashboard = page == "Dashboard";
+        var isSettings = page == "Settings";
         DashboardPage.Visibility = isDashboard ? Visibility.Visible : Visibility.Collapsed;
-        PlaceholderPage.Visibility = isDashboard ? Visibility.Collapsed : Visibility.Visible;
+        SettingsPageView.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
+        PlaceholderPage.Visibility = !isDashboard && !isSettings ? Visibility.Visible : Visibility.Collapsed;
         PageTitleText.Text = page;
         PageSubtitleText.Text = isDashboard
             ? "Acrylic Thin and translucent cards"
-            : "Page shell only";
+            : isSettings
+                ? "Theme, service paths and app actions"
+                : "Page shell only";
         PlaceholderText.Text = $"{page} will be built in a later iteration.";
     }
 }
