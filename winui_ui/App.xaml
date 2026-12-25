@@ -14,17 +14,17 @@
             <SolidColorBrush x:Key="ConceptTextBrush" Color="#FFF3F6FB" />
             <SolidColorBrush x:Key="ConceptMutedBrush" Color="#FFB0BAC8" />
             <SolidColorBrush x:Key="ConceptAccentBrush" Color="#FF1598E6" />
-            <SolidColorBrush x:Key="ConceptShellBrush" Color="#900B0D14" />
+            <SolidColorBrush x:Key="ConceptShellBrush" Color="#980B0D14" />
             <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF0B0D14" />
-            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#20FFFFFF" />
-            <SolidColorBrush x:Key="ConceptBorderBrush" Color="#40FFFFFF" />
-            <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#80FFFFFF" />
-            <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#C0FFFFFF" />
-            <SolidColorBrush x:Key="ConceptShadowBrush" Color="#50000000" />
+            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#18FFFFFF" />
+            <SolidColorBrush x:Key="ConceptBorderBrush" Color="#30FFFFFF" />
+            <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#60FFFFFF" />
+            <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#90FFFFFF" />
+            <SolidColorBrush x:Key="ConceptShadowBrush" Color="#40000000" />
             <LinearGradientBrush x:Key="ConceptGlassBorderBrush" StartPoint="1,0" EndPoint="0,1">
-                <GradientStop Color="#80FFFFFF" Offset="0" />
-                <GradientStop Color="#30FFFFFF" Offset="0.45" />
-                <GradientStop Color="#14FFFFFF" Offset="1" />
+                <GradientStop Color="#60FFFFFF" Offset="0" />
+                <GradientStop Color="#24FFFFFF" Offset="0.45" />
+                <GradientStop Color="#10FFFFFF" Offset="1" />
             </LinearGradientBrush>
 
             <Style x:Key="PillButtonStyle" TargetType="Button">

@@ -45,7 +45,7 @@ public sealed class GlassCard : ContentControl
         var inner = new Rect(-ShadowOffset, -ShadowOffset, outer.Width, outer.Height);
         var radius = Math.Max(0, CornerRadius.TopLeft);
         var geometry = new GeometryGroup { FillRule = FillRule.EvenOdd };
-        geometry.Children.Add(CreateRoundedRectangle(outer, radius));
+        geometry.Children.Add(CreateRoundedRectangle(outer, radius + ShadowOffset));
         geometry.Children.Add(CreateRoundedRectangle(inner, radius));
         _shadowPath.Data = geometry;
     }
