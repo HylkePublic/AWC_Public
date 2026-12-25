@@ -7,7 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="AI Workflow Center - WinUI 3 Concept"
     mc:Ignorable="d">
-    <Grid x:Name="RootGrid" Background="Transparent" RequestedTheme="Dark">
+    <Grid x:Name="RootGrid" Background="{StaticResource ConceptShellBrush}" RequestedTheme="Dark">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -58,21 +58,25 @@
 
                 <StackPanel Grid.Row="1" Margin="0,36,0,0">
                     <Button
+                        x:Name="DashboardNavButton"
                         Style="{StaticResource NavButtonStyle}"
                         Tag="Dashboard"
                         Click="NavButton_Click"
                         Content="Dashboard" />
                     <Button
+                        x:Name="ServicesNavButton"
                         Style="{StaticResource NavButtonStyle}"
                         Tag="Services"
                         Click="NavButton_Click"
                         Content="Services" />
                     <Button
+                        x:Name="ToolsNavButton"
                         Style="{StaticResource NavButtonStyle}"
                         Tag="Tools"
                         Click="NavButton_Click"
                         Content="Tools" />
                     <Button
+                        x:Name="SettingsNavButton"
                         Style="{StaticResource NavButtonStyle}"
                         Tag="Settings"
                         Click="NavButton_Click"
@@ -90,6 +94,7 @@
         <ScrollViewer
             Grid.Row="1"
             Grid.Column="1"
+            Background="{StaticResource ConceptBodyBrush}"
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
             <StackPanel Padding="28" Spacing="18">
@@ -115,6 +120,7 @@
                     <StackPanel Grid.Column="1" Spacing="7">
                         <Button
                             x:Name="BackdropButton"
+                            Style="{StaticResource PillButtonStyle}"
                             Click="BackdropButton_Click"
                             Content="Use solid fallback"
                             HorizontalAlignment="Stretch" />
@@ -145,8 +151,8 @@
                                 FontSize="12"
                                 Text="Checking Windows acrylic support..." />
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Button Content="Launch everything" IsEnabled="False" />
-                                <Button Content="Stop all" IsEnabled="False" />
+                                <Button Style="{StaticResource PillButtonStyle}" Content="Launch everything" IsEnabled="False" />
+                                <Button Style="{StaticResource PillButtonStyle}" Content="Stop all" IsEnabled="False" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

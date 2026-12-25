@@ -12,20 +12,87 @@
 
             <SolidColorBrush x:Key="ConceptTextBrush" Color="#FFF3F6FB" />
             <SolidColorBrush x:Key="ConceptMutedBrush" Color="#FFB0BAC8" />
-            <SolidColorBrush x:Key="ConceptAccentBrush" Color="#FF79B8FF" />
-            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#80101722" />
-            <SolidColorBrush x:Key="ConceptCardBrush" Color="#80182230" />
-            <SolidColorBrush x:Key="ConceptBorderBrush" Color="#38FFFFFF" />
+            <SolidColorBrush x:Key="ConceptAccentBrush" Color="#FF1598E6" />
+            <SolidColorBrush x:Key="ConceptShellBrush" Color="#660B0D14" />
+            <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF0B0D14" />
+            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#550B0D14" />
+            <SolidColorBrush x:Key="ConceptBodyBrush" Color="#990A0C12" />
+            <SolidColorBrush x:Key="ConceptCardBrush" Color="#38FFFFFF" />
+            <SolidColorBrush x:Key="ConceptBorderBrush" Color="#40FFFFFF" />
+            <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#80FFFFFF" />
+            <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#C0FFFFFF" />
 
-            <Style x:Key="NavButtonStyle" TargetType="Button">
+            <Style x:Key="PillButtonStyle" TargetType="Button">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Foreground" Value="{StaticResource ConceptTextBrush}" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="BorderBrush" Value="{StaticResource ConceptPillBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="20" />
+                <Setter Property="Padding" Value="18,7" />
+                <Setter Property="MinWidth" Value="88" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border
+                                x:Name="RootBorder"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="RootBorder.BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="RootBorder.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="RootBorder.BorderBrush" Value="{StaticResource ConceptPillHoverBrush}" />
+                                                <Setter Target="RootBorder.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{StaticResource ConceptAccentBrush}" />
+                                                <Setter Target="RootBorder.BorderBrush" Value="{StaticResource ConceptAccentBrush}" />
+                                                <Setter Target="RootBorder.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="RootBorder.BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                <Setter Target="RootBorder.Opacity" Value="0.45" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <ContentPresenter
+                                    x:Name="ContentPresenter"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    Foreground="{TemplateBinding Foreground}" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="NavButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
-                <Setter Property="Padding" Value="14,10" />
-                <Setter Property="Margin" Value="0,0,0,6" />
+                <Setter Property="Padding" Value="16,8" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="Margin" Value="0,0,0,8" />
             </Style>
 
             <Style x:Key="CardStyle" TargetType="Border">

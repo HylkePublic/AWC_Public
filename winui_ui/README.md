@@ -1,14 +1,16 @@
 # AI Workflow Center - WinUI 3 concept
 
-This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modify the existing Python application.
+This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modify the existing Python application. Functionality porting is paused while the Dark Glass visual design is refined.
 
 ## Included in this iteration
 
-- Controller-based `DesktopAcrylicKind.Thin` instead of the simpler, more opaque default backdrop.
+- Controller-based `DesktopAcrylicKind.Thin` with `IsInputActive` kept true when the window loses focus.
 - Live controller diagnostics showing **Active**, **Fallback**, or **HighContrast** state.
 - Windows version and acrylic-support diagnostics inside the dashboard.
-- A custom transparent `TitleBar`, so the standard white native title bar no longer covers the backdrop.
-- Lower-opacity sidebar and card brushes to make desktop show-through easier to evaluate.
+- A custom transparent `TitleBar` integrated with the acrylic surface.
+- A dark translucent outer shell and an even darker main page body.
+- Lighter translucent cards layered over the darker page body.
+- Outlined pill buttons with transparent resting and hover backgrounds, blue pressed fill, and a persistent blue fill for the active navigation item.
 - A button that switches between Acrylic Thin and an explicit solid background.
 - Static service cards and a static telemetry layout sample.
 - Per-monitor DPI awareness and no third-party UI, charting, or MVVM packages.
@@ -48,13 +50,14 @@ The dashboard also prints the Windows version and whether `DesktopAcrylicControl
 
 ## What to check
 
+- Click outside the app while it remains visible over the wallpaper. The acrylic should remain visible and the controller should remain **Active**.
 - Move the window so a bright part of the wallpaper or another window is directly behind its center.
-- Read the acrylic state printed beneath the backdrop button.
+- Compare the dark outer shell, darker page body, and lighter cards.
+- Hover over an inactive pill: its fill should remain transparent. Press it: it should fill blue. The selected navigation pill should remain blue.
 - Drag and resize the window and look for stale frames or ghosting.
 - Use **Use solid fallback** and then **Use Acrylic Thin** to compare the two paths.
-- Open each navigation item. Services, Tools, and Settings intentionally show placeholders.
 - Confirm that all service values are placeholders; this iteration must not start or stop anything.
 
 ## Suggested next iteration
 
-If the controller reports **Active**, tune tint and panel readability. If it reports **Fallback**, investigate the Windows policy or hardware path instead of adding more transparency styling. Once the backdrop is proven, connect one real service and add a custom telemetry graph/gauge.
+Continue refining the Dark Glass tint, spacing, typography, and control states against the reference image. Backend and functionality porting remains paused until the visual design is approved.

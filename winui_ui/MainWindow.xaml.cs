@@ -12,6 +12,7 @@ public sealed partial class MainWindow : Window
 {
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
+    private Button? _activeNavButton;
     private bool _useAcrylic = true;
 
     public MainWindow()
@@ -19,13 +20,13 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
+        SetActiveNavButton(DashboardNavButton);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
-        Activated += Window_Activated;
         Closed += Window_Closed;
 
         if (!TrySetAcrylicBackdrop())
         {
-            RootGrid.Background = new SolidColorBrush(Colors.Black);
+            SetRootBackground("ConceptSolidBrush");
         }
 
         UpdateDiagnostics();
@@ -75,16 +76,16 @@ public sealed partial class MainWindow : Window
 
         if (_useAcrylic)
         {
-            RootGrid.Background = new SolidColorBrush(Colors.Transparent);
+            SetRootBackground("ConceptShellBrush");
             if (!TrySetAcrylicBackdrop())
             {
-                RootGrid.Background = new SolidColorBrush(Colors.Black);
+                SetRootBackground("ConceptSolidBrush");
             }
         }
         else
         {
             RemoveAcrylicBackdrop();
-            RootGrid.Background = new SolidColorBrush(Colors.Black);
+            SetRootBackground("ConceptSolidBrush");
         }
 
         UpdateBackdropStatus();
@@ -95,21 +96,28 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(UpdateBackdropStatus);
     }
 
-    private void Window_Activated(object sender, WindowActivatedEventArgs args)
-    {
-        if (_configurationSource != null)
-        {
-            _configurationSource.IsInputActive = args.WindowActivationState != WindowActivationState.Deactivated;
-        }
-
-        UpdateBackdropStatus();
-    }
-
     private void Window_Closed(object sender, WindowEventArgs args)
     {
         RemoveAcrylicBackdrop();
-        Activated -= Window_Activated;
         Closed -= Window_Closed;
+    }
+
+    private void SetRootBackground(string resourceKey)
+    {
+        RootGrid.Background = (Brush)Application.Current.Resources[resourceKey];
+    }
+
+    private void SetActiveNavButton(Button button)
+    {
+        if (_activeNavButton != null)
+        {
+            _activeNavButton.Background = new SolidColorBrush(Colors.Transparent);
+            _activeNavButton.BorderBrush = (Brush)Application.Current.Resources["ConceptPillBorderBrush"];
+        }
+
+        _activeNavButton = button;
+        button.Background = (Brush)Application.Current.Resources["ConceptAccentBrush"];
+        button.BorderBrush = (Brush)Application.Current.Resources["ConceptAccentBrush"];
     }
 
     private void UpdateDiagnostics()
@@ -147,6 +155,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        SetActiveNavButton(button);
         var isDashboard = page == "Dashboard";
         DashboardPage.Visibility = isDashboard ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderPage.Visibility = isDashboard ? Visibility.Collapsed : Visibility.Visible;
