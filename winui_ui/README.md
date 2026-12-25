@@ -13,15 +13,20 @@ This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modif
 - A reusable EvenOdd-masked 2 px ring shadow with the outer radius increased by the shadow offset so the bottom-right arc follows the card cleanly, plus quieter diagonal gradient borders.
 - Vector-rendered pill buttons with smoother corners, transparent resting and hover backgrounds, blue pressed fill, and a persistent blue fill for the active navigation item.
 - A button that switches between Acrylic Thin and an explicit solid background.
-- Static service cards and a static telemetry layout sample.
+- Three fixed 288 x 288 service cards in one horizontal row, with a horizontal scroller at narrow window widths.
+- Local-only preview start, stop, and restart buttons with play, cross, and refresh icons; these do not control real services.
+- Preview uptime formatted as seconds below one minute, minutes below one hour, and hours plus minutes thereafter.
+- Reusable donut gauges with interior card margins: CPU/RAM for llama.cpp and OpenWebUI, plus GPU for ComfyUI.
+- A custom-painted telemetry graph with four dropdown modes, deterministic sample history, service colors, a 0-100% axis, time labels, and solid RAM/dotted CPU/dashed GPU lines.
+- An 800 x 600 preferred minimum window size.
 - Per-monitor DPI awareness and no third-party UI, charting, or MVVM packages.
 
 ## Deliberately not included yet
 
 - Python backend integration or IPC.
 - Service startup, adoption, shutdown, or process-tree termination.
-- Live CPU, RAM, GPU, log, or HTTP-ready monitoring.
-- Custom telemetry graphs, gauges, tools, settings persistence, or the existing theme collection.
+- Live CPU, RAM, GPU, log, or HTTP-ready monitoring; all current gauge and graph values are deterministic samples.
+- Tools, settings persistence, or the existing theme collection.
 
 ## Run on Windows
 
@@ -58,8 +63,12 @@ The dashboard also prints the Windows version and whether `DesktopAcrylicControl
 - Check that pill corners are smooth. Hover over an inactive pill: its fill should remain transparent. Press it: it should fill blue. The selected navigation pill should remain blue.
 - Drag and resize the window and look for stale frames or ghosting.
 - Use **Use solid fallback** and then **Use Acrylic Thin** to compare the two paths.
-- Confirm that all service values are placeholders; this iteration must not start or stop anything.
+- Confirm that all service values are samples and that the preview buttons never start or stop real processes.
+- Use each card's play button, then stop and restart: only the local preview state and uptime should change.
+- Check uptime at 59/60 seconds and 59/60 minutes, and confirm that no card content touches its border.
+- Select all four graph modes and compare the service colors and RAM/CPU/GPU line styles.
+- Resize the window to its 800 x 600 minimum and confirm that the three square cards remain on one row with horizontal scrolling.
 
 ## Suggested next iteration
 
-Continue refining the Dark Glass tint, spacing, typography, and control states against the reference image. Backend and functionality porting remains paused until the visual design is approved.
+Continue refining the dashboard layout and control states against the reference image. Backend and functionality porting remains paused until the visual design is approved.
