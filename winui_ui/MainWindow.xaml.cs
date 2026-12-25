@@ -45,8 +45,8 @@ public sealed partial class MainWindow : Window
             presenter.PreferredMinimumHeight = MinimumWindowHeight;
         }
 
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         _sizeLimits = new WindowSizeLimits(this, MinimumWindowWidth, MinimumWindowHeight);
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
         ApplyTheme(_settings.Theme);
         ApplyTileMode(_settings.TileMode);
