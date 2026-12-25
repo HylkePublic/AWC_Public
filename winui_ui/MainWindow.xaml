@@ -135,7 +135,7 @@
                     </StackPanel>
                 </Grid>
 
-                <StackPanel x:Name="DashboardPage" Spacing="18">
+                <StackPanel x:Name="DashboardPage" Spacing="18" VerticalAlignment="Top">
                     <Border
                         Padding="16"
                         Background="#66173149"
@@ -177,8 +177,12 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <local:GlassCard Style="{StaticResource CardStyle}">
-                        <local:TelemetryGraph x:Name="DashboardTelemetryGraph" />
+                    <local:GlassCard
+                        Style="{StaticResource CardStyle}"
+                        Padding="16"
+                        VerticalAlignment="Top"
+                        VerticalContentAlignment="Top">
+                        <local:TelemetryGraph x:Name="DashboardTelemetryGraph" VerticalAlignment="Top" />
                     </local:GlassCard>
                 </StackPanel>
 
