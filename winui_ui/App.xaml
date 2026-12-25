@@ -14,9 +14,9 @@
             <SolidColorBrush x:Key="ConceptTextBrush" Color="#FFF3F6FB" />
             <SolidColorBrush x:Key="ConceptMutedBrush" Color="#FFB0BAC8" />
             <SolidColorBrush x:Key="ConceptAccentBrush" Color="#FF1598E6" />
-            <SolidColorBrush x:Key="ConceptShellBrush" Color="#600B0D14" />
+            <SolidColorBrush x:Key="ConceptShellBrush" Color="#900B0D14" />
             <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF0B0D14" />
-            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#500B0D14" />
+            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#20FFFFFF" />
             <SolidColorBrush x:Key="ConceptBorderBrush" Color="#40FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#80FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#C0FFFFFF" />
