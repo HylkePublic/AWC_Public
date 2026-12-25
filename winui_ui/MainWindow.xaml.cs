@@ -13,7 +13,6 @@ public sealed partial class MainWindow : Window
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
-    private WindowSizeLimits? _sizeLimits;
     private bool _useAcrylic = true;
 
     public MainWindow()
@@ -22,10 +21,6 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         SetActiveNavButton(DashboardNavButton);
-        LlamaCard.SetSampleTelemetry(42, 67, "10.7 GB");
-        OpenWebUiCard.SetSampleTelemetry(22, 31, "4.9 GB");
-        ComfyUiCard.SetSampleTelemetry(73, 58, "9.2 GB", 86, "9.2 GB");
-        _sizeLimits = new WindowSizeLimits(this, 800, 600);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
 
@@ -103,8 +98,6 @@ public sealed partial class MainWindow : Window
 
     private void Window_Closed(object sender, WindowEventArgs args)
     {
-        _sizeLimits?.Dispose();
-        _sizeLimits = null;
         RemoveAcrylicBackdrop();
         Closed -= Window_Closed;
     }

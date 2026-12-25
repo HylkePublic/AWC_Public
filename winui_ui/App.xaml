@@ -21,13 +21,7 @@
             <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#60FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#90FFFFFF" />
             <SolidColorBrush x:Key="ConceptShadowBrush" Color="#40000000" />
-            <SolidColorBrush x:Key="ServiceLlamaBrush" Color="#FF1598E6" />
-            <SolidColorBrush x:Key="ServiceOpenWebUiBrush" Color="#FF42D392" />
-            <SolidColorBrush x:Key="ServiceComfyUiBrush" Color="#FFE5B567" />
-            <SolidColorBrush x:Key="TelemetryGoodBrush" Color="#FF42D392" />
-            <SolidColorBrush x:Key="TelemetryWarningBrush" Color="#FFE5B567" />
-            <SolidColorBrush x:Key="TelemetryErrorBrush" Color="#FFFF6B6B" />
-            <LinearGradientBrush x:Key="ConceptGlassBorderBrush" StartPoint="0,0" EndPoint="1,1">
+            <LinearGradientBrush x:Key="ConceptGlassBorderBrush" StartPoint="1,0" EndPoint="0,1">
                 <GradientStop Color="#60FFFFFF" Offset="0" />
                 <GradientStop Color="#24FFFFFF" Offset="0.45" />
                 <GradientStop Color="#10FFFFFF" Offset="1" />
@@ -101,77 +95,6 @@
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
-            </Style>
-
-            <Style x:Key="SquareIconButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
-                <Setter Property="Width" Value="32" />
-                <Setter Property="Height" Value="32" />
-                <Setter Property="MinWidth" Value="32" />
-                <Setter Property="MinHeight" Value="32" />
-                <Setter Property="Padding" Value="0" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Grid x:Name="IconButtonRoot" UseLayoutRounding="False">
-                                <VisualStateManager.VisualStateGroups>
-                                    <VisualStateGroup x:Name="CommonStates">
-                                        <VisualState x:Name="Normal">
-                                            <VisualState.Setters>
-                                                <Setter Target="IconButtonShape.Fill" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="IconButtonShape.Stroke" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="IconButtonRoot.Opacity" Value="1" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="PointerOver">
-                                            <VisualState.Setters>
-                                                <Setter Target="IconButtonShape.Fill" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="IconButtonShape.Stroke" Value="{StaticResource ConceptPillHoverBrush}" />
-                                                <Setter Target="IconButtonRoot.Opacity" Value="1" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Pressed">
-                                            <VisualState.Setters>
-                                                <Setter Target="IconButtonShape.Fill" Value="{StaticResource ConceptAccentBrush}" />
-                                                <Setter Target="IconButtonShape.Stroke" Value="{StaticResource ConceptAccentBrush}" />
-                                                <Setter Target="IconButtonRoot.Opacity" Value="1" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Disabled">
-                                            <VisualState.Setters>
-                                                <Setter Target="IconButtonShape.Fill" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="IconButtonShape.Stroke" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                <Setter Target="IconButtonRoot.Opacity" Value="0.45" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                    </VisualStateGroup>
-                                </VisualStateManager.VisualStateGroups>
-                                <Rectangle
-                                    x:Name="IconButtonShape"
-                                    Margin="1"
-                                    RadiusX="8"
-                                    RadiusY="8"
-                                    Stretch="Fill"
-                                    UseLayoutRounding="False"
-                                    Fill="{TemplateBinding Background}"
-                                    Stroke="{TemplateBinding BorderBrush}"
-                                    StrokeThickness="{TemplateBinding BorderThickness}" />
-                                <ContentPresenter
-                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                    Content="{TemplateBinding Content}"
-                                    ContentTemplate="{TemplateBinding ContentTemplate}"
-                                    Foreground="{TemplateBinding Foreground}" />
-                            </Grid>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <Style x:Key="CompactIconButtonStyle" TargetType="Button" BasedOn="{StaticResource SquareIconButtonStyle}">
-                <Setter Property="Width" Value="26" />
-                <Setter Property="Height" Value="26" />
-                <Setter Property="MinWidth" Value="26" />
-                <Setter Property="MinHeight" Value="26" />
             </Style>
 
             <Style x:Key="NavButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
