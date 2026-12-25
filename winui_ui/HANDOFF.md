@@ -2,7 +2,7 @@
 
 ## Current checkpoint — read this first
 
-- **Updated (UTC):** 2026-12-25T16:04:15.693Z
+- **Updated (UTC):** 2026-12-25T17:26:59.236Z
 - **Repository:** `HylkeHuijgen/AI-Workflow-Center`
 - **Active branch:** `vibe/winui3-concept-17d8db`
 - **Last user-confirmed buildable checkpoint:** `6ec986fd6e01101651a518a8c4dcebf82e330640` (`Remove incompatible graph pointer device filter`). The user confirmed that this version built and ran before the latest requests.
@@ -12,6 +12,8 @@
   - `c8f11f1` — `Grow telemetry history with runtime and add time ranges`
   - `6c8a40e` — `Port PySide settings page to WinUI`
   - `3fb8962` — `Harden theme and graph initialization`
+  - `6c22f3c` — `Move telemetry uptime and selectors into compact header`
+  - `741e005` — `Clamp native sizing messages to minimum window size`
 - **Build status:** The new commits have passed narrow static validation in the Linux sandbox. They have **not** been compiled or visually verified on Windows yet. Do not call the current HEAD a confirmed Windows build until the user runs it successfully.
 - **Delivery:** Direct pushes to `origin/vibe/winui3-concept-17d8db`; no pull request is wanted.
 - **Backend boundary:** Service buttons and telemetry remain local deterministic previews. Settings persistence and local app actions are implemented, but no Python backend/IPC or real service control exists.
@@ -49,7 +51,9 @@ The sandbox is not user-visible. Deliver work through GitHub; do not tell the us
 - Solid presets remove the acrylic controller and use an opaque root background.
 - **Use solid fallback / Use Acrylic Thin** remains available for glass presets. It is disabled for solid presets.
 - The initial size is 1180×760 with per-monitor DPI awareness.
-- `WindowSizeLimits` subclasses the native window and handles `WM_GETMINMAXINFO` (`0x0024`). It sets `ptMinTrackSize` to 800×600 scaled from 96 DPI using `GetDpiForWindow`, so interactive edge dragging is constrained before the resize completes.
+- `WindowSizeLimits` subclasses the native window after the initial `AppWindow.Resize`, ensuring the HWND has been realized before hooks are installed.
+- It handles `WM_GETMINMAXINFO` (`0x0024`), `WM_SIZING` (`0x0214`), and `WM_WINDOWPOSCHANGING` (`0x0046`). The minimum is 800×600 scaled from 96 DPI using `GetDpiForWindow`.
+- `WM_SIZING` clamps the native `RECT` while preserving the opposite edge for left/top/corner drags. `WM_WINDOWPOSCHANGING` clamps `WINDOWPOS.Cx/Cy` for programmatic and presenter-driven size changes, except while iconic or when `SWP_NOSIZE` is set.
 - `SetWindowSubclass`, `RemoveWindowSubclass`, and `DefSubclassProc` are declared with Comctl32 P/Invoke; the delegate is retained for the subclass lifetime and removed in `Window_Closed`.
 - `OverlappedPresenter.PreferredMinimumWidth/Height` remain as a fallback. The old `AppWindow.Changed` resize handler was removed because it only corrected size after the fact.
 
@@ -75,7 +79,8 @@ Current deterministic card values:
 - The graph card and control are explicitly top-aligned and use 16-pixel card padding, preventing the previous stretched empty bottom area.
 - `GraphSurface` remains 221 pixels high.
 - One deterministic sample is created at startup and one is appended every two seconds of application runtime. If the control is unloaded and reloaded, missed intervals are caught up from the elapsed-runtime calculation based on `_startedAt`.
-- `SampleCountText` displays the current sample count and `HH:mm:ss` uptime.
+- `GraphUptimeText` displays only `HH:mm:ss` uptime in a right-aligned row immediately above the plot. The sample count is not displayed.
+- Service and viewport dropdowns are stacked horizontally in the telemetry card's top-right header corner.
 - Sample values remain deterministic sinusoidal sample data, not live monitoring.
 - Viewport tags and sample counts at two seconds per sample:
 
@@ -140,7 +145,7 @@ Removed solid names `medieval`, `bloodmoon`, `voilet_respawn`/`violet_respawn`, 
 
 - `App.xaml` / `App.xaml.cs` — application resources, styles, and lifecycle.
 - `MainWindow.xaml` / `.cs` — shell, navigation, dashboard, acrylic, theme/tile-mode application, restart/exit, and minimum-size integration.
-- `WindowSizeLimits.cs` — native interactive minimum track size.
+- `WindowSizeLimits.cs` — native minimum-size enforcement across track, edge-sizing, and window-position messages.
 - `GlassCard.cs` — approved reusable rounded ring-shadow generation.
 - `ServiceCard.xaml` / `.cs` — 250×250 local service preview and uptime.
 - `TelemetryGauge.xaml` / `.cs` — compact custom-painted donut gauge.
@@ -182,7 +187,7 @@ cd /d "C:\DEV\Custom Programs\AI Workflow Center" && git pull --ff-only origin v
 
 - Static checks cover XAML parsing, resource/event-handler resolution, exact card/gauge values, graph range/pan/downsampling math, settings/theme wiring, C# braces, and `git diff --check`.
 - The Linux sandbox cannot compile or render WinUI. Windows compilation and visual/functional verification remain required for every new checkpoint.
-- If a build fails, preserve the focused commits and report the exact error. Bisect using `4049707`, `cc36d29`, `c8f11f1`, `6c8a40e`, and `3fb8962`; do not start another Wine/Mono/local-compiler investigation or restore `bdf7f76` wholesale.
+- If a build fails, preserve the focused commits and report the exact error. Bisect using `4049707`, `cc36d29`, `c8f11f1`, `6c8a40e`, `3fb8962`, `6c22f3c`, and `741e005`; do not start another Wine/Mono/local-compiler investigation or restore `bdf7f76` wholesale.
 - Do not run the old full Python suite for these WinUI-only edits. A previous 65-test run took 991.907 seconds and the user rejected that wait.
 - Stage explicit paths only; never `git add -A` or `git add .`. Exclude `bin/` and `obj/`.
 - Push only to `origin/vibe/winui3-concept-17d8db`; never push these changes to `vibe/pyside6-port-e0e28a`.

@@ -11,11 +11,11 @@ This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modif
 - Local-only start/stop/restart preview buttons and uptime formatting (`23s`, `4m`, `3h 23m`). No real service is controlled.
 - CPU/RAM gauges for llama.cpp and OpenWebUI, plus GPU for ComfyUI. Gauges are 103 pixels high with 65 x 65 surfaces.
 - A top-sized telemetry card without the previous stretched bottom area.
-- Deterministic telemetry that starts with one sample and appends one sample every two seconds of application runtime. The header shows the current sample count and uptime.
+- Deterministic telemetry that starts with one sample and appends one sample every two seconds of application runtime. Uptime is shown immediately above the plot; the sample count is not displayed.
 - Viewport choices: **5 minutes, 15 minutes, 1 hour, 6 hours, 12 hours, 24 hours, and Total uptime**.
 - Drag left/right to pan through available history; double-click to return to the latest samples. Long ranges are downsampled to at most about 600 painted points per series.
-- Four service selectors with the existing service colors and solid RAM/dotted CPU/dashed GPU line styles.
-- An interactive **800 x 600 minimum track size**, DPI-adjusted through `WM_GETMINMAXINFO`, with presenter minimum preferences retained as a fallback.
+- Service and viewport dropdowns are in the telemetry card's top-right corner, with the existing service colors and solid RAM/dotted CPU/dashed GPU line styles.
+- An interactive **800 x 600 minimum track size**, DPI-adjusted through `WM_GETMINMAXINFO`, `WM_SIZING`, and `WM_WINDOWPOSCHANGING`, with presenter minimum preferences retained as a fallback.
 
 ## Settings ported from PySide6
 
@@ -57,7 +57,7 @@ winapp run .\winui_ui\AIWorkflowCenter.WinUI.csproj --arch x64 --devtools off
 - Try to drag every window edge below 800 x 600; the interactive track size should stop at the DPI-adjusted minimum.
 - Confirm the service cards are 250 x 250, their contents are not clipped, and all three remain on one row with horizontal scrolling at narrow widths.
 - Confirm the telemetry card ends after its content rather than stretching with a large empty bottom area.
-- Watch the sample count and uptime increase. Select every viewport, drag through history, and double-click to return to latest.
+- Watch the uptime increase immediately above the graph. Select every viewport from the top-right dropdowns, drag through history, and double-click to return to latest.
 - Open Settings and try every theme, Text/Icons mode, service-path Browse button, Open Logs, Restart Launcher, and Exit.
 - Confirm settings persist after restart and that unknown keys in `Config/User_config.txt` remain intact.
 - Click outside the app while a glass theme is active; Acrylic should remain active and transparent.
