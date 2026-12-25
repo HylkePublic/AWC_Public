@@ -12,8 +12,9 @@ namespace AIWorkflowCenter.WinUI;
 
 public sealed partial class TelemetryGraph : UserControl
 {
-    private const int VisibleSampleCount = 150;
-    private const int HistorySampleCount = 600;
+    private const int DefaultVisibleSampleCount = 150;
+    private const int MaxPaintPoints = 600;
+    private const double SampleIntervalSeconds = 2;
     private const double PlotLeft = 48;
     private const double PlotRight = 16;
     private const double PlotTop = 10;
@@ -22,7 +23,12 @@ public sealed partial class TelemetryGraph : UserControl
     private static readonly double[] CpuDash = { 1, 3 };
     private static readonly double[] GpuDash = { 6, 3 };
     private readonly Dictionary<string, List<TelemetrySample>> _samples = new();
+    private readonly DispatcherTimer _sampleTimer;
+    private readonly DateTime _startedAt = DateTime.Now;
     private string _selectedService = "all";
+    private int _nextSampleIndex;
+    private int _visibleSampleCount = DefaultVisibleSampleCount;
+    private bool _showTotalUptime;
     private int _panOffset;
     private bool _isDragging;
     private double _dragStartX;
@@ -36,16 +42,40 @@ public sealed partial class TelemetryGraph : UserControl
         GraphSurface.PointerReleased += GraphSurface_PointerReleased;
         GraphSurface.PointerCanceled += GraphSurface_PointerCanceled;
         GraphSurface.DoubleTapped += GraphSurface_DoubleTapped;
-        BuildSampleData();
+        _samples["llama"] = new List<TelemetrySample>();
+        _samples["openwebui"] = new List<TelemetrySample>();
+        _samples["comfy"] = new List<TelemetrySample>();
+        _sampleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(SampleIntervalSeconds) };
+        _sampleTimer.Tick += SampleTimer_Tick;
+        AppendSamples();
         ServiceSelector.SelectedIndex = 0;
+        RangeSelector.SelectedIndex = 0;
         BuildLegends();
+        UpdateGraph();
     }
 
     private sealed record TelemetrySample(DateTime Timestamp, double Cpu, double Ram, double? Gpu);
 
     private void TelemetryGraph_Loaded(object sender, RoutedEventArgs e)
     {
+        AppendSamples();
+        if (!_sampleTimer.IsEnabled)
+        {
+            _sampleTimer.Start();
+        }
+
         BuildLegends();
+        UpdateGraph();
+    }
+
+    private void TelemetryGraph_Unloaded(object sender, RoutedEventArgs e)
+    {
+        _sampleTimer.Stop();
+    }
+
+    private void SampleTimer_Tick(object? sender, object e)
+    {
+        AppendSamples();
         UpdateGraph();
     }
 
@@ -58,6 +88,22 @@ public sealed partial class TelemetryGraph : UserControl
 
         _panOffset = 0;
         BuildLegends();
+        UpdateGraph();
+    }
+
+    private void RangeSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (RangeSelector.SelectedItem is ComboBoxItem item)
+        {
+            var tag = item.Tag?.ToString();
+            _showTotalUptime = tag == "total";
+            if (!_showTotalUptime && int.TryParse(tag, out var samples))
+            {
+                _visibleSampleCount = Math.Max(2, samples);
+            }
+        }
+
+        _panOffset = 0;
         UpdateGraph();
     }
 
@@ -85,7 +131,7 @@ public sealed partial class TelemetryGraph : UserControl
 
         var x = e.GetCurrentPoint(GraphSurface).Position.X;
         var plotWidth = Math.Max(1, GraphSurface.ActualWidth - PlotLeft - PlotRight);
-        var delta = (x - _dragStartX) * VisibleSampleCount / plotWidth;
+        var delta = (x - _dragStartX) * GetViewportSampleCount() / plotWidth;
         _panOffset = ClampPan(_dragStartPan + (int)Math.Round(delta));
         UpdateGraph();
         e.Handled = true;
@@ -127,36 +173,67 @@ public sealed partial class TelemetryGraph : UserControl
             : ServiceOrder.Where(service => service == _selectedService);
     }
 
-    private void BuildSampleData()
+    private void AppendSamples()
     {
-        var now = DateTime.Now;
-        var llama = new List<TelemetrySample>();
-        var openWebUi = new List<TelemetrySample>();
-        var comfy = new List<TelemetrySample>();
-
-        for (var i = 0; i < HistorySampleCount; i++)
+        var elapsed = Math.Max(0, (DateTime.Now - _startedAt).TotalSeconds);
+        var targetIndex = (int)(elapsed / SampleIntervalSeconds);
+        while (_nextSampleIndex <= targetIndex)
         {
-            var timestamp = now.AddSeconds((i - HistorySampleCount + 1) * 2);
-            llama.Add(new TelemetrySample(
-                timestamp,
-                Clamp(44 + 15 * Math.Sin(i / 11.0) + 5 * Math.Sin(i / 3.7)),
-                Clamp(62 + 5 * Math.Sin(i / 17.0)),
-                null));
-            openWebUi.Add(new TelemetrySample(
-                timestamp,
-                Clamp(22 + 8 * Math.Sin(i / 13.0 + 1)),
-                Clamp(31 + 4 * Math.Cos(i / 19.0)),
-                null));
-            comfy.Add(new TelemetrySample(
-                timestamp,
-                Clamp(68 + 13 * Math.Sin(i / 9.0 + 2)),
-                Clamp(56 + 7 * Math.Cos(i / 15.0)),
-                Clamp(78 + 14 * Math.Sin(i / 7.0 + 0.5))));
+            AddSample(_nextSampleIndex);
+            _nextSampleIndex++;
         }
+    }
 
-        _samples["llama"] = llama;
-        _samples["openwebui"] = openWebUi;
-        _samples["comfy"] = comfy;
+    private void AddSample(int index)
+    {
+        var timestamp = _startedAt.AddSeconds(index * SampleIntervalSeconds);
+        _samples["llama"].Add(new TelemetrySample(
+            timestamp,
+            Clamp(44 + 15 * Math.Sin(index / 11.0) + 5 * Math.Sin(index / 3.7)),
+            Clamp(62 + 5 * Math.Sin(index / 17.0)),
+            null));
+        _samples["openwebui"].Add(new TelemetrySample(
+            timestamp,
+            Clamp(22 + 8 * Math.Sin(index / 13.0 + 1)),
+            Clamp(31 + 4 * Math.Cos(index / 19.0)),
+            null));
+        _samples["comfy"].Add(new TelemetrySample(
+            timestamp,
+            Clamp(68 + 13 * Math.Sin(index / 9.0 + 2)),
+            Clamp(56 + 7 * Math.Cos(index / 15.0)),
+            Clamp(78 + 14 * Math.Sin(index / 7.0 + 0.5))));
+    }
+
+    private int GetLongestHistoryCount()
+    {
+        return VisibleServices()
+            .Select(service => _samples[service].Count)
+            .DefaultIfEmpty(0)
+            .Max();
+    }
+
+    private int GetViewportSampleCount()
+    {
+        var count = _showTotalUptime ? GetLongestHistoryCount() : _visibleSampleCount;
+        return Math.Max(2, count);
+    }
+
+    private int GetMaxPan()
+    {
+        return Math.Max(0, GetLongestHistoryCount() - GetViewportSampleCount());
+    }
+
+    private int ClampPan(int value)
+    {
+        return Math.Clamp(value, 0, GetMaxPan());
+    }
+
+    private List<TelemetrySample> GetVisibleSamples(string service)
+    {
+        var history = _samples[service];
+        var end = Math.Max(0, history.Count - _panOffset);
+        var start = Math.Max(0, end - GetViewportSampleCount());
+        return history.GetRange(start, end - start);
     }
 
     private void BuildLegends()
@@ -179,29 +256,28 @@ public sealed partial class TelemetryGraph : UserControl
         AddLegendItem(MetricLegend, "GPU % - dashed", muted, GpuDash);
     }
 
-    private int GetMaxPan()
+    private static string FormatRuntime(TimeSpan uptime)
     {
-        var service = VisibleServices().FirstOrDefault();
-        return service != null && _samples.TryGetValue(service, out var samples)
-            ? Math.Max(0, samples.Count - VisibleSampleCount)
-            : 0;
+        var totalSeconds = Math.Max(0, (int)uptime.TotalSeconds);
+        var hours = totalSeconds / 3600;
+        var minutes = totalSeconds / 60 % 60;
+        var seconds = totalSeconds % 60;
+        return $"{hours:00}:{minutes:00}:{seconds:00}";
     }
 
-    private int ClampPan(int value)
+    private void UpdateStatusText()
     {
-        return Math.Clamp(value, 0, GetMaxPan());
-    }
+        var uptime = DateTime.Now - _startedAt;
+        if (uptime < TimeSpan.Zero)
+        {
+            uptime = TimeSpan.Zero;
+        }
 
-    private List<TelemetrySample> GetVisibleSamples(string service)
-    {
-        var history = _samples[service];
-        var end = Math.Max(0, history.Count - _panOffset);
-        var start = Math.Max(0, end - VisibleSampleCount);
-        return history.GetRange(start, end - start);
-    }
+        if (SampleCountText != null)
+        {
+            SampleCountText.Text = $"Samples: {GetLongestHistoryCount()} | Uptime: {FormatRuntime(uptime)}";
+        }
 
-    private void UpdatePanHint()
-    {
         if (GraphHintText != null)
         {
             GraphHintText.Text = _panOffset > 0
@@ -210,9 +286,15 @@ public sealed partial class TelemetryGraph : UserControl
         }
     }
 
+    public void RefreshTheme()
+    {
+        BuildLegends();
+        UpdateGraph();
+    }
+
     private void UpdateGraph()
     {
-        UpdatePanHint();
+        UpdateStatusText();
         if (GraphSurface == null || GraphCanvas == null || GraphSurface.ActualWidth < 120 || GraphSurface.ActualHeight < 100)
         {
             return;
@@ -226,6 +308,7 @@ public sealed partial class TelemetryGraph : UserControl
 
         var width = GraphSurface.ActualWidth;
         var height = GraphSurface.ActualHeight;
+        var viewportSampleCount = GetViewportSampleCount();
         GraphCanvas.Width = width;
         GraphCanvas.Height = height;
         GraphCanvas.Children.Clear();
@@ -251,11 +334,11 @@ public sealed partial class TelemetryGraph : UserControl
             }
 
             var brush = ServiceBrush(service);
-            AddMetricSeries(samples, plotWidth, plotHeight, selector => selector.Ram, brush, null);
-            AddMetricSeries(samples, plotWidth, plotHeight, selector => selector.Cpu, brush, CpuDash);
+            AddMetricSeries(samples, viewportSampleCount, plotWidth, plotHeight, selector => selector.Ram, brush, null);
+            AddMetricSeries(samples, viewportSampleCount, plotWidth, plotHeight, selector => selector.Cpu, brush, CpuDash);
             if (service == "comfy")
             {
-                AddMetricSeries(samples, plotWidth, plotHeight, selector => selector.Gpu ?? 0, brush, GpuDash);
+                AddMetricSeries(samples, viewportSampleCount, plotWidth, plotHeight, selector => selector.Gpu ?? 0, brush, GpuDash);
             }
         }
 
@@ -266,10 +349,12 @@ public sealed partial class TelemetryGraph : UserControl
         }
 
         var lastRight = double.NegativeInfinity;
+        var denominator = Math.Max(1, viewportSampleCount - 1);
         for (var i = 0; i <= 4; i++)
         {
             var sampleIndex = (int)Math.Round((reference.Count - 1) * i / 4.0);
-            var x = PlotLeft + plotWidth * i / 4.0;
+            var position = viewportSampleCount - reference.Count + sampleIndex;
+            var x = PlotLeft + plotWidth * position / denominator;
             var labelLeft = Math.Max(PlotLeft, Math.Min(x - 36, width - 72));
             if (labelLeft < lastRight + 4)
             {
@@ -283,23 +368,34 @@ public sealed partial class TelemetryGraph : UserControl
 
     private void AddMetricSeries(
         List<TelemetrySample> samples,
+        int viewportSampleCount,
         double plotWidth,
         double plotHeight,
         Func<TelemetrySample, double> selector,
         Brush brush,
         double[]? dash)
     {
+        var step = Math.Max(1, (int)Math.Ceiling(samples.Count / (double)MaxPaintPoints));
         var figure = new PathFigure
         {
-            StartPoint = PointFor(samples[0], 0, plotWidth, plotHeight, selector),
+            StartPoint = PointFor(samples[0], 0, samples.Count, viewportSampleCount, plotWidth, plotHeight, selector),
             IsFilled = false
         };
 
-        for (var i = 1; i < samples.Count; i++)
+        for (var i = step; i < samples.Count; i += step)
         {
             figure.Segments.Add(new LineSegment
             {
-                Point = PointFor(samples[i], i, plotWidth, plotHeight, selector)
+                Point = PointFor(samples[i], i, samples.Count, viewportSampleCount, plotWidth, plotHeight, selector)
+            });
+        }
+
+        if ((samples.Count - 1) % step != 0)
+        {
+            var lastIndex = samples.Count - 1;
+            figure.Segments.Add(new LineSegment
+            {
+                Point = PointFor(samples[lastIndex], lastIndex, samples.Count, viewportSampleCount, plotWidth, plotHeight, selector)
             });
         }
 
@@ -321,13 +417,17 @@ public sealed partial class TelemetryGraph : UserControl
     private static Point PointFor(
         TelemetrySample sample,
         int index,
+        int sampleCount,
+        int viewportSampleCount,
         double plotWidth,
         double plotHeight,
         Func<TelemetrySample, double> selector)
     {
         var value = Clamp(selector(sample));
+        var position = viewportSampleCount - sampleCount + index;
+        var denominator = Math.Max(1, viewportSampleCount - 1);
         return new Point(
-            PlotLeft + plotWidth * index / (VisibleSampleCount - 1),
+            PlotLeft + plotWidth * position / denominator,
             PlotTop + plotHeight * (1 - value / 100));
     }
 
