@@ -102,6 +102,10 @@ public sealed class ServiceController : IDisposable
 
     public static ServiceSpec SpecOf(string key) => Specs.First(spec => spec.Key == key);
 
+    /// <summary>PIDs whose command line matches the service's patterns (diagnostics).</summary>
+    public static async Task<List<int>> FindPidsForSpecAsync(string key) =>
+        await FindPidsAsync(SpecOf(key).MatchPatterns);
+
     public static string StatusText(string state) => state switch
     {
         "running" => "Running",
@@ -932,8 +936,11 @@ public sealed class ServiceController : IDisposable
         }
     }
 
+    private static readonly SemaphoreSlim ScanGate = new(1, 1);
+
     private static async Task<string> RunPowerShellAsync(string script, int timeoutSeconds)
     {
+        await ScanGate.WaitAsync();
         try
         {
             var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
@@ -948,8 +955,10 @@ public sealed class ServiceController : IDisposable
             };
             using var process = Process.Start(startInfo)!;
             var outputTask = process.StandardOutput.ReadToEndAsync();
-            var exited = await Task.Run(() => process.WaitForExit(timeoutSeconds * 1000));
-            if (!exited)
+            _ = process.StandardError.ReadToEndAsync();
+            var exitTask = process.WaitForExitAsync();
+            var finished = await Task.WhenAny(exitTask, Task.Delay(timeoutSeconds * 1000));
+            if (finished != exitTask)
             {
                 try { process.Kill(true); } catch { }
                 return string.Empty;
@@ -959,6 +968,10 @@ public sealed class ServiceController : IDisposable
         catch
         {
             return string.Empty;
+        }
+        finally
+        {
+            ScanGate.Release();
         }
     }
 

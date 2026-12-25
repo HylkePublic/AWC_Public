@@ -131,17 +131,14 @@
                         Text="Dashboard" />
                 </StackPanel>
 
-                <Grid x:Name="DashboardPage" RowSpacing="18" MinHeight="804" VerticalAlignment="Top">
+                <Grid x:Name="DashboardPage" RowSpacing="18" MinHeight="786" VerticalAlignment="Top">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="280*" />
                         <RowDefinition Height="220*" />
                     </Grid.RowDefinitions>
 
-                    <local:NoticeBanner Grid.Row="0" x:Name="DashboardNoticeBanner" />
-
-                    <Grid Grid.Row="1">
+                    <Grid Grid.Row="0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
@@ -166,7 +163,7 @@
 
                     <local:GlassCard
                         x:Name="PreviewCard"
-                        Grid.Row="2"
+                        Grid.Row="1"
                         Style="{StaticResource CardStyle}"
                         Padding="16"
                         MinWidth="782"
@@ -189,13 +186,21 @@
 
                     <local:GlassCard
                         x:Name="DashboardActivityCard"
-                        Grid.Row="3"
+                        Grid.Row="2"
                         Style="{StaticResource CardStyle}"
                         Padding="16"
                         MinWidth="782"
                         MinHeight="220">
                         <local:ActivityFeed x:Name="DashboardActivityFeed" />
                     </local:GlassCard>
+
+                    <!-- Overlay: floats above the cards row without displacing any content -->
+                    <local:NoticeBanner
+                        x:Name="DashboardNoticeBanner"
+                        Grid.Row="0"
+                        VerticalAlignment="Top"
+                        Canvas.ZIndex="10"
+                        IsHitTestVisible="False" />
                 </Grid>
 
                 <local:SettingsPage
@@ -208,6 +213,18 @@
 
                 <local:ToolsPage
                     x:Name="ToolsPageView"
+                    Visibility="Collapsed" />
+
+                <local:DataViewerPage
+                    x:Name="DataViewerPageView"
+                    Visibility="Collapsed" />
+
+                <local:ExtractorPage
+                    x:Name="ExtractorPageView"
+                    Visibility="Collapsed" />
+
+                <local:DiagnosticsPage
+                    x:Name="DiagnosticsPageView"
                     Visibility="Collapsed" />
 
                 <local:GlassCard x:Name="PlaceholderPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">

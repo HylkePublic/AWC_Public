@@ -7,26 +7,21 @@ namespace AIWorkflowCenter.WinUI;
 
 public sealed class GlassCard : ContentControl
 {
+    private const double MinShadowSize = 8;
     private Path? _shadowPath;
     private LinearGradientBrush? _borderBrush;
+    private double _builtWidth = -1;
+    private double _builtHeight = -1;
 
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
 
-        if (_shadowPath != null)
-        {
-            _shadowPath.SizeChanged -= ShadowPath_SizeChanged;
-        }
-
         _shadowPath = GetTemplateChild("ShadowPath") as Path;
-        if (_shadowPath != null)
-        {
-            _shadowPath.SizeChanged += ShadowPath_SizeChanged;
-            UpdateShadow();
-        }
-
+        LayoutUpdated -= OnLayoutUpdated;
+        LayoutUpdated += OnLayoutUpdated;
         EnsureBorderBrush();
+        RebuildShadowIfNeeded();
     }
 
     /// <summary>
@@ -76,18 +71,47 @@ public sealed class GlassCard : ContentControl
         }
     }
 
-    private void ShadowPath_SizeChanged(object sender, SizeChangedEventArgs e)
+    /// <summary>
+    /// Rebuilds the ring shadow whenever the card's arranged size differs from
+    /// the last built geometry. LayoutUpdated fires after every layout pass, so
+    /// the shadow always converges to the final arranged size — SizeChanged on
+    /// the shadow path alone missed settles after transient layout passes
+    /// (during resizes and page switches the path can be arranged at intermediate
+    /// or degenerate sizes), which left stale geometry sticking out past the
+    /// card's rounded corner.
+    /// </summary>
+    private void OnLayoutUpdated(object? sender, object? e)
     {
-        UpdateShadow();
+        RebuildShadowIfNeeded();
     }
 
-    private void UpdateShadow()
+    private void RebuildShadowIfNeeded()
     {
-        if (_shadowPath == null || _shadowPath.ActualWidth <= 0 || _shadowPath.ActualHeight <= 0)
+        if (_shadowPath == null)
         {
             return;
         }
 
-        GlassShadow.Update(_shadowPath, _shadowPath.ActualWidth, _shadowPath.ActualHeight, CornerRadius.TopLeft);
+        // Read the size from the card itself: the shadow path can lag behind
+        // on shrinks because its desired size follows the last built geometry.
+        var width = ActualWidth;
+        var height = ActualHeight;
+        if (width < MinShadowSize || height < MinShadowSize)
+        {
+            return;
+        }
+
+        if (System.Math.Abs(width - _builtWidth) < 0.5 && System.Math.Abs(height - _builtHeight) < 0.5)
+        {
+            return;
+        }
+
+        _builtWidth = width;
+        _builtHeight = height;
+
+        // Pin the path to the card size so its arrange never lags behind.
+        _shadowPath.Width = width;
+        _shadowPath.Height = height;
+        GlassShadow.Update(_shadowPath, width, height, CornerRadius.TopLeft);
     }
 }

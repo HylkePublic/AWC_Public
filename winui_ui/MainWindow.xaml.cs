@@ -44,6 +44,13 @@ public sealed partial class MainWindow : Window
         ComfyUiCard.Initialize(_controller, "comfy");
         ServicesPageView.Initialize(this, _controller, _settingsStore, _settings);
         ToolsPageView.ToolSelected += OnToolSelected;
+        DataViewerPageView.Initialize(this);
+        ExtractorPageView.Initialize(this, _settingsStore);
+        DiagnosticsPageView.Initialize(_settingsStore, _settings, _controller, () =>
+        {
+            ShowPage("Settings");
+            SetActiveNavButton(SettingsNavButton);
+        });
         DashboardTileColumn.Initialize(_controller);
         DashboardActivityFeed.Initialize();
         SettingsPageView.ThemeChanged += ApplyTheme;
@@ -92,6 +99,9 @@ public sealed partial class MainWindow : Window
         var settingsVisibility = SettingsPageView.Visibility;
         var servicesVisibility = ServicesPageView.Visibility;
         var toolsVisibility = ToolsPageView.Visibility;
+        var dataViewerVisibility = DataViewerPageView.Visibility;
+        var extractorVisibility = ExtractorPageView.Visibility;
+        var diagnosticsVisibility = DiagnosticsPageView.Visibility;
         var placeholderVisibility = PlaceholderPage.Visibility;
         var currentTitle = PageTitleText.Text;
         var currentPlaceholder = PlaceholderText.Text;
@@ -119,6 +129,9 @@ public sealed partial class MainWindow : Window
             SettingsPageView.Visibility = settingsVisibility;
             ServicesPageView.Visibility = servicesVisibility;
             ToolsPageView.Visibility = toolsVisibility;
+            DataViewerPageView.Visibility = dataViewerVisibility;
+            ExtractorPageView.Visibility = extractorVisibility;
+            DiagnosticsPageView.Visibility = diagnosticsVisibility;
             PlaceholderPage.Visibility = placeholderVisibility;
             PreviewCard.Visibility = Visibility.Visible;
             DashboardActivityCard.Visibility = Visibility.Visible;
@@ -174,6 +187,9 @@ public sealed partial class MainWindow : Window
         SettingsPageView.Visibility = Visibility.Collapsed;
         ServicesPageView.Visibility = Visibility.Collapsed;
         ToolsPageView.Visibility = Visibility.Collapsed;
+        DataViewerPageView.Visibility = Visibility.Collapsed;
+        ExtractorPageView.Visibility = Visibility.Collapsed;
+        DiagnosticsPageView.Visibility = Visibility.Collapsed;
         PlaceholderPage.Visibility = Visibility.Collapsed;
         DashboardPage.Height = double.NaN;
         ServicesPageView.Height = double.NaN;
@@ -450,15 +466,19 @@ public sealed partial class MainWindow : Window
         var isSettings = page == "Settings";
         var isServices = page == "Services";
         var isTools = page == "Tools";
-        var isToolPage = page is "DataViewer" or "ImageExtractor" or "Diagnostics";
+        var isDataViewer = page == "DataViewer";
+        var isExtractor = page == "ImageExtractor";
+        var isDiagnostics = page == "Diagnostics";
 
         DashboardPage.Visibility = isDashboard ? Visibility.Visible : Visibility.Collapsed;
         SettingsPageView.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
         ServicesPageView.Visibility = isServices ? Visibility.Visible : Visibility.Collapsed;
         ToolsPageView.Visibility = isTools ? Visibility.Visible : Visibility.Collapsed;
-        PlaceholderPage.Visibility = isToolPage ? Visibility.Visible : Visibility.Collapsed;
-        PageTitleText.Text = isToolPage ? ToolDisplayName(page) : page;
-        PlaceholderText.Text = isToolPage ? ToolDisplayName(page) : page;
+        DataViewerPageView.Visibility = isDataViewer ? Visibility.Visible : Visibility.Collapsed;
+        ExtractorPageView.Visibility = isExtractor ? Visibility.Visible : Visibility.Collapsed;
+        DiagnosticsPageView.Visibility = isDiagnostics ? Visibility.Visible : Visibility.Collapsed;
+        PlaceholderPage.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = isDataViewer || isExtractor || isDiagnostics ? ToolDisplayName(page) : page;
 
         if (isDashboard || isServices)
         {

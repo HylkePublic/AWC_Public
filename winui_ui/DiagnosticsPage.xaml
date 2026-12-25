@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="AIWorkflowCenter.WinUI.DiagnosticsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:AIWorkflowCenter.WinUI"
+    mc:Ignorable="d"
+    VerticalAlignment="Top">
+    <StackPanel Spacing="12" VerticalAlignment="Top">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button
+                x:Name="RunButton"
+                Style="{StaticResource PillButtonStyle}"
+                Content="Run checks"
+                Click="RunButton_Click" />
+            <Button
+                x:Name="ExportButton"
+                Style="{StaticResource PillButtonStyle}"
+                Content="Export report"
+                IsEnabled="False"
+                Click="ExportButton_Click" />
+            <TextBlock
+                x:Name="SummaryText"
+                VerticalAlignment="Center"
+                Style="{StaticResource MutedTextStyle}" />
+        </StackPanel>
+        <TextBlock
+            Style="{StaticResource MutedTextStyle}"
+            FontSize="12"
+            TextWrapping="Wrap"
+            Text="Privacy-scoped local checks: only configured paths, app-owned folders, matching service processes and configured loopback URLs are probed. Nothing leaves this PC and no software is installed." />
+        <StackPanel x:Name="ResultsPanel" Spacing="8" />
+    </StackPanel>
+</UserControl>
