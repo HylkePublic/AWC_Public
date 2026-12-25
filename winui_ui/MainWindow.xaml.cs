@@ -24,6 +24,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         RootGrid.Loaded += RootGrid_Loaded;
+        RootGrid.Loaded += RootGrid_SetupLoaded;
         var initialPresenter = OverlappedPresenter.Create();
         initialPresenter.PreferredMinimumWidth = 800;
         initialPresenter.PreferredMinimumHeight = 600;
@@ -142,6 +143,51 @@ public sealed partial class MainWindow : Window
         }
 
         return PageContent.DesiredSize;
+    }
+
+    private async void RootGrid_SetupLoaded(object sender, RoutedEventArgs e)
+    {
+        RootGrid.Loaded -= RootGrid_SetupLoaded;
+        if (!_settings.RequiresSetup)
+        {
+            return;
+        }
+
+        try
+        {
+            var view = new SetupView();
+            view.Initialize(this, _settingsStore, _settings);
+            var dialog = new ContentDialog
+            {
+                XamlRoot = RootGrid.XamlRoot,
+                Title = "First-Time Setup",
+                Content = view,
+                PrimaryButtonText = "Continue",
+                CloseButtonText = "Exit",
+                DefaultButton = ContentDialogButton.Primary,
+                RequestedTheme = RootGrid.RequestedTheme
+            };
+            dialog.PrimaryButtonClick += (_, args) =>
+            {
+                if (!view.Save())
+                {
+                    args.Cancel = true;
+                }
+            };
+
+            var result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.Primary)
+            {
+                SettingsPageView.RefreshPaths();
+                return;
+            }
+
+            Close();
+        }
+        catch (Exception ex)
+        {
+            SettingsPageView.SetStatus($"Could not open setup: {ex.Message}");
+        }
     }
 
     private bool TrySetAcrylicBackdrop()
@@ -286,6 +332,7 @@ public sealed partial class MainWindow : Window
     private void Window_Closed(object sender, WindowEventArgs args)
     {
         RootGrid.Loaded -= RootGrid_Loaded;
+        RootGrid.Loaded -= RootGrid_SetupLoaded;
         SettingsPageView.ThemeChanged -= ApplyTheme;
         SettingsPageView.TileModeChanged -= ApplyTileMode;
         SettingsPageView.RestartRequested -= RestartApplication;

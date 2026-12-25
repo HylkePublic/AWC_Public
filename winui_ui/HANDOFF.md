@@ -2,14 +2,14 @@
 
 ## Current checkpoint — read this first
 
-- **Updated (UTC):** 2026-12-25T18:03:43.342Z
+- **Updated (UTC):** 2026-12-25T18:15:28.454Z
 - **Repository:** `HylkeHuijgen/AI-Workflow-Center`
 - **Active branch:** `vibe/winui3-concept-17d8db`
 - **Last user-confirmed buildable checkpoint:** `b459a418b763c934ca5e765691feac78729a9eb5` (`Document presenter-only window sizing recovery`). The user confirmed that movement was free again and reviewed the resulting minimum-size screenshot.
-- **Current implementation:** HEAD contains the cleaned UI text and a content-measured minimum window size. The Full-HD commits `aef0e49` and `73d4209` are superseded because the user rejected the 1920×1080 minimum as too large.
+- **Current implementation:** HEAD contains the cleaned UI text, content-measured minimum window size, merged configuration loading, service-path detection/validation, and the missing-path setup dialog. The Full-HD commits `aef0e49` and `73d4209` remain superseded.
 - **Build status:** The current changes have passed narrow static validation in the Linux sandbox. They have **not** been compiled or visually verified on Windows yet. Do not call the current HEAD a confirmed Windows build until the user runs it successfully.
 - **Delivery:** Direct pushes to `origin/vibe/winui3-concept-17d8db`; no pull request is wanted.
-- **Backend boundary:** Service buttons and telemetry remain local deterministic previews. Settings persistence and local app actions are implemented, but no Python backend/IPC or real service control exists.
+- **Backend boundary:** Service buttons and telemetry remain local deterministic previews. Configuration merging, path detection/validation, setup persistence, and local app actions are implemented, but no Python backend/IPC or real service control exists. The user approved only the configuration/service-path foundation; do not start theme refinement or real service control without a new request.
 
 **Do not confuse the checkpoints:**
 
@@ -35,6 +35,18 @@ Inspect actual Git state after any session failure; branch history contains rest
 The sandbox is not user-visible. Deliver work through GitHub; do not tell the user to open a sandbox-only path.
 
 ## Current application
+
+### Configuration and service-path foundation
+
+- `SettingsStore.Load()` merges the existing five settings in this order: built-in defaults → `Config/System_config.txt` → `Config/User_config.txt`. Later values win. The tracked system template was changed from `dark` to `dark_glass` so this merge preserves the existing WinUI default; no theme implementation was changed.
+- `SettingsStore.Save()` upserts only the five raw values into `User_config.txt`. Existing comments, unknown keys, and unrelated values in that file remain intact.
+- `ServicePathDetector` ports the PySide6 candidate order for llama.cpp, OpenWebUI, and ComfyUI: `%USERPROFILE%` candidates first, then existing C:/D:/E: roots in the same filename-group order. Validation requires an existing file with a case-insensitive `.bat` extension.
+- A nonempty configured path wins even if invalid, so the UI can report it. An empty configured path uses the detected fallback through `AppSettings.GetEffectiveServicePath()`. `RequiresSetup` is true when any effective path is missing or invalid.
+- Detected fallbacks are stored separately in `DetectedLlamaBat`, `DetectedOpenWebUiBat`, and `DetectedComfyBat`. Save writes the raw `LlamaBat`, `OpenWebUiBat`, and `ComfyBat` values, not effective paths, so detection alone does not create user overrides.
+- `ServicePathRow` is shared by Settings and setup. It provides the label, bounded/wrapped path, Found/Not found status, and Browse button. Browse uses `FileOpenPicker` initialized with the owner window handle, validates the selected `.bat`, updates the shared `AppSettings`, refreshes the row, and saves immediately. Status and errors are sent through `StatusMessage`.
+- `MainWindow.RootGrid_SetupLoaded` runs once after layout and only when `RequiresSetup` is true. It shows a standard `ContentDialog` containing `SetupView`; `XamlRoot` is explicitly assigned as required by WinUI 3. The standard dialog is used instead of deriving a custom ContentDialog, avoiding the derived-control default-style issue.
+- Continue calls `SetupView.Save()` and cancels dialog closure if saving fails. Continue otherwise opens the app even with missing paths. Exit, Escape, or closing the dialog closes the app. Browsing saves immediately even if the user later exits. The prompt returns on the next launch while any effective path remains invalid.
+- `SetupView` uses a vertical ScrollViewer capped at 360 pixels for long paths. No real service is started, stopped, restarted, or adopted by this work.
 
 ### Native window and minimum size
 
@@ -102,17 +114,19 @@ Current deterministic card values:
 `SettingsPage` is a real navigation page, not the old placeholder. It contains:
 
 1. **Appearance** — theme selector and quick-action Text/Icons selector.
-2. **Service Paths** — Browse buttons for `llama_bat`, `openwebui_bat`, and `comfy_bat` using `FileOpenPicker` initialized with the native window handle.
+2. **Service Paths** — shared `ServicePathRow` controls for `llama_bat`, `openwebui_bat`, and `comfy_bat`, with auto-detected fallbacks, validation, and Browse using `FileOpenPicker` initialized with the native window handle.
 3. **Actions** — Open Logs, Restart Launcher, and Exit.
 4. **Hotkeys** — PySide6 F1-F6 reference text. WinUI service hotkeys are not bound; Restart Launcher supplies the equivalent F6 action.
-5. **Changelog** — a compact WinUI summary and a pointer to the full Python history; the entire Python changelog has not been copied.
+5. **Changelog** — a compact WinUI summary; the entire Python changelog has not been copied.
 
-`AppSettings.cs` implements the existing `Config/User_config.txt` key/value format:
+`AppSettings.cs` implements the existing configuration key/value format:
 
 - Keys read/written: `theme`, `tile_mode`, `llama_bat`, `openwebui_bat`, `comfy_bat`.
-- Existing comments, unknown keys, and unrelated values are preserved by line-oriented upserts.
+- Load precedence is built-in defaults → `System_config.txt` → `User_config.txt`.
+- Existing comments, unknown keys, and unrelated values in `User_config.txt` are preserved by line-oriented upserts.
 - Existing user choices are honored on startup. Fresh defaults are `dark_glass` and `text`.
-- The store locates the repository by walking up from `AppContext.BaseDirectory` until it finds `AI_Launcher.py` and `Config`; otherwise it uses the current directory.
+- Raw configured paths and detected fallback paths are separate; only raw values are saved.
+- The store locates the repository by walking up from `AppContext.BaseDirectory` until it finds `AI_Launcher.py` and `Config`; otherwise it uses the current directory. An internal root-directory constructor supports isolated validation.
 - Open Logs uses the repository `Logs` directory. Restart uses `Environment.ProcessPath`; Exit closes the main window.
 - Service paths are persisted for Python compatibility but are not used for WinUI service control.
 
@@ -141,13 +155,16 @@ Removed solid names `medieval`, `bloodmoon`, `voilet_respawn`/`violet_respawn`, 
 ## File map
 
 - `App.xaml` / `App.xaml.cs` — application resources, styles, and lifecycle.
-- `MainWindow.xaml` / `.cs` — shell, navigation, dashboard, acrylic, theme/tile-mode application, restart/exit, and minimum-size integration.
+- `MainWindow.xaml` / `.cs` — shell, navigation, dashboard, acrylic, theme/tile-mode application, restart/exit, minimum-size integration, and missing-path setup dialog.
 - `GlassCard.cs` — approved reusable rounded ring-shadow generation.
 - `ServiceCard.xaml` / `.cs` — 250×250 local service preview and uptime.
 - `TelemetryGauge.xaml` / `.cs` — compact custom-painted donut gauge.
 - `TelemetryGraph.xaml` / `.cs` — runtime-growing deterministic graph, viewports, pan, and downsampling.
 - `SettingsPage.xaml` / `.cs` — ported Settings UI and local actions.
-- `AppSettings.cs` — settings model and compatible local persistence.
+- `ServicePathRow.xaml` / `.cs` — shared path display, validation, Browse, and save row.
+- `SetupView.xaml` / `.cs` — reusable missing-path setup content hosted by a standard ContentDialog.
+- `AppSettings.cs` — settings model, merged loading, effective paths, and compatible local persistence.
+- `ServicePaths.cs` — PySide6-compatible candidate detection and `.bat` validation.
 - `ThemeCatalog.cs` — nine theme presets, migrations, and shared-brush application.
 - `README.md` / `HANDOFF.md` — current behavior, verification, and recovery instructions.
 
@@ -181,9 +198,9 @@ cd /d "C:\DEV\Custom Programs\AI Workflow Center" && git pull --ff-only origin v
 
 ## Verification and recovery
 
-- Static checks cover XAML parsing, resource/event-handler resolution, exact card/gauge values, graph range/pan/downsampling math, settings/theme wiring, C# braces, and `git diff --check`.
+- Static checks cover XAML parsing, resource/event-handler resolution, configuration precedence, raw-only path saving, candidate-path/validation wiring, setup-dialog behavior, exact card/gauge values, graph range/pan/downsampling math, settings/theme wiring, C# braces, and `git diff --check`.
 - The Linux sandbox cannot compile or render WinUI. Windows compilation and visual/functional verification remain required for every new checkpoint.
-- If a build fails, preserve the focused commits and report the exact error. Compare the current content-measurement change with the user-confirmed `b459a41` checkpoint; do not restore the superseded Full-HD commits, start another Wine/Mono/local-compiler investigation, or restore `bdf7f76` wholesale.
+- If a build fails, preserve the focused commits and report the exact error. Compare the current sizing/configuration/setup changes with the user-confirmed `b459a41` checkpoint; do not restore the superseded Full-HD commits, start another Wine/Mono/local-compiler investigation, or restore `bdf7f76` wholesale.
 - Do not run the old full Python suite for these WinUI-only edits. A previous 65-test run took 991.907 seconds and the user rejected that wait.
 - Stage explicit paths only; never `git add -A` or `git add .`. Exclude `bin/` and `obj/`.
 - Push only to `origin/vibe/winui3-concept-17d8db`; never push these changes to `vibe/pyside6-port-e0e28a`.
@@ -244,6 +261,7 @@ Get explicit approval before starting that work. Begin with one real service ver
 - Keep changes small and use narrow, relevant verification.
 - After a push, provide both the Git pull command and the app-run command.
 - Do not start a large functionality rewrite without explicit approval.
+- The latest approved scope was item 1 only: configuration merging, service-path detection/validation, and missing-path setup. No theme refinement or real service control was approved.
 
 ## Reference images
 

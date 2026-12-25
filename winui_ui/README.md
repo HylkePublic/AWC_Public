@@ -25,12 +25,15 @@ The Settings navigation item now opens a real page containing the PySide6 sectio
 
 - **Appearance:** all nine theme choices in the PySide6 order, including Glass variants and the two solid choices at the bottom. Removed solid Medieval/Bloodmoon/Violet Respawn/Matrix names migrate to their Glass variants. Dark Glass is the fresh-install default.
 - **Quick-action style:** Text or Icons for the existing dashboard buttons.
-- **Service Paths:** Browse for llama.cpp, OpenWebUI, and ComfyUI `.bat` files. Long paths wrap within a bounded width so they do not force an excessively wide minimum window.
+- **Service Paths:** automatically detect llama.cpp, OpenWebUI, and ComfyUI `.bat` files in the same profile and C:/D:/E: candidate locations as PySide6. A shared path row provides Browse, bounded path display, and Found/Not found validation in both Settings and setup.
+- **First-time setup:** when any effective path is missing or invalid, a modal ContentDialog appears after the main window loads. Browse saves a selected path immediately. Continue saves and opens the app even if paths remain missing; Exit, Escape, or closing the dialog exits the app. The prompt returns on the next launch while any path is still invalid.
 - **Actions:** Open Logs, Restart Launcher, and Exit.
 - **Hotkeys:** the PySide6 F1-F6 reference. WinUI service hotkeys are not bound yet; Restart Launcher provides the F6-equivalent action.
 - **Changelog:** a compact WinUI changelog.
 
-Settings are read from and saved to `Config/User_config.txt` using the existing key/value format. Existing user choices are honored, so a saved solid theme or Icons mode can be restored on startup. Unknown settings and comments in that file are preserved. Service paths are saved for the existing Python configuration format, but WinUI does not use them to start or stop services yet.
+The existing five settings load in this order: built-in defaults → `Config/System_config.txt` → `Config/User_config.txt`, with later values winning. The tracked system template now uses `dark_glass` so configuration merging preserves the existing WinUI default rather than silently selecting the old solid Dark template value. Saving upserts the five raw values into `User_config.txt` and preserves its comments and unknown keys.
+
+A nonempty configured path wins even when it is invalid, allowing the UI to report the problem. An empty configured path uses the auto-detected fallback. Detected fallbacks are effective paths only: they are not written into `User_config.txt` unless the user explicitly browses for or configures a path. Service paths are saved for Python configuration compatibility, but WinUI does not use them to start or stop services yet.
 
 ## Deliberately not included yet
 
@@ -61,13 +64,14 @@ winapp run .\winui_ui\AIWorkflowCenter.WinUI.csproj --arch x64 --devtools off
 - Confirm that the service cards are 250 x 250 and their contents are not clipped after the explanatory labels were removed.
 - Confirm the telemetry card ends after its content rather than stretching with a large empty bottom area.
 - Watch the uptime increase immediately above the graph. Select every viewport from the top-right dropdowns, drag through history, and double-click to return to latest.
-- Open Settings and try every theme, Text/Icons mode, service-path Browse button, Open Logs, Restart Launcher, and Exit.
-- Confirm settings persist after restart and that unknown keys in `Config/User_config.txt` remain intact.
+- Open Settings and try each service-path Browse button, Open Logs, Restart Launcher, and Exit. Found/Not found should update immediately after selection.
+- With a missing or invalid path, confirm the setup dialog appears. Verify Browse, Continue, Exit, and Escape behavior, including that Continue allows missing paths and Exit closes the app.
+- Confirm settings persist after restart, unknown keys and comments in `Config/User_config.txt` remain intact, and purely auto-detected fallback paths are not added as user overrides.
 - Click outside the app while a glass theme is active; Acrylic should remain active and transparent.
 - Confirm that service buttons and telemetry remain previews and never control real processes.
 
 ## Verification status
 
-The current changes have passed narrow static checks in the Linux sandbox: XAML parsing, resource and event-handler checks, removed-text and stale-field assertions, content-sizing assertions, C# brace checks, and `git diff --check`.
+The current changes have passed narrow static checks in the Linux sandbox: XAML parsing, resource and event-handler checks, configuration-precedence and raw-save assertions, candidate-path and validation checks, setup-dialog wiring, stale-field assertions, content-sizing assertions, C# brace checks, and `git diff --check`.
 
 The sandbox cannot compile or render this WinUI project. A real Windows build and the visual/functional checks above are still required; static validation is not a Windows build.
