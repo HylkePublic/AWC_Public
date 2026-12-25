@@ -4,10 +4,13 @@ This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modif
 
 ## Included in this iteration
 
-- A native `DesktopAcrylicBackdrop` with a button that switches between acrylic and the solid Windows fallback.
-- A dark, translucent dashboard shell with Dashboard, Services, Tools, and Settings navigation placeholders.
-- Static service cards for llama.cpp, OpenWebUI, and ComfyUI.
-- A static telemetry layout sample using built-in WinUI controls.
+- Controller-based `DesktopAcrylicKind.Thin` instead of the simpler, more opaque default backdrop.
+- Live controller diagnostics showing **Active**, **Fallback**, or **HighContrast** state.
+- Windows version and acrylic-support diagnostics inside the dashboard.
+- A custom transparent `TitleBar`, so the standard white native title bar no longer covers the backdrop.
+- Lower-opacity sidebar and card brushes to make desktop show-through easier to evaluate.
+- A button that switches between Acrylic Thin and an explicit solid background.
+- Static service cards and a static telemetry layout sample.
 - Per-monitor DPI awareness and no third-party UI, charting, or MVVM packages.
 
 ## Deliberately not included yet
@@ -34,16 +37,24 @@ winapp run .\winui_ui\AIWorkflowCenter.WinUI.csproj --arch x64
 
 `winapp run` restores the pinned NuGet packages, builds the project, installs the matching Windows App SDK runtime when needed, and launches the app. Follow any Developer Mode prompt from Windows or WinApp CLI.
 
+## How to read the diagnostic result
+
+- **Acrylic Thin: Active** means the Windows compositor accepted the acrylic controller. If the window still looks opaque, the remaining causes are the tint, panel brushes, or title-bar styling.
+- **Acrylic Thin: Fallback** or **HighContrast** means Windows is deliberately substituting a solid material. Changing XAML colors will not fix that state.
+- **Acrylic Thin: unsupported by Windows** means the current operating system does not support the controller.
+- **Acrylic Thin: initialization failed** means the controller was supported but could not be attached to the window.
+
+The dashboard also prints the Windows version and whether `DesktopAcrylicController.IsSupported()` returns true.
+
 ## What to check
 
-- Move the window over another application and confirm that Desktop Acrylic shows live content behind it.
+- Move the window so a bright part of the wallpaper or another window is directly behind its center.
+- Read the acrylic state printed beneath the backdrop button.
 - Drag and resize the window and look for stale frames or ghosting.
-- Use **Use solid fallback** and then **Use Desktop Acrylic** to compare the two paths.
+- Use **Use solid fallback** and then **Use Acrylic Thin** to compare the two paths.
 - Open each navigation item. Services, Tools, and Settings intentionally show placeholders.
 - Confirm that all service values are placeholders; this iteration must not start or stop anything.
 
-Windows can replace acrylic with a solid fallback when transparency effects are disabled, hardware is unsupported, or the session is over RDP/a virtual machine. That fallback is operating-system behavior, not a failed Python-style capture.
-
 ## Suggested next iteration
 
-Connect one real service through a small backend interface, then add live status and one custom telemetry graph/gauge. Prove that vertical slice before porting the remaining pages and tools.
+If the controller reports **Active**, tune tint and panel readability. If it reports **Fallback**, investigate the Windows policy or hardware path instead of adding more transparency styling. Once the backdrop is proven, connect one real service and add a custom telemetry graph/gauge.

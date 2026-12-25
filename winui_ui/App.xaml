@@ -13,8 +13,8 @@
             <SolidColorBrush x:Key="ConceptTextBrush" Color="#FFF3F6FB" />
             <SolidColorBrush x:Key="ConceptMutedBrush" Color="#FFB0BAC8" />
             <SolidColorBrush x:Key="ConceptAccentBrush" Color="#FF79B8FF" />
-            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#C4101722" />
-            <SolidColorBrush x:Key="ConceptCardBrush" Color="#B8182230" />
+            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#80101722" />
+            <SolidColorBrush x:Key="ConceptCardBrush" Color="#80182230" />
             <SolidColorBrush x:Key="ConceptBorderBrush" Color="#38FFFFFF" />
 
             <Style x:Key="NavButtonStyle" TargetType="Button">
