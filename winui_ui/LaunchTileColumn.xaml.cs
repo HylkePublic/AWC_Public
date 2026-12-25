@@ -79,7 +79,7 @@ public sealed partial class LaunchTileColumn : UserControl
     {
         var resources = Application.Current.Resources;
         var iconBrush = (Brush)resources[
-            stopMode ? "TelemetryErrorBrush" : "ConceptAccentBrush"];
+            stopMode ? "TelemetryErrorBrush" : launchBorderKey];
         tile.BorderBrush = stopMode
             ? (Brush)resources["TelemetryErrorBrush"]
             : (Brush)resources[launchBorderKey];

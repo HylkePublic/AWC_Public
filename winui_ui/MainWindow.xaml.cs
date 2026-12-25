@@ -24,6 +24,9 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = AppVersion.TitleBarText;
+        AppTitleBar.Title = AppVersion.TitleBarText;
+        SidebarVersionText.Text = AppVersion.Version;
         RootGrid.Loaded += RootGrid_Loaded;
         RootGrid.Loaded += RootGrid_SetupLoaded;
         PageHostScroll.SizeChanged += (_, _) => UpdatePageHeights();

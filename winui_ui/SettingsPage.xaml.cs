@@ -15,10 +15,38 @@ public sealed partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
-        ChangelogText.Text =
-            "• Runtime-growing telemetry with selectable time viewports.\n" +
-            "• Compact service cards and native Acrylic Thin.\n" +
-            "• Settings for appearance, service paths, and app actions.";
+        BuildChangelog();
+    }
+
+    private void BuildChangelog()
+    {
+        ChangelogList.Children.Clear();
+        var textBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ConceptTextBrush"];
+        var mutedBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ConceptMutedBrush"];
+        var first = true;
+        foreach (var (version, entries) in AppVersion.Changelog)
+        {
+            ChangelogList.Children.Add(new TextBlock
+            {
+                Text = version,
+                Foreground = textBrush,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                FontSize = 14,
+                Margin = new Thickness(0, first ? 0 : 12, 0, 2),
+                TextWrapping = TextWrapping.Wrap
+            });
+            first = false;
+            foreach (var entry in entries)
+            {
+                ChangelogList.Children.Add(new TextBlock
+                {
+                    Text = "• " + entry,
+                    Foreground = mutedBrush,
+                    FontSize = 12,
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+        }
     }
 
     public event Action<string>? ThemeChanged;

@@ -38,6 +38,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Spacing="6">
@@ -79,6 +80,13 @@
                         Click="NavButton_Click"
                         Content="Settings" />
                 </StackPanel>
+
+                <TextBlock
+                    x:Name="SidebarVersionText"
+                    Grid.Row="2"
+                    Margin="0,12,0,0"
+                    Foreground="{StaticResource ConceptMutedBrush}"
+                    FontSize="11" />
             </Grid>
         </Border>
 

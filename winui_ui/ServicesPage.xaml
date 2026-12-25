@@ -7,9 +7,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:AIWorkflowCenter.WinUI"
     mc:Ignorable="d"
-    MinHeight="804"
-    VerticalAlignment="Top">
-    <Grid RowSpacing="18" MinHeight="804" VerticalAlignment="Top">
+    MinHeight="804">
+    <Grid RowSpacing="18" MinHeight="804">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />

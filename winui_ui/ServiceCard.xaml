@@ -44,6 +44,7 @@
                         MinHeight="32"
                         Padding="0"
                         BorderBrush="{StaticResource TelemetryGoodBrush}"
+                        Foreground="{StaticResource TelemetryGoodBrush}"
                         Click="StartButton_Click">
                         <FontIcon Glyph="&#xE768;" FontSize="15" />
                     </Button>
@@ -56,6 +57,7 @@
                         MinHeight="32"
                         Padding="0"
                         BorderBrush="{StaticResource TelemetryErrorBrush}"
+                        Foreground="{StaticResource TelemetryErrorBrush}"
                         Click="StopButton_Click"
                         Visibility="Collapsed">
                         <FontIcon Glyph="&#xE711;" FontSize="15" />
@@ -69,6 +71,7 @@
                         MinHeight="32"
                         Padding="0"
                         BorderBrush="{StaticResource TelemetryWarningBrush}"
+                        Foreground="{StaticResource TelemetryWarningBrush}"
                         Click="RestartButton_Click"
                         Visibility="Collapsed">
                         <FontIcon Glyph="&#xE72C;" FontSize="15" />
