@@ -2,18 +2,18 @@
 
 ## Current checkpoint — read this first
 
-- **Updated (UTC):** 2026-12-25T17:26:59.236Z
+- **Updated (UTC):** 2026-12-25T17:35:57.773Z
 - **Repository:** `HylkeHuijgen/AI-Workflow-Center`
 - **Active branch:** `vibe/winui3-concept-17d8db`
 - **Last user-confirmed buildable checkpoint:** `6ec986fd6e01101651a518a8c4dcebf82e330640` (`Remove incompatible graph pointer device filter`). The user confirmed that this version built and ran before the latest requests.
 - **New implementation commits after that checkpoint:**
-  - `4049707` — `Constrain interactive window resizing to minimum size`
   - `cc36d29` — `Increase service cards and tighten telemetry layout`
   - `c8f11f1` — `Grow telemetry history with runtime and add time ranges`
   - `6c8a40e` — `Port PySide settings page to WinUI`
   - `3fb8962` — `Harden theme and graph initialization`
   - `6c22f3c` — `Move telemetry uptime and selectors into compact header`
-  - `741e005` — `Clamp native sizing messages to minimum window size`
+  - `edd82a4` — `Revert the native sizing-message hook`
+  - `c806071` — `Apply minimum size with a new overlapped presenter`
 - **Build status:** The new commits have passed narrow static validation in the Linux sandbox. They have **not** been compiled or visually verified on Windows yet. Do not call the current HEAD a confirmed Windows build until the user runs it successfully.
 - **Delivery:** Direct pushes to `origin/vibe/winui3-concept-17d8db`; no pull request is wanted.
 - **Backend boundary:** Service buttons and telemetry remain local deterministic previews. Settings persistence and local app actions are implemented, but no Python backend/IPC or real service control exists.
@@ -24,7 +24,8 @@
 - `c43b64e` was an older user-confirmed dashboard base.
 - `bdf7f76` was an earlier unverified batch with a XAML build failure. Do not restore it wholesale.
 - `dfad0d3` was a mistaken recovery and must not be used as the current base.
-- The current `WindowSizeLimits` implementation was added independently because the later `AppWindow.Changed` approach did not constrain interactive resizing. Its presence does not make the old `bdf7f76` batch safe to restore.
+- `741e005` added native sizing/position hooks and was reverted by `edd82a4` after the user reported that the window became stuck toward the lower-right and could not move up or left. Do not reapply that hook.
+- The earlier `WindowSizeLimits` subclass was also deleted by `c806071`. The current minimum-size implementation is presenter-only and uses no P/Invoke or native message subclass.
 
 Inspect actual Git state after any session failure; branch history contains restorations and reverts.
 
@@ -51,11 +52,9 @@ The sandbox is not user-visible. Deliver work through GitHub; do not tell the us
 - Solid presets remove the acrylic controller and use an opaque root background.
 - **Use solid fallback / Use Acrylic Thin** remains available for glass presets. It is disabled for solid presets.
 - The initial size is 1180×760 with per-monitor DPI awareness.
-- `WindowSizeLimits` subclasses the native window after the initial `AppWindow.Resize`, ensuring the HWND has been realized before hooks are installed.
-- It handles `WM_GETMINMAXINFO` (`0x0024`), `WM_SIZING` (`0x0214`), and `WM_WINDOWPOSCHANGING` (`0x0046`). The minimum is 800×600 scaled from 96 DPI using `GetDpiForWindow`.
-- `WM_SIZING` clamps the native `RECT` while preserving the opposite edge for left/top/corner drags. `WM_WINDOWPOSCHANGING` clamps `WINDOWPOS.Cx/Cy` for programmatic and presenter-driven size changes, except while iconic or when `SWP_NOSIZE` is set.
-- `SetWindowSubclass`, `RemoveWindowSubclass`, and `DefSubclassProc` are declared with Comctl32 P/Invoke; the delegate is retained for the subclass lifetime and removed in `Window_Closed`.
-- `OverlappedPresenter.PreferredMinimumWidth/Height` remain as a fallback. The old `AppWindow.Changed` resize handler was removed because it only corrected size after the fact.
+- `MainWindow` creates a new presenter with `OverlappedPresenter.Create()`, sets `PreferredMinimumWidth = 800` and `PreferredMinimumHeight = 600`, and applies it with `AppWindow.SetPresenter(presenter)`.
+- Presenter application happens before `ExtendsContentIntoTitleBar`, `SetTitleBar`, and the initial `AppWindow.Resize`, following Microsoft’s documented presenter configuration pattern.
+- There is no `WindowSizeLimits` file, native subclass, P/Invoke sizing hook, `WM_SIZING`, or `WM_WINDOWPOSCHANGING` handling. The old `AppWindow.Changed` after-the-fact resize handler is also absent.
 
 ### Service cards and gauges
 
@@ -145,7 +144,6 @@ Removed solid names `medieval`, `bloodmoon`, `voilet_respawn`/`violet_respawn`, 
 
 - `App.xaml` / `App.xaml.cs` — application resources, styles, and lifecycle.
 - `MainWindow.xaml` / `.cs` — shell, navigation, dashboard, acrylic, theme/tile-mode application, restart/exit, and minimum-size integration.
-- `WindowSizeLimits.cs` — native minimum-size enforcement across track, edge-sizing, and window-position messages.
 - `GlassCard.cs` — approved reusable rounded ring-shadow generation.
 - `ServiceCard.xaml` / `.cs` — 250×250 local service preview and uptime.
 - `TelemetryGauge.xaml` / `.cs` — compact custom-painted donut gauge.
@@ -187,7 +185,7 @@ cd /d "C:\DEV\Custom Programs\AI Workflow Center" && git pull --ff-only origin v
 
 - Static checks cover XAML parsing, resource/event-handler resolution, exact card/gauge values, graph range/pan/downsampling math, settings/theme wiring, C# braces, and `git diff --check`.
 - The Linux sandbox cannot compile or render WinUI. Windows compilation and visual/functional verification remain required for every new checkpoint.
-- If a build fails, preserve the focused commits and report the exact error. Bisect using `4049707`, `cc36d29`, `c8f11f1`, `6c8a40e`, `3fb8962`, `6c22f3c`, and `741e005`; do not start another Wine/Mono/local-compiler investigation or restore `bdf7f76` wholesale.
+- If a build fails, preserve the focused commits and report the exact error. Bisect using `cc36d29`, `c8f11f1`, `6c8a40e`, `3fb8962`, `6c22f3c`, `edd82a4`, and `c806071`; do not start another Wine/Mono/local-compiler investigation or restore `bdf7f76` wholesale.
 - Do not run the old full Python suite for these WinUI-only edits. A previous 65-test run took 991.907 seconds and the user rejected that wait.
 - Stage explicit paths only; never `git add -A` or `git add .`. Exclude `bin/` and `obj/`.
 - Push only to `origin/vibe/winui3-concept-17d8db`; never push these changes to `vibe/pyside6-port-e0e28a`.

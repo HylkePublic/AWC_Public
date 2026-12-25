@@ -15,7 +15,7 @@ This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modif
 - Viewport choices: **5 minutes, 15 minutes, 1 hour, 6 hours, 12 hours, 24 hours, and Total uptime**.
 - Drag left/right to pan through available history; double-click to return to the latest samples. Long ranges are downsampled to at most about 600 painted points per series.
 - Service and viewport dropdowns are in the telemetry card's top-right corner, with the existing service colors and solid RAM/dotted CPU/dashed GPU line styles.
-- An interactive **800 x 600 minimum track size**, DPI-adjusted through `WM_GETMINMAXINFO`, `WM_SIZING`, and `WM_WINDOWPOSCHANGING`, with presenter minimum preferences retained as a fallback.
+- An **800 x 600 minimum size** applied with a newly created `OverlappedPresenter` through `AppWindow.SetPresenter`. No native subclass or window-position hooks are used.
 
 ## Settings ported from PySide6
 
@@ -54,7 +54,7 @@ winapp run .\winui_ui\AIWorkflowCenter.WinUI.csproj --arch x64 --devtools off
 
 ## What to check
 
-- Try to drag every window edge below 800 x 600; the interactive track size should stop at the DPI-adjusted minimum.
+- Move the window freely up, left, and across the desktop. Try to drag every window edge below 800 x 600; the interactive size should stop at the minimum without changing the window's position unexpectedly.
 - Confirm the service cards are 250 x 250, their contents are not clipped, and all three remain on one row with horizontal scrolling at narrow widths.
 - Confirm the telemetry card ends after its content rather than stretching with a large empty bottom area.
 - Watch the uptime increase immediately above the graph. Select every viewport from the top-right dropdowns, drag through history, and double-click to return to latest.
