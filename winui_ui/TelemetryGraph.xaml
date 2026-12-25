@@ -26,6 +26,11 @@
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
                     Text="Deterministic sample data - 2-second intervals - no live monitoring" />
+                <TextBlock
+                    x:Name="GraphHintText"
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="11"
+                    Text="Drag left/right to pan - double-click to return to latest" />
             </StackPanel>
             <ComboBox
                 x:Name="ServiceSelector"
@@ -56,10 +61,12 @@
         <Grid
             x:Name="GraphSurface"
             Grid.Row="3"
-            Height="260"
+            Height="221"
             Margin="0,12,0,0"
-            SizeChanged="GraphSurface_SizeChanged">
-            <Canvas x:Name="GraphCanvas" />
+            Background="Transparent"
+            SizeChanged="GraphSurface_SizeChanged"
+            ToolTipService.ToolTip="Drag left/right to navigate sample history; double-click for latest">
+            <Canvas x:Name="GraphCanvas" IsHitTestVisible="False" />
         </Grid>
     </Grid>
 </UserControl>
