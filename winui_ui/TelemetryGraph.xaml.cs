@@ -279,13 +279,6 @@ public sealed partial class TelemetryGraph : UserControl
         {
             GraphUptimeText.Text = $"Uptime: {FormatRuntime(uptime)}";
         }
-
-        if (GraphHintText != null)
-        {
-            GraphHintText.Text = _panOffset > 0
-                ? "Viewing older samples - double-click to return to latest"
-                : "Drag left/right to pan - double-click to return to latest";
-        }
     }
 
     public void RefreshTheme()

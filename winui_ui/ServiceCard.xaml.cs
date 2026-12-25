@@ -139,7 +139,7 @@ public sealed partial class ServiceCard : UserControl
         StartButton.Visibility = _isRunning ? Visibility.Collapsed : Visibility.Visible;
         StopButton.Visibility = _isRunning ? Visibility.Visible : Visibility.Collapsed;
         RestartButton.Visibility = _isRunning ? Visibility.Visible : Visibility.Collapsed;
-        StateText.Text = _isRunning ? "RUNNING - LOCAL" : "STOPPED - LOCAL";
+        StateText.Text = _isRunning ? "RUNNING" : "STOPPED";
         StateText.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
             _isRunning ? "TelemetryGoodBrush" : "ConceptMutedBrush"];
         UptimeText.Text = FormatUptime(_uptime);

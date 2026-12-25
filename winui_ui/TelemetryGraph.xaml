@@ -23,18 +23,12 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Margin="0,0,16,0" Spacing="4" VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Telemetry graph" />
-                <TextBlock
-                    Style="{StaticResource MutedTextStyle}"
-                    FontSize="12"
-                    Text="Deterministic sample data - new sample every 2 seconds - no live monitoring" />
-                <TextBlock
-                    x:Name="GraphHintText"
-                    Style="{StaticResource MutedTextStyle}"
-                    FontSize="11"
-                    Text="Drag left/right to pan - double-click to return to latest" />
-            </StackPanel>
+            <TextBlock
+                Grid.Column="0"
+                Margin="0,0,16,0"
+                VerticalAlignment="Center"
+                Style="{StaticResource CardTitleStyle}"
+                Text="Telemetry graph" />
             <StackPanel
                 Grid.Column="1"
                 HorizontalAlignment="Right"
@@ -55,8 +49,7 @@
                     x:Name="RangeSelector"
                     MinWidth="150"
                     VerticalAlignment="Center"
-                    SelectionChanged="RangeSelector_SelectionChanged"
-                    ToolTipService.ToolTip="Visible telemetry time range">
+                    SelectionChanged="RangeSelector_SelectionChanged">
                     <ComboBoxItem Content="5 minutes" Tag="150" />
                     <ComboBoxItem Content="15 minutes" Tag="450" />
                     <ComboBoxItem Content="1 hour" Tag="1800" />
@@ -97,8 +90,7 @@
             Margin="0,4,0,0"
             VerticalAlignment="Top"
             Background="Transparent"
-            SizeChanged="GraphSurface_SizeChanged"
-            ToolTipService.ToolTip="Drag left/right to navigate sample history; double-click for latest">
+            SizeChanged="GraphSurface_SizeChanged">
             <Canvas x:Name="GraphCanvas" IsHitTestVisible="False" />
         </Grid>
     </Grid>

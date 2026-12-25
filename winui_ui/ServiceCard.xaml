@@ -15,7 +15,6 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <Grid Grid.Row="0">
@@ -23,17 +22,13 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
-                    <TextBlock
-                        x:Name="TitleText"
-                        Style="{StaticResource CardTitleStyle}"
-                        FontSize="18"
-                        TextTrimming="CharacterEllipsis" />
-                    <TextBlock
-                        Foreground="{StaticResource ConceptMutedBrush}"
-                        FontSize="10"
-                        Text="SERVICE PREVIEW" />
-                </StackPanel>
+                <TextBlock
+                    x:Name="TitleText"
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource CardTitleStyle}"
+                    FontSize="18"
+                    TextTrimming="CharacterEllipsis" />
                 <StackPanel
                     Grid.Column="1"
                     Margin="8,0,0,0"
@@ -48,8 +43,7 @@
                         MinWidth="32"
                         MinHeight="32"
                         Padding="0"
-                        Click="StartButton_Click"
-                        ToolTipService.ToolTip="Start local preview">
+                        Click="StartButton_Click">
                         <FontIcon Glyph="&#xE768;" FontSize="15" />
                     </Button>
                     <Button
@@ -61,7 +55,6 @@
                         MinHeight="32"
                         Padding="0"
                         Click="StopButton_Click"
-                        ToolTipService.ToolTip="Stop local preview"
                         Visibility="Collapsed">
                         <FontIcon Glyph="&#xE711;" FontSize="15" />
                     </Button>
@@ -74,7 +67,6 @@
                         MinHeight="32"
                         Padding="0"
                         Click="RestartButton_Click"
-                        ToolTipService.ToolTip="Restart local preview"
                         Visibility="Collapsed">
                         <FontIcon Glyph="&#xE72C;" FontSize="15" />
                     </Button>
@@ -107,7 +99,7 @@
                     VerticalAlignment="Center"
                     Foreground="{StaticResource ConceptMutedBrush}"
                     FontSize="11"
-                    Text="STOPPED - LOCAL"
+                    Text="STOPPED"
                     TextTrimming="CharacterEllipsis" />
             </Grid>
 
@@ -115,15 +107,8 @@
                 x:Name="GaugeGrid"
                 Grid.Row="2"
                 Height="103"
-                Margin="0,5,0,3"
-                VerticalAlignment="Bottom" />
-
-            <TextBlock
-                Grid.Row="3"
-                HorizontalAlignment="Center"
-                Foreground="{StaticResource ConceptMutedBrush}"
-                FontSize="10"
-                Text="SAMPLE - NO BACKEND" />
+                Margin="0,5,0,0"
+                VerticalAlignment="Center" />
         </Grid>
     </local:GlassCard>
 </UserControl>

@@ -12,9 +12,6 @@ namespace AIWorkflowCenter.WinUI;
 
 public sealed partial class MainWindow : Window
 {
-    private const int FullHdWidth = 1920;
-    private const int FullHdHeight = 1080;
-
     private readonly SettingsStore _settingsStore = new();
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
@@ -26,13 +23,11 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        var workArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)?.WorkArea;
-        var minimumWidth = workArea.HasValue ? Math.Min(FullHdWidth, workArea.Value.Width) : FullHdWidth;
-        var minimumHeight = workArea.HasValue ? Math.Min(FullHdHeight, workArea.Value.Height) : FullHdHeight;
-        var presenter = OverlappedPresenter.Create();
-        presenter.PreferredMinimumWidth = minimumWidth;
-        presenter.PreferredMinimumHeight = minimumHeight;
-        AppWindow.SetPresenter(presenter);
+        RootGrid.Loaded += RootGrid_Loaded;
+        var initialPresenter = OverlappedPresenter.Create();
+        initialPresenter.PreferredMinimumWidth = 800;
+        initialPresenter.PreferredMinimumHeight = 600;
+        AppWindow.SetPresenter(initialPresenter);
         _settings = _settingsStore.Load();
         SettingsPageView.Initialize(this, _settingsStore, _settings);
         SettingsPageView.ThemeChanged += ApplyTheme;
@@ -45,16 +40,108 @@ public sealed partial class MainWindow : Window
         LlamaCard.SetSampleTelemetry(42, 67, "10.7 GB");
         OpenWebUiCard.SetSampleTelemetry(22, 31, "4.9 GB");
         ComfyUiCard.SetSampleTelemetry(73, 58, "9.2 GB", 86, "9.2 GB");
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(minimumWidth, minimumHeight));
-        if (workArea.HasValue)
-        {
-            AppWindow.Move(new Windows.Graphics.PointInt32(workArea.Value.X, workArea.Value.Y));
-        }
-
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
         ApplyTheme(_settings.Theme);
         ApplyTileMode(_settings.TileMode);
         UpdateDiagnostics();
+    }
+
+    private void RootGrid_Loaded(object sender, RoutedEventArgs e)
+    {
+        RootGrid.Loaded -= RootGrid_Loaded;
+        var dashboardVisibility = DashboardPage.Visibility;
+        var settingsVisibility = SettingsPageView.Visibility;
+        var placeholderVisibility = PlaceholderPage.Visibility;
+        var currentTitle = PageTitleText.Text;
+        var currentPlaceholder = PlaceholderText.Text;
+        var contentWidth = 0.0;
+        var contentHeight = 0.0;
+
+        try
+        {
+            var sizes = new[]
+            {
+                MeasurePage(DashboardPage, "Dashboard"),
+                MeasurePage(SettingsPageView, "Settings"),
+                MeasurePage(PlaceholderPage, "Services")
+            };
+            foreach (var size in sizes)
+            {
+                contentWidth = Math.Max(contentWidth, size.Width);
+                contentHeight = Math.Max(contentHeight, size.Height);
+            }
+        }
+        finally
+        {
+            DashboardPage.Visibility = dashboardVisibility;
+            SettingsPageView.Visibility = settingsVisibility;
+            PlaceholderPage.Visibility = placeholderVisibility;
+            PageTitleText.Text = currentTitle;
+            PlaceholderText.Text = currentPlaceholder;
+            PageContent.InvalidateMeasure();
+        }
+
+        ServiceCardRow.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        contentWidth = Math.Max(
+            contentWidth,
+            ServiceCardRow.DesiredSize.Width + PageContent.Padding.Left + PageContent.Padding.Right);
+
+        if (contentWidth <= 0 || contentHeight <= 0)
+        {
+            return;
+        }
+
+        var scale = RootGrid.XamlRoot?.RasterizationScale ?? 1.0;
+        if (scale <= 0)
+        {
+            scale = 1.0;
+        }
+
+        var frameWidth = Math.Max(0, AppWindow.Size.Width - RootGrid.ActualWidth * scale);
+        var frameHeight = Math.Max(0, AppWindow.Size.Height - RootGrid.ActualHeight * scale);
+        var titleBarHeight = Math.Max(AppTitleBar.ActualHeight, AppTitleBar.DesiredSize.Height);
+        var requiredWidth = (int)Math.Ceiling((SidebarBorder.ActualWidth + contentWidth) * scale + frameWidth);
+        var requiredHeight = (int)Math.Ceiling((titleBarHeight + contentHeight) * scale + frameHeight);
+        var workArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)?.WorkArea;
+        var minimumWidth = workArea.HasValue ? Math.Min(requiredWidth, workArea.Value.Width) : requiredWidth;
+        var minimumHeight = workArea.HasValue ? Math.Min(requiredHeight, workArea.Value.Height) : requiredHeight;
+        var presenter = OverlappedPresenter.Create();
+        presenter.PreferredMinimumWidth = minimumWidth;
+        presenter.PreferredMinimumHeight = minimumHeight;
+        AppWindow.SetPresenter(presenter);
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(minimumWidth, minimumHeight));
+
+        if (workArea.HasValue)
+        {
+            var x = workArea.Value.X + Math.Max(0, (workArea.Value.Width - minimumWidth) / 2);
+            var y = workArea.Value.Y + Math.Max(0, (workArea.Value.Height - minimumHeight) / 2);
+            AppWindow.Move(new Windows.Graphics.PointInt32(x, y));
+        }
+    }
+
+    private Windows.Foundation.Size MeasurePage(FrameworkElement page, string title)
+    {
+        DashboardPage.Visibility = Visibility.Collapsed;
+        SettingsPageView.Visibility = Visibility.Collapsed;
+        PlaceholderPage.Visibility = Visibility.Collapsed;
+        page.Visibility = Visibility.Visible;
+        PageTitleText.Text = title;
+        if (ReferenceEquals(page, PlaceholderPage))
+        {
+            PlaceholderText.Text = title;
+        }
+
+        var width = double.PositiveInfinity;
+        for (var pass = 0; pass < 3; pass++)
+        {
+            PageContent.Measure(new Windows.Foundation.Size(width, double.PositiveInfinity));
+            width = PageContent.DesiredSize.Width;
+        }
+
+        return PageContent.DesiredSize;
     }
 
     private bool TrySetAcrylicBackdrop()
@@ -198,6 +285,7 @@ public sealed partial class MainWindow : Window
 
     private void Window_Closed(object sender, WindowEventArgs args)
     {
+        RootGrid.Loaded -= RootGrid_Loaded;
         SettingsPageView.ThemeChanged -= ApplyTheme;
         SettingsPageView.TileModeChanged -= ApplyTileMode;
         SettingsPageView.RestartRequested -= RestartApplication;
@@ -266,11 +354,6 @@ public sealed partial class MainWindow : Window
         SettingsPageView.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderPage.Visibility = !isDashboard && !isSettings ? Visibility.Visible : Visibility.Collapsed;
         PageTitleText.Text = page;
-        PageSubtitleText.Text = isDashboard
-            ? "Acrylic Thin and translucent cards"
-            : isSettings
-                ? "Theme, service paths and app actions"
-                : "Page shell only";
-        PlaceholderText.Text = $"{page} will be built in a later iteration.";
+        PlaceholderText.Text = page;
     }
 }

@@ -7,26 +7,28 @@ This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modif
 - Native `DesktopAcrylicKind.Thin` with `IsInputActive` kept true when the window loses focus.
 - Live Acrylic diagnostics and a **Use solid fallback / Use Acrylic Thin** toggle for glass themes.
 - A custom title bar, shared glass brushes, vector pill/icon buttons, and the approved EvenOdd ring shadow.
-- Three **250 x 250** service cards in one horizontal row with narrow-width scrolling. This is a 25% increase from the previous 200 x 200 compact layout; card contents and gauges were scaled with them.
-- Local-only start/stop/restart preview buttons and uptime formatting (`23s`, `4m`, `3h 23m`). No real service is controlled.
+- Three **250 x 250** service cards in one horizontal row. The content-measured minimum fits all three without horizontal scrolling; this is a 25% increase from the previous 200 x 200 compact layout.
+- Local-only start/stop/restart buttons and uptime formatting (`23s`, `4m`, `3h 23m`). No real service is controlled.
 - CPU/RAM gauges for llama.cpp and OpenWebUI, plus GPU for ComfyUI. Gauges are 103 pixels high with 65 x 65 surfaces.
 - A top-sized telemetry card without the previous stretched bottom area.
 - Deterministic telemetry that starts with one sample and appends one sample every two seconds of application runtime. Uptime is shown immediately above the plot; the sample count is not displayed.
 - Viewport choices: **5 minutes, 15 minutes, 1 hour, 6 hours, 12 hours, 24 hours, and Total uptime**.
 - Drag left/right to pan through available history; double-click to return to the latest samples. Long ranges are downsampled to at most about 600 painted points per series.
 - Service and viewport dropdowns are in the telemetry card's top-right corner, with the existing service colors and solid RAM/dotted CPU/dashed GPU line styles.
-- A minimum size capped at **1920 x 1080** and constrained to the current monitor's `DisplayArea.WorkArea`. The work area excludes the taskbar, while the presenter minimum covers the outer window including the app title bar. The initial window uses the same size and moves to the work-area origin. Smaller monitors are capped to their available work area, and no native subclass or window-position hooks are used.
+- Instructional prototype badges, preview/sample-data caveats, placeholder explanations, and UI-hint tooltips have been removed. Functional labels, values, status, and error feedback remain.
+- After the initial layout loads, the app measures Dashboard, Settings, and the placeholder page at their natural widths, plus the three-card row directly so its `ScrollViewer` cannot under-report the required width. The largest required content width and height, plus the sidebar, title bar, page padding, and native frame, become the outer window minimum. XAML measurements are converted from device-independent pixels with `XamlRoot.RasterizationScale` before being combined with physical `AppWindow` and work-area sizes. The initial window uses that size and is centered in the current work area.
+- The measured minimum is capped to `DisplayArea.WorkArea` only when the content is larger than the available monitor area. This prevents an off-screen minimum on smaller monitors; scrolling can still be unavoidable there. No native subclass, sizing message, or window-position hooks are used.
 
 ## Settings ported from PySide6
 
 The Settings navigation item now opens a real page containing the PySide6 sections:
 
 - **Appearance:** all nine theme choices in the PySide6 order, including Glass variants and the two solid choices at the bottom. Removed solid Medieval/Bloodmoon/Violet Respawn/Matrix names migrate to their Glass variants. Dark Glass is the fresh-install default.
-- **Quick-action style:** Text or Icons for the existing dashboard preview buttons.
-- **Service Paths:** Browse for llama.cpp, OpenWebUI, and ComfyUI `.bat` files.
+- **Quick-action style:** Text or Icons for the existing dashboard buttons.
+- **Service Paths:** Browse for llama.cpp, OpenWebUI, and ComfyUI `.bat` files. Long paths wrap within a bounded width so they do not force an excessively wide minimum window.
 - **Actions:** Open Logs, Restart Launcher, and Exit.
 - **Hotkeys:** the PySide6 F1-F6 reference. WinUI service hotkeys are not bound yet; Restart Launcher provides the F6-equivalent action.
-- **Changelog:** a compact WinUI changelog and a pointer to the full Python/PySide6 history.
+- **Changelog:** a compact WinUI changelog.
 
 Settings are read from and saved to `Config/User_config.txt` using the existing key/value format. Existing user choices are honored, so a saved solid theme or Icons mode can be restored on startup. Unknown settings and comments in that file are preserved. Service paths are saved for the existing Python configuration format, but WinUI does not use them to start or stop services yet.
 
@@ -54,8 +56,9 @@ winapp run .\winui_ui\AIWorkflowCenter.WinUI.csproj --arch x64 --devtools off
 
 ## What to check
 
-- Move the window freely up, left, and across the desktop. Try to drag every window edge below the full-HD-capped minimum; the interactive size should stop at the current work-area limit without changing the window's position unexpectedly. On a 1920 x 1080 monitor, the taskbar remains outside the work area and the app title bar remains inside the outer window minimum.
-- Confirm the service cards are 250 x 250, their contents are not clipped, and all three remain on one row with horizontal scrolling at narrow widths.
+- Move the window freely up, left, and across the desktop. Try to drag every window edge below the measured minimum; the interactive size should stop without changing the window's position unexpectedly.
+- At the initial measured size, confirm that Dashboard and Settings need no outer vertical scrollbar and that all three service cards fit without a horizontal scrollbar. On a monitor smaller than the measured content, the work-area cap can still require scrolling.
+- Confirm that the service cards are 250 x 250 and their contents are not clipped after the explanatory labels were removed.
 - Confirm the telemetry card ends after its content rather than stretching with a large empty bottom area.
 - Watch the uptime increase immediately above the graph. Select every viewport from the top-right dropdowns, drag through history, and double-click to return to latest.
 - Open Settings and try every theme, Text/Icons mode, service-path Browse button, Open Logs, Restart Launcher, and Exit.
@@ -65,6 +68,6 @@ winapp run .\winui_ui\AIWorkflowCenter.WinUI.csproj --arch x64 --devtools off
 
 ## Verification status
 
-The current changes have passed narrow static checks in the Linux sandbox: XAML parsing, resource and event-handler checks, exact layout/range assertions, graph viewport/pan/downsampling checks, settings wiring checks, C# brace checks, and `git diff --check`.
+The current changes have passed narrow static checks in the Linux sandbox: XAML parsing, resource and event-handler checks, removed-text and stale-field assertions, content-sizing assertions, C# brace checks, and `git diff --check`.
 
 The sandbox cannot compile or render this WinUI project. A real Windows build and the visual/functional checks above are still required; static validation is not a Windows build.

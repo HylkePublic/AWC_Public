@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:AIWorkflowCenter.WinUI"
-    Title="AI Workflow Center - WinUI 3 Concept"
+    Title="AI Workflow Center"
     mc:Ignorable="d">
     <Grid x:Name="RootGrid" Background="{StaticResource ConceptShellBrush}" RequestedTheme="Dark">
         <Grid.RowDefinitions>
@@ -24,9 +24,10 @@
             Grid.Row="0"
             Grid.ColumnSpan="2"
             Background="{StaticResource ConceptPanelBrush}"
-            Title="AI Workflow Center - WinUI 3 Concept" />
+            Title="AI Workflow Center" />
 
         <Border
+            x:Name="SidebarBorder"
             Grid.Row="1"
             Grid.Column="0"
             Padding="18,24"
@@ -37,7 +38,6 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Spacing="6">
@@ -51,10 +51,6 @@
                         FontSize="24"
                         FontWeight="SemiBold"
                         Text="Center" />
-                    <TextBlock
-                        Foreground="{StaticResource ConceptMutedBrush}"
-                        FontSize="12"
-                        Text="Native WinUI 3 concept" />
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Margin="0,36,0,0">
@@ -83,12 +79,6 @@
                         Click="NavButton_Click"
                         Content="Settings" />
                 </StackPanel>
-
-                <TextBlock
-                    Grid.Row="2"
-                    Foreground="{StaticResource ConceptMutedBrush}"
-                    FontSize="11"
-                    Text="UI PROTOTYPE - NO BACKEND" />
             </Grid>
         </Border>
 
@@ -99,7 +89,7 @@
             HorizontalScrollMode="Disabled"
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
-            <StackPanel Padding="28" Spacing="18">
+            <StackPanel x:Name="PageContent" Padding="28" Spacing="18">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -113,10 +103,6 @@
                             FontSize="32"
                             FontWeight="SemiBold"
                             Text="Dashboard" />
-                        <TextBlock
-                            x:Name="PageSubtitleText"
-                            Style="{StaticResource MutedTextStyle}"
-                            Text="Acrylic Thin and translucent cards" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Spacing="7">
@@ -143,10 +129,6 @@
                         BorderThickness="1"
                         CornerRadius="12">
                         <StackPanel Spacing="12">
-                            <TextBlock
-                                Style="{StaticResource MutedTextStyle}"
-                                Foreground="{StaticResource ConceptTextBrush}"
-                                Text="UI preview only - buttons change local state; gauges and graph use sample data. No services are controlled." />
                             <TextBlock
                                 x:Name="DiagnosticsText"
                                 Style="{StaticResource MutedTextStyle}"
@@ -178,7 +160,7 @@
                         HorizontalScrollMode="Auto"
                         VerticalScrollBarVisibility="Disabled"
                         VerticalScrollMode="Disabled">
-                        <StackPanel Orientation="Horizontal" Spacing="16">
+                        <StackPanel x:Name="ServiceCardRow" Orientation="Horizontal" Spacing="16">
                             <local:ServiceCard x:Name="LlamaCard" ServiceName="llama.cpp" />
                             <local:ServiceCard x:Name="OpenWebUiCard" ServiceName="OpenWebUI" />
                             <local:ServiceCard x:Name="ComfyUiCard" ServiceName="ComfyUI" />
@@ -199,10 +181,7 @@
                     Visibility="Collapsed" />
 
                 <local:GlassCard x:Name="PlaceholderPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">
-                    <StackPanel Spacing="10">
-                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Concept placeholder" />
-                        <TextBlock x:Name="PlaceholderText" Style="{StaticResource MutedTextStyle}" />
-                    </StackPanel>
+                    <TextBlock x:Name="PlaceholderText" Style="{StaticResource CardTitleStyle}" Text="Services" />
                 </local:GlassCard>
             </StackPanel>
         </ScrollViewer>

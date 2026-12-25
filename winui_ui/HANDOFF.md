@@ -2,19 +2,19 @@
 
 ## Current checkpoint — read this first
 
-- **Updated (UTC):** 2026-12-25T17:53:29.392Z
+- **Updated (UTC):** 2026-12-25T18:03:43.342Z
 - **Repository:** `HylkeHuijgen/AI-Workflow-Center`
 - **Active branch:** `vibe/winui3-concept-17d8db`
 - **Last user-confirmed buildable checkpoint:** `b459a418b763c934ca5e765691feac78729a9eb5` (`Document presenter-only window sizing recovery`). The user confirmed that movement was free again and reviewed the resulting minimum-size screenshot.
-- **New implementation commit after that checkpoint:**
-  - `aef0e49` — `Size window to full HD work area`
-- **Build status:** The new commits have passed narrow static validation in the Linux sandbox. They have **not** been compiled or visually verified on Windows yet. Do not call the current HEAD a confirmed Windows build until the user runs it successfully.
+- **Current implementation:** HEAD contains the cleaned UI text and a content-measured minimum window size. The Full-HD commits `aef0e49` and `73d4209` are superseded because the user rejected the 1920×1080 minimum as too large.
+- **Build status:** The current changes have passed narrow static validation in the Linux sandbox. They have **not** been compiled or visually verified on Windows yet. Do not call the current HEAD a confirmed Windows build until the user runs it successfully.
 - **Delivery:** Direct pushes to `origin/vibe/winui3-concept-17d8db`; no pull request is wanted.
 - **Backend boundary:** Service buttons and telemetry remain local deterministic previews. Settings persistence and local app actions are implemented, but no Python backend/IPC or real service control exists.
 
 **Do not confuse the checkpoints:**
 
 - `b459a41` is the latest user-confirmed buildable version, not the current desired feature set.
+- `aef0e49` and `73d4209` implemented the rejected Full-HD minimum. Do not restore them; current HEAD replaces that logic with content measurement.
 - `6ec986f` and `c43b64e` were older user-confirmed dashboard bases.
 - `bdf7f76` was an earlier unverified batch with a XAML build failure. Do not restore it wholesale.
 - `dfad0d3` was a mistaken recovery and must not be used as the current base.
@@ -45,12 +45,14 @@ The sandbox is not user-visible. Deliver work through GitHub; do not tell the us
 - Light presets use `SystemBackdropTheme.Light`; dark presets use `SystemBackdropTheme.Dark`.
 - Solid presets remove the acrylic controller and use an opaque root background.
 - **Use solid fallback / Use Acrylic Thin** remains available for glass presets. It is disabled for solid presets.
-- `MainWindow` reads `DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)?.WorkArea`. The work area is in physical pixels and excludes the taskbar.
-- The minimum width is `Math.Min(1920, workArea.Width)` and the minimum height is `Math.Min(1080, workArea.Height)`, with 1920×1080 as the fallback if no work area is available. Smaller monitors therefore receive a smaller cap rather than an off-screen minimum.
-- `MainWindow` creates a new presenter with `OverlappedPresenter.Create()`, assigns those minimums, and applies it with `AppWindow.SetPresenter(presenter)` before `ExtendsContentIntoTitleBar`, `SetTitleBar`, and the initial resize.
-- Presenter minimums apply to the **outer window in physical pixels, including the app title bar**. Using the work-area height therefore leaves the taskbar outside the window without subtracting the title bar twice; the client area is the outer height minus the title bar/frame.
-- The initial `AppWindow.Resize` uses the same computed minimum, then `AppWindow.Move` places the outer window at `workArea.X, workArea.Y` so a full-work-area window starts at the correct origin.
-- There is no `WindowSizeLimits` file, native subclass, P/Invoke sizing hook, `WM_SIZING`, or `WM_WINDOWPOSCHANGING` handling. The old `AppWindow.Changed` after-the-fact resize handler is also absent. Work-area sizing is computed at startup; monitor-change retargeting is not implemented.
+- The constructor applies a known presenter-only 800×600 temporary minimum and starts at 1180×760. Once `RootGrid.Loaded` fires, it unsubscribes the handler and measures the final layout.
+- `MeasurePage` measures Dashboard, Settings, and the placeholder page separately. Each page is measured three times at its natural width so wrapping stabilizes. `ServiceCardRow` is also measured directly with infinite available width so its horizontal `ScrollViewer` cannot under-report the three-card requirement. The largest content width and height are retained, then the original page visibility and title are restored before the window is resized.
+- The required outer size adds `SidebarBorder.ActualWidth`, `AppTitleBar` height, `PageContent` padding, and the native frame overhead from `AppWindow.Size - RootGrid.ActualWidth/ActualHeight`. Using the actual root layout size avoids counting the extended custom title bar twice. XAML DIPs are multiplied by `RootGrid.XamlRoot.RasterizationScale` before being combined with physical `AppWindow` and work-area pixels. Presenter minimums and `AppWindow.Resize` both use outer physical pixels.
+- `MainWindow` creates a new presenter with `OverlappedPresenter.Create()`, assigns the measured minimums, applies it with `AppWindow.SetPresenter(presenter)`, reapplies `ExtendsContentIntoTitleBar` and `SetTitleBar`, and resizes to the measured outer size.
+- The final window is centered within `DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)?.WorkArea`. The work area excludes the taskbar. The measured minimum is capped to that work area only when necessary, preventing an off-screen minimum on smaller monitors; scrolling can still be unavoidable there.
+- Service-path text has `MaxWidth="420"` so a long saved path cannot force an excessively wide minimum.
+- There is no `WindowSizeLimits` file, native subclass, P/Invoke sizing hook, `WM_SIZING`, or `WM_WINDOWPOSCHANGING` handling. The old `AppWindow.Changed` after-the-fact resize handler is also absent. Measurement happens once at startup; monitor/DPI-change retargeting is not implemented.
+- Instructional prototype/preview labels, deterministic-sample caveats, placeholder explanations, Settings behavior notes, and UI-hint tooltips were removed. Functional labels, telemetry values, status/error feedback, the hotkey list, and the compact changelog remain. `GraphHintText` and `PageSubtitleText` were removed from both XAML and code-behind.
 
 ### Service cards and gauges
 
@@ -181,7 +183,7 @@ cd /d "C:\DEV\Custom Programs\AI Workflow Center" && git pull --ff-only origin v
 
 - Static checks cover XAML parsing, resource/event-handler resolution, exact card/gauge values, graph range/pan/downsampling math, settings/theme wiring, C# braces, and `git diff --check`.
 - The Linux sandbox cannot compile or render WinUI. Windows compilation and visual/functional verification remain required for every new checkpoint.
-- If a build fails, preserve the focused commits and report the exact error. Compare the current `aef0e49` change with the user-confirmed `b459a41` checkpoint; do not start another Wine/Mono/local-compiler investigation or restore `bdf7f76` wholesale.
+- If a build fails, preserve the focused commits and report the exact error. Compare the current content-measurement change with the user-confirmed `b459a41` checkpoint; do not restore the superseded Full-HD commits, start another Wine/Mono/local-compiler investigation, or restore `bdf7f76` wholesale.
 - Do not run the old full Python suite for these WinUI-only edits. A previous 65-test run took 991.907 seconds and the user rejected that wait.
 - Stage explicit paths only; never `git add -A` or `git add .`. Exclude `bin/` and `obj/`.
 - Push only to `origin/vibe/winui3-concept-17d8db`; never push these changes to `vibe/pyside6-port-e0e28a`.
@@ -234,6 +236,7 @@ Get explicit approval before starting that work. Begin with one real service ver
 ## Command Prompt and user preferences
 
 - The user works in **cmd**, not PowerShell. Quote paths because the Windows repository path contains spaces.
+- Do not add labels whose only purpose is to explain the UI, prototype status, or sample-data provenance. Keep functional labels, values, and action feedback.
 - Prefer one single-line command; multiline pasting previously caused accidental command concatenation.
 - `git pull origin <branch>` does not switch branches. Switch first and use `git pull --ff-only`.
 - If Command Prompt reports “not a git repository,” change to `C:\DEV\Custom Programs\AI Workflow Center` first.

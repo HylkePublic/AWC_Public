@@ -19,11 +19,9 @@ public sealed partial class SettingsPage : UserControl
     {
         InitializeComponent();
         ChangelogText.Text =
-            "WinUI 3 concept\n" +
-            "• Runtime-growing deterministic telemetry with selectable time viewports.\n" +
-            "• Compact service cards, native Acrylic Thin, and interactive window minimums.\n" +
-            "• Settings ported from the PySide6 Appearance, Service Paths, Actions, Hotkeys, and Changelog sections.\n\n" +
-            "The full Python/PySide6 changelog remains in app/launcher_config.py on the PySide6 branch.";
+            "• Runtime-growing telemetry with selectable time viewports.\n" +
+            "• Compact service cards and native Acrylic Thin.\n" +
+            "• Settings for appearance, service paths, and app actions.";
     }
 
     public event Action<string>? ThemeChanged;
@@ -111,7 +109,7 @@ public sealed partial class SettingsPage : UserControl
             SetPath(key, file.Path);
             if (SaveSettings())
             {
-                SetStatus("Service path saved locally. WinUI service control is not connected yet.");
+                SetStatus("Service path saved.");
             }
         }
         catch (Exception ex)

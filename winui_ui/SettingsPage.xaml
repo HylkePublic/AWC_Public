@@ -48,14 +48,11 @@
                     </ComboBox>
                 </Grid>
                 <TextBlock
-                    Style="{StaticResource MutedTextStyle}"
-                    FontSize="12"
-                    Text="Themes and Text/Icons mode apply to the WinUI shell and dashboard preview buttons." />
-                <TextBlock
                     x:Name="SettingsStatusText"
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
-                    Text="Settings are saved in Config/User_config.txt. Service control is not connected." />
+                    MinHeight="16"
+                    TextWrapping="Wrap" />
             </StackPanel>
         </local:GlassCard>
 
@@ -73,6 +70,7 @@
                         x:Name="LlamaPathText"
                         Grid.Column="1"
                         Margin="8,0"
+                        MaxWidth="420"
                         VerticalAlignment="Center"
                         Style="{StaticResource MutedTextStyle}"
                         Text="(not set)"
@@ -90,6 +88,7 @@
                         x:Name="OpenWebUiPathText"
                         Grid.Column="1"
                         Margin="8,0"
+                        MaxWidth="420"
                         VerticalAlignment="Center"
                         Style="{StaticResource MutedTextStyle}"
                         Text="(not set)"
@@ -107,16 +106,13 @@
                         x:Name="ComfyPathText"
                         Grid.Column="1"
                         Margin="8,0"
+                        MaxWidth="420"
                         VerticalAlignment="Center"
                         Style="{StaticResource MutedTextStyle}"
                         Text="(not set)"
                         TextWrapping="Wrap" />
                     <Button Grid.Column="2" Style="{StaticResource PillButtonStyle}" Tag="comfy_bat" Click="BrowseButton_Click" Content="Browse..." />
                 </Grid>
-                <TextBlock
-                    Style="{StaticResource MutedTextStyle}"
-                    FontSize="12"
-                    Text="Paths are saved for the existing Python configuration format. WinUI does not start or stop services yet." />
             </StackPanel>
         </local:GlassCard>
 
@@ -137,10 +133,6 @@
                 <TextBlock
                     Foreground="{StaticResource ConceptTextBrush}"
                     Text="F1  llama server on/off&#x0a;F2  OpenWebUI on/off&#x0a;F3  LLM stack on/off&#x0a;F4  ComfyUI on/off&#x0a;F5  everything on/off&#x0a;F6  restart launcher" />
-                <TextBlock
-                    Style="{StaticResource MutedTextStyle}"
-                    FontSize="12"
-                    Text="Reference from the PySide6 app. WinUI service hotkeys are not connected yet; use Restart Launcher for the equivalent F6 action." />
             </StackPanel>
         </local:GlassCard>
 
