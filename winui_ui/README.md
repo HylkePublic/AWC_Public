@@ -10,15 +10,16 @@ This is a standalone, unpackaged WinUI 3 prototype. It does not replace or modif
 - A custom `TitleBar` using the same panel glass as the sidebar and cards.
 - A slightly deeper page shell with closer element tints and no separate page-body tint behind the cards.
 - Lighter, exactly matched sidebar/card glass using a restrained shared overlay and a reusable `GlassCard` control.
-- A reusable EvenOdd-masked 2 px ring shadow with the outer radius increased by the shadow offset so the bottom-right arc follows the card cleanly, plus quieter diagonal gradient borders.
+- A reusable EvenOdd-masked 2 px ring shadow with the outer radius increased by the shadow offset so the bottom-right arc follows the card cleanly, plus shared 45-degree diagonal gradient borders.
 - Vector-rendered pill buttons with smoother corners, transparent resting and hover backgrounds, blue pressed fill, and a persistent blue fill for the active navigation item.
 - A button that switches between Acrylic Thin and an explicit solid background.
-- Three fixed 288 x 288 service cards in one horizontal row, with a horizontal scroller at narrow window widths.
+- Three fixed 200 x 200 service cards in one horizontal row, with compact scalable gauges and a horizontal scroller at narrow window widths.
 - Local-only preview start, stop, and restart buttons with play, cross, and refresh icons; these do not control real services.
 - Preview uptime formatted as seconds below one minute, minutes below one hour, and hours plus minutes thereafter.
 - Reusable donut gauges with interior card margins: CPU/RAM for llama.cpp and OpenWebUI, plus GPU for ComfyUI.
 - A custom-painted telemetry graph with four dropdown modes, deterministic sample history, service colors, a 0-100% axis, time labels, and solid RAM/dotted CPU/dashed GPU lines.
-- An 800 x 600 preferred minimum window size.
+- Drag-to-pan graph navigation across 600 samples with a 150-sample viewport; double-click returns to the latest samples. The plot height is reduced by 15%.
+- An enforced, DPI-aware 800 x 600 minimum window size using the Win32 `WM_GETMINMAXINFO` message.
 - Per-monitor DPI awareness and no third-party UI, charting, or MVVM packages.
 
 ## Deliberately not included yet
@@ -59,7 +60,7 @@ The dashboard also prints the Windows version and whether `DesktopAcrylicControl
 - Click outside the app while it remains visible over the wallpaper. The acrylic should remain visible and the controller should remain **Active**.
 - Move the window so a bright part of the wallpaper or another window is directly behind its center.
 - Confirm that the page background is darker while the sidebar and cards are lighter and match each other exactly.
-- Check that the title bar matches the sidebar/cards, element tints remain close but distinct, each shadow stays outside its card and curves cleanly at the bottom-right, and each border is dark on the left and bright on the right.
+- Check that the title bar matches the sidebar/cards, element tints remain close but distinct, each shadow stays outside its card and curves cleanly at the bottom-right, and every card border uses the 45-degree gradient.
 - Check that pill corners are smooth. Hover over an inactive pill: its fill should remain transparent. Press it: it should fill blue. The selected navigation pill should remain blue.
 - Drag and resize the window and look for stale frames or ghosting.
 - Use **Use solid fallback** and then **Use Acrylic Thin** to compare the two paths.
@@ -67,7 +68,8 @@ The dashboard also prints the Windows version and whether `DesktopAcrylicControl
 - Use each card's play button, then stop and restart: only the local preview state and uptime should change.
 - Check uptime at 59/60 seconds and 59/60 minutes, and confirm that no card content touches its border.
 - Select all four graph modes and compare the service colors and RAM/CPU/GPU line styles.
-- Resize the window to its 800 x 600 minimum and confirm that the three square cards remain on one row with horizontal scrolling.
+- Drag the graph left and right to inspect older samples, then double-click it to return to the latest samples.
+- Resize the window to its enforced 800 x 600 minimum and confirm that the three smaller square cards remain on one row with horizontal scrolling.
 
 ## Suggested next iteration
 

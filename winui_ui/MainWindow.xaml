@@ -139,7 +139,7 @@
                     <Border
                         Padding="16"
                         Background="#66173149"
-                        BorderBrush="{StaticResource ConceptBorderBrush}"
+                        BorderBrush="{StaticResource ConceptGlassBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="12">
                         <StackPanel Spacing="12">

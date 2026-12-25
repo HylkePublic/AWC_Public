@@ -84,8 +84,10 @@ public sealed partial class ServiceCard : UserControl
             Label = label,
             Value = value,
             Subtitle = subtitle,
+            Height = 82,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin = new Thickness(2, 0, 2, 0)
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(1, 0, 1, 0)
         };
         Grid.SetColumn(gauge, column);
         return gauge;

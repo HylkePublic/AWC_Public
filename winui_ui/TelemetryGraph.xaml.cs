@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
@@ -11,12 +12,21 @@ namespace AIWorkflowCenter.WinUI;
 
 public sealed partial class TelemetryGraph : UserControl
 {
-    private const int SampleCount = 150;
+    private const int VisibleSampleCount = 150;
+    private const int HistorySampleCount = 600;
+    private const double PlotLeft = 48;
+    private const double PlotRight = 16;
+    private const double PlotTop = 10;
+    private const double PlotBottom = 30;
     private static readonly string[] ServiceOrder = { "llama", "openwebui", "comfy" };
     private static readonly double[] CpuDash = { 1, 3 };
     private static readonly double[] GpuDash = { 6, 3 };
     private readonly Dictionary<string, List<TelemetrySample>> _samples = new();
     private string _selectedService = "all";
+    private int _panOffset;
+    private bool _isDragging;
+    private double _dragStartX;
+    private int _dragStartPan;
 
     public TelemetryGraph()
     {
@@ -41,6 +51,7 @@ public sealed partial class TelemetryGraph : UserControl
             _selectedService = service;
         }
 
+        _panOffset = 0;
         BuildLegends();
         UpdateGraph();
     }
@@ -48,6 +59,65 @@ public sealed partial class TelemetryGraph : UserControl
     private void GraphSurface_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         UpdateGraph();
+    }
+
+    private void GraphSurface_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        var point = e.GetCurrentPoint(GraphSurface);
+        if (!point.Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        _isDragging = true;
+        _dragStartX = point.Position.X;
+        _dragStartPan = _panOffset;
+        GraphSurface.CapturePointer(e.Pointer);
+        e.Handled = true;
+    }
+
+    private void GraphSurface_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isDragging)
+        {
+            return;
+        }
+
+        var x = e.GetCurrentPoint(GraphSurface).Position.X;
+        var plotWidth = Math.Max(1, GraphSurface.ActualWidth - PlotLeft - PlotRight);
+        var delta = (x - _dragStartX) * VisibleSampleCount / plotWidth;
+        _panOffset = ClampPan(_dragStartPan + (int)Math.Round(delta));
+        UpdateGraph();
+        e.Handled = true;
+    }
+
+    private void GraphSurface_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        StopDragging(e);
+    }
+
+    private void GraphSurface_PointerCanceled(object sender, PointerRoutedEventArgs e)
+    {
+        StopDragging(e);
+    }
+
+    private void GraphSurface_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        _panOffset = 0;
+        UpdateGraph();
+        e.Handled = true;
+    }
+
+    private void StopDragging(PointerRoutedEventArgs e)
+    {
+        if (!_isDragging)
+        {
+            return;
+        }
+
+        _isDragging = false;
+        GraphSurface.ReleasePointerCapture(e.Pointer);
+        e.Handled = true;
     }
 
     private IEnumerable<string> VisibleServices()
@@ -64,9 +134,9 @@ public sealed partial class TelemetryGraph : UserControl
         var openWebUi = new List<TelemetrySample>();
         var comfy = new List<TelemetrySample>();
 
-        for (var i = 0; i < SampleCount; i++)
+        for (var i = 0; i < HistorySampleCount; i++)
         {
-            var timestamp = now.AddSeconds((i - SampleCount + 1) * 2);
+            var timestamp = now.AddSeconds((i - HistorySampleCount + 1) * 2);
             llama.Add(new TelemetrySample(
                 timestamp,
                 Clamp(44 + 15 * Math.Sin(i / 11.0) + 5 * Math.Sin(i / 3.7)),
@@ -109,9 +179,47 @@ public sealed partial class TelemetryGraph : UserControl
         AddLegendItem(MetricLegend, "GPU % - dashed", muted, GpuDash);
     }
 
+    private int GetMaxPan()
+    {
+        var service = VisibleServices().FirstOrDefault();
+        return service != null && _samples.TryGetValue(service, out var samples)
+            ? Math.Max(0, samples.Count - VisibleSampleCount)
+            : 0;
+    }
+
+    private int ClampPan(int value)
+    {
+        return Math.Clamp(value, 0, GetMaxPan());
+    }
+
+    private List<TelemetrySample> GetVisibleSamples(string service)
+    {
+        var history = _samples[service];
+        var end = Math.Max(0, history.Count - _panOffset);
+        var start = Math.Max(0, end - VisibleSampleCount);
+        return history.GetRange(start, end - start);
+    }
+
+    private void UpdatePanHint()
+    {
+        if (GraphHintText != null)
+        {
+            GraphHintText.Text = _panOffset > 0
+                ? "Viewing older samples - double-click to return to latest"
+                : "Drag left/right to pan - double-click to return to latest";
+        }
+    }
+
     private void UpdateGraph()
     {
+        UpdatePanHint();
         if (GraphSurface == null || GraphCanvas == null || GraphSurface.ActualWidth < 120 || GraphSurface.ActualHeight < 100)
+        {
+            return;
+        }
+
+        var services = VisibleServices().ToArray();
+        if (services.Length == 0)
         {
             return;
         }
@@ -122,55 +230,59 @@ public sealed partial class TelemetryGraph : UserControl
         GraphCanvas.Height = height;
         GraphCanvas.Children.Clear();
 
-        const double left = 48;
-        const double right = 16;
-        const double top = 10;
-        const double bottom = 30;
-        var plotWidth = width - left - right;
-        var plotHeight = height - top - bottom;
+        var plotWidth = width - PlotLeft - PlotRight;
+        var plotHeight = height - PlotTop - PlotBottom;
         var border = ResourceBrush("ConceptBorderBrush");
         var muted = ResourceBrush("ConceptMutedBrush");
 
         for (var i = 0; i <= 4; i++)
         {
-            var y = top + plotHeight * i / 4;
-            AddLine(left, y, width - right, y, border, 1, null);
+            var y = PlotTop + plotHeight * i / 4;
+            AddLine(PlotLeft, y, width - PlotRight, y, border, 1, null);
             AddText($"{100 - i * 25}%", 0, y - 8, 40, muted, TextAlignment.Right);
         }
 
-        foreach (var service in VisibleServices())
+        foreach (var service in services)
         {
-            var samples = _samples[service];
+            var samples = GetVisibleSamples(service);
+            if (samples.Count < 2)
+            {
+                continue;
+            }
+
             var brush = ServiceBrush(service);
-            AddMetricSeries(samples, left, top, plotWidth, plotHeight, selector => selector.Ram, brush, null);
-            AddMetricSeries(samples, left, top, plotWidth, plotHeight, selector => selector.Cpu, brush, CpuDash);
+            AddMetricSeries(samples, plotWidth, plotHeight, selector => selector.Ram, brush, null);
+            AddMetricSeries(samples, plotWidth, plotHeight, selector => selector.Cpu, brush, CpuDash);
             if (service == "comfy")
             {
-                AddMetricSeries(samples, left, top, plotWidth, plotHeight, selector => selector.Gpu ?? 0, brush, GpuDash);
+                AddMetricSeries(samples, plotWidth, plotHeight, selector => selector.Gpu ?? 0, brush, GpuDash);
             }
         }
 
-        var reference = _samples[VisibleServices().First()];
+        var reference = GetVisibleSamples(services[0]);
+        if (reference.Count < 2)
+        {
+            return;
+        }
+
         var lastRight = double.NegativeInfinity;
         for (var i = 0; i <= 4; i++)
         {
-            var sampleIndex = (int)Math.Round((SampleCount - 1) * i / 4.0);
-            var x = left + plotWidth * i / 4.0;
-            var labelLeft = Math.Max(left, Math.Min(x - 36, width - 72));
+            var sampleIndex = (int)Math.Round((reference.Count - 1) * i / 4.0);
+            var x = PlotLeft + plotWidth * i / 4.0;
+            var labelLeft = Math.Max(PlotLeft, Math.Min(x - 36, width - 72));
             if (labelLeft < lastRight + 4)
             {
                 continue;
             }
 
-            AddText(reference[sampleIndex].Timestamp.ToString("HH:mm:ss"), labelLeft, top + plotHeight + 8, 72, muted, TextAlignment.Center);
+            AddText(reference[sampleIndex].Timestamp.ToString("HH:mm:ss"), labelLeft, PlotTop + plotHeight + 8, 72, muted, TextAlignment.Center);
             lastRight = labelLeft + 72;
         }
     }
 
     private void AddMetricSeries(
         List<TelemetrySample> samples,
-        double left,
-        double top,
         double plotWidth,
         double plotHeight,
         Func<TelemetrySample, double> selector,
@@ -179,7 +291,7 @@ public sealed partial class TelemetryGraph : UserControl
     {
         var figure = new PathFigure
         {
-            StartPoint = PointFor(samples[0], 0, left, top, plotWidth, plotHeight, selector),
+            StartPoint = PointFor(samples[0], 0, plotWidth, plotHeight, selector),
             IsFilled = false
         };
 
@@ -187,7 +299,7 @@ public sealed partial class TelemetryGraph : UserControl
         {
             figure.Segments.Add(new LineSegment
             {
-                Point = PointFor(samples[i], i, left, top, plotWidth, plotHeight, selector)
+                Point = PointFor(samples[i], i, plotWidth, plotHeight, selector)
             });
         }
 
@@ -209,16 +321,14 @@ public sealed partial class TelemetryGraph : UserControl
     private static Point PointFor(
         TelemetrySample sample,
         int index,
-        double left,
-        double top,
         double plotWidth,
         double plotHeight,
         Func<TelemetrySample, double> selector)
     {
         var value = Clamp(selector(sample));
         return new Point(
-            left + plotWidth * index / (SampleCount - 1),
-            top + plotHeight * (1 - value / 100));
+            PlotLeft + plotWidth * index / (VisibleSampleCount - 1),
+            PlotTop + plotHeight * (1 - value / 100));
     }
 
     private void AddLegendItem(StackPanel panel, string text, Brush brush, double[]? dash)
