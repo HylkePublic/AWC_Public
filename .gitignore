@@ -33,3 +33,12 @@ dist/
 
 # Backup versions (uncomment if you want to stop tracking old versions)
 # Backup_versions/
+
+# .NET / WinUI
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+*.user
+*.suo
