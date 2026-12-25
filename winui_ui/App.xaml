@@ -27,7 +27,7 @@
             <SolidColorBrush x:Key="TelemetryGoodBrush" Color="#FF42D392" />
             <SolidColorBrush x:Key="TelemetryWarningBrush" Color="#FFE5B567" />
             <SolidColorBrush x:Key="TelemetryErrorBrush" Color="#FFFF6B6B" />
-            <LinearGradientBrush x:Key="ConceptGlassBorderBrush" StartPoint="1,0" EndPoint="0,1">
+            <LinearGradientBrush x:Key="ConceptGlassBorderBrush" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Color="#60FFFFFF" Offset="0" />
                 <GradientStop Color="#24FFFFFF" Offset="0.45" />
                 <GradientStop Color="#10FFFFFF" Offset="1" />
