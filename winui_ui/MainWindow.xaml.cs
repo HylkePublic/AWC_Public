@@ -12,8 +12,8 @@ namespace AIWorkflowCenter.WinUI;
 
 public sealed partial class MainWindow : Window
 {
-    private const int MinimumWindowWidth = 800;
-    private const int MinimumWindowHeight = 600;
+    private const int FullHdWidth = 1920;
+    private const int FullHdHeight = 1080;
 
     private readonly SettingsStore _settingsStore = new();
     private DesktopAcrylicController? _acrylicController;
@@ -26,9 +26,12 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var workArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)?.WorkArea;
+        var minimumWidth = workArea.HasValue ? Math.Min(FullHdWidth, workArea.Value.Width) : FullHdWidth;
+        var minimumHeight = workArea.HasValue ? Math.Min(FullHdHeight, workArea.Value.Height) : FullHdHeight;
         var presenter = OverlappedPresenter.Create();
-        presenter.PreferredMinimumWidth = MinimumWindowWidth;
-        presenter.PreferredMinimumHeight = MinimumWindowHeight;
+        presenter.PreferredMinimumWidth = minimumWidth;
+        presenter.PreferredMinimumHeight = minimumHeight;
         AppWindow.SetPresenter(presenter);
         _settings = _settingsStore.Load();
         SettingsPageView.Initialize(this, _settingsStore, _settings);
@@ -42,7 +45,12 @@ public sealed partial class MainWindow : Window
         LlamaCard.SetSampleTelemetry(42, 67, "10.7 GB");
         OpenWebUiCard.SetSampleTelemetry(22, 31, "4.9 GB");
         ComfyUiCard.SetSampleTelemetry(73, 58, "9.2 GB", 86, "9.2 GB");
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(minimumWidth, minimumHeight));
+        if (workArea.HasValue)
+        {
+            AppWindow.Move(new Windows.Graphics.PointInt32(workArea.Value.X, workArea.Value.Y));
+        }
+
         Closed += Window_Closed;
         ApplyTheme(_settings.Theme);
         ApplyTileMode(_settings.TileMode);
