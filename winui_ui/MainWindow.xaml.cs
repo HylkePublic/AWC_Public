@@ -17,8 +17,8 @@ public sealed partial class MainWindow : Window
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
+    private WindowSizeLimits? _sizeLimits;
     private bool _useAcrylic = true;
-    private bool _enforcingMinimumSize;
 
     public MainWindow()
     {
@@ -35,7 +35,7 @@ public sealed partial class MainWindow : Window
             presenter.PreferredMinimumHeight = MinimumWindowHeight;
         }
 
-        AppWindow.Changed += AppWindow_Changed;
+        _sizeLimits = new WindowSizeLimits(this, MinimumWindowWidth, MinimumWindowHeight);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
 
@@ -111,35 +111,10 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(UpdateBackdropStatus);
     }
 
-    private void AppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
-    {
-        if (!args.DidSizeChange || _enforcingMinimumSize)
-        {
-            return;
-        }
-
-        var size = sender.Size;
-        var width = Math.Max(MinimumWindowWidth, size.Width);
-        var height = Math.Max(MinimumWindowHeight, size.Height);
-        if (width == size.Width && height == size.Height)
-        {
-            return;
-        }
-
-        _enforcingMinimumSize = true;
-        try
-        {
-            sender.Resize(new Windows.Graphics.SizeInt32(width, height));
-        }
-        finally
-        {
-            _enforcingMinimumSize = false;
-        }
-    }
-
     private void Window_Closed(object sender, WindowEventArgs args)
     {
-        AppWindow.Changed -= AppWindow_Changed;
+        _sizeLimits?.Dispose();
+        _sizeLimits = null;
         RemoveAcrylicBackdrop();
         Closed -= Window_Closed;
     }
