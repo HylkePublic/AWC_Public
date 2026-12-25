@@ -11,32 +11,87 @@ public sealed class AppSettings
     public string LlamaBat { get; set; } = string.Empty;
     public string OpenWebUiBat { get; set; } = string.Empty;
     public string ComfyBat { get; set; } = string.Empty;
+    public string DetectedLlamaBat { get; set; } = string.Empty;
+    public string DetectedOpenWebUiBat { get; set; } = string.Empty;
+    public string DetectedComfyBat { get; set; } = string.Empty;
+
+    public bool RequiresSetup =>
+        !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("llama_bat")) ||
+        !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("openwebui_bat")) ||
+        !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("comfy_bat"));
+
+    public string GetEffectiveServicePath(string key)
+    {
+        return key switch
+        {
+            "llama_bat" => ServicePathDetector.ResolvePath(LlamaBat, DetectedLlamaBat),
+            "openwebui_bat" => ServicePathDetector.ResolvePath(OpenWebUiBat, DetectedOpenWebUiBat),
+            "comfy_bat" => ServicePathDetector.ResolvePath(ComfyBat, DetectedComfyBat),
+            _ => throw new ArgumentOutOfRangeException(nameof(key))
+        };
+    }
+
+    public void SetServicePath(string key, string path)
+    {
+        switch (key)
+        {
+            case "llama_bat":
+                LlamaBat = path;
+                break;
+            case "openwebui_bat":
+                OpenWebUiBat = path;
+                break;
+            case "comfy_bat":
+                ComfyBat = path;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(key));
+        }
+    }
 }
 
 public sealed class SettingsStore
 {
     private readonly string _rootDirectory;
 
-    public SettingsStore()
+    public SettingsStore() : this(FindRootDirectory())
     {
-        _rootDirectory = FindRootDirectory();
+    }
+
+    internal SettingsStore(string rootDirectory)
+    {
+        _rootDirectory = rootDirectory;
     }
 
     public string ConfigPath => Path.Combine(_rootDirectory, "Config", "User_config.txt");
+    public string SystemConfigPath => Path.Combine(_rootDirectory, "Config", "System_config.txt");
     public string LogsDirectory => Path.Combine(_rootDirectory, "Logs");
 
     public AppSettings Load()
     {
-        var values = ReadValues();
-        var settings = new AppSettings
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["theme"] = "dark_glass",
+            ["tile_mode"] = "text",
+            ["llama_bat"] = string.Empty,
+            ["openwebui_bat"] = string.Empty,
+            ["comfy_bat"] = string.Empty
+        };
+        Merge(values, ReadValues(SystemConfigPath));
+        Merge(values, ReadValues(ConfigPath));
+        var detected = ServicePathDetector.DetectAll();
+
+        return new AppSettings
         {
             Theme = ThemeCatalog.Get(GetValue(values, "theme", "dark_glass")).Name,
             TileMode = GetValue(values, "tile_mode", "text") == "icons" ? "icons" : "text",
             LlamaBat = GetValue(values, "llama_bat", string.Empty),
             OpenWebUiBat = GetValue(values, "openwebui_bat", string.Empty),
-            ComfyBat = GetValue(values, "comfy_bat", string.Empty)
+            ComfyBat = GetValue(values, "comfy_bat", string.Empty),
+            DetectedLlamaBat = detected.LlamaBat,
+            DetectedOpenWebUiBat = detected.OpenWebUiBat,
+            DetectedComfyBat = detected.ComfyBat
         };
-        return settings;
     }
 
     public void Save(AppSettings settings)
@@ -53,17 +108,17 @@ public sealed class SettingsStore
         File.WriteAllLines(ConfigPath, lines);
     }
 
-    private Dictionary<string, string> ReadValues()
+    private static Dictionary<string, string> ReadValues(string path)
     {
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            if (!File.Exists(ConfigPath))
+            if (!File.Exists(path))
             {
                 return values;
             }
 
-            foreach (var line in File.ReadLines(ConfigPath))
+            foreach (var line in File.ReadLines(path))
             {
                 var trimmed = line.Trim();
                 if (trimmed.Length == 0 || trimmed.StartsWith("#") || !trimmed.Contains('='))
@@ -85,6 +140,14 @@ public sealed class SettingsStore
         }
 
         return values;
+    }
+
+    private static void Merge(Dictionary<string, string> target, Dictionary<string, string> source)
+    {
+        foreach (var pair in source)
+        {
+            target[pair.Key] = pair.Value;
+        }
     }
 
     private static string GetValue(Dictionary<string, string> values, string key, string fallback)

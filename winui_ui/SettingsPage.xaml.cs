@@ -3,14 +3,11 @@ using System.Diagnostics;
 using System.IO;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Windows.Storage.Pickers;
-using WinRT.Interop;
 
 namespace AIWorkflowCenter.WinUI;
 
 public sealed partial class SettingsPage : UserControl
 {
-    private Window? _owner;
     private SettingsStore? _store;
     private AppSettings? _settings;
     private bool _initializing;
@@ -31,7 +28,6 @@ public sealed partial class SettingsPage : UserControl
 
     public void Initialize(Window owner, SettingsStore store, AppSettings settings)
     {
-        _owner = owner;
         _store = store;
         _settings = settings;
         _initializing = true;
@@ -43,13 +39,29 @@ public sealed partial class SettingsPage : UserControl
 
         SelectValue(ThemeSelector, settings.Theme);
         SelectValue(TileModeSelector, settings.TileMode);
-        UpdatePathTexts();
+        InitializePathRow(LlamaPathRow, owner, store, settings);
+        InitializePathRow(OpenWebUiPathRow, owner, store, settings);
+        InitializePathRow(ComfyPathRow, owner, store, settings);
         _initializing = false;
     }
 
     public void SetStatus(string message)
     {
         SettingsStatusText.Text = message;
+    }
+
+    public void RefreshPaths()
+    {
+        LlamaPathRow.Refresh();
+        OpenWebUiPathRow.Refresh();
+        ComfyPathRow.Refresh();
+    }
+
+    private void InitializePathRow(ServicePathRow row, Window owner, SettingsStore store, AppSettings settings)
+    {
+        row.StatusMessage -= SetStatus;
+        row.StatusMessage += SetStatus;
+        row.Initialize(owner, store, settings);
     }
 
     private void ThemeSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -81,40 +93,6 @@ public sealed partial class SettingsPage : UserControl
         if (saved)
         {
             SetStatus($"Quick-action style applied: {_settings.TileMode}.");
-        }
-    }
-
-    private async void BrowseButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_owner == null || _store == null || _settings == null ||
-            sender is not Button button || button.Tag?.ToString() is not { } key)
-        {
-            return;
-        }
-
-        try
-        {
-            var picker = new FileOpenPicker
-            {
-                SuggestedStartLocation = PickerLocationId.Desktop
-            };
-            picker.FileTypeFilter.Add(".bat");
-            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(_owner));
-            var file = await picker.PickSingleFileAsync();
-            if (file == null)
-            {
-                return;
-            }
-
-            SetPath(key, file.Path);
-            if (SaveSettings())
-            {
-                SetStatus("Service path saved.");
-            }
-        }
-        catch (Exception ex)
-        {
-            SetStatus($"Could not select the service path: {ex.Message}");
         }
     }
 
@@ -168,46 +146,6 @@ public sealed partial class SettingsPage : UserControl
             SetStatus($"Could not save settings: {ex.Message}");
             return false;
         }
-    }
-
-    private void SetPath(string key, string path)
-    {
-        if (_settings == null)
-        {
-            return;
-        }
-
-        switch (key)
-        {
-            case "llama_bat":
-                _settings.LlamaBat = path;
-                break;
-            case "openwebui_bat":
-                _settings.OpenWebUiBat = path;
-                break;
-            case "comfy_bat":
-                _settings.ComfyBat = path;
-                break;
-        }
-
-        UpdatePathTexts();
-    }
-
-    private void UpdatePathTexts()
-    {
-        if (_settings == null)
-        {
-            return;
-        }
-
-        LlamaPathText.Text = DisplayPath(_settings.LlamaBat);
-        OpenWebUiPathText.Text = DisplayPath(_settings.OpenWebUiBat);
-        ComfyPathText.Text = DisplayPath(_settings.ComfyBat);
-    }
-
-    private static string DisplayPath(string path)
-    {
-        return string.IsNullOrWhiteSpace(path) ? "(not set)" : path;
     }
 
     private static void SelectValue(ComboBox comboBox, string value)

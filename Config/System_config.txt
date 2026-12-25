@@ -3,7 +3,7 @@
 # Service .bat paths are auto-detected on first boot from common install
 # locations. Empty means not found — set them manually in Settings or here.
 
-theme = dark
+theme = dark_glass
 tile_mode = text
 llama_bat = 
 openwebui_bat = 

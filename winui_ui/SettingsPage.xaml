@@ -59,60 +59,18 @@
         <local:GlassCard Style="{StaticResource CardStyle}" Padding="16" VerticalAlignment="Top">
             <StackPanel Spacing="12">
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Service Paths" />
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="140" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock VerticalAlignment="Center" Foreground="{StaticResource ConceptTextBrush}" Text="llama server" />
-                    <TextBlock
-                        x:Name="LlamaPathText"
-                        Grid.Column="1"
-                        Margin="8,0"
-                        MaxWidth="420"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource MutedTextStyle}"
-                        Text="(not set)"
-                        TextWrapping="Wrap" />
-                    <Button Grid.Column="2" Style="{StaticResource PillButtonStyle}" Tag="llama_bat" Click="BrowseButton_Click" Content="Browse..." />
-                </Grid>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="140" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock VerticalAlignment="Center" Foreground="{StaticResource ConceptTextBrush}" Text="OpenWebUI" />
-                    <TextBlock
-                        x:Name="OpenWebUiPathText"
-                        Grid.Column="1"
-                        Margin="8,0"
-                        MaxWidth="420"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource MutedTextStyle}"
-                        Text="(not set)"
-                        TextWrapping="Wrap" />
-                    <Button Grid.Column="2" Style="{StaticResource PillButtonStyle}" Tag="openwebui_bat" Click="BrowseButton_Click" Content="Browse..." />
-                </Grid>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="140" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock VerticalAlignment="Center" Foreground="{StaticResource ConceptTextBrush}" Text="ComfyUI" />
-                    <TextBlock
-                        x:Name="ComfyPathText"
-                        Grid.Column="1"
-                        Margin="8,0"
-                        MaxWidth="420"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource MutedTextStyle}"
-                        Text="(not set)"
-                        TextWrapping="Wrap" />
-                    <Button Grid.Column="2" Style="{StaticResource PillButtonStyle}" Tag="comfy_bat" Click="BrowseButton_Click" Content="Browse..." />
-                </Grid>
+                <local:ServicePathRow
+                    x:Name="LlamaPathRow"
+                    ServiceName="llama server"
+                    PathKey="llama_bat" />
+                <local:ServicePathRow
+                    x:Name="OpenWebUiPathRow"
+                    ServiceName="OpenWebUI"
+                    PathKey="openwebui_bat" />
+                <local:ServicePathRow
+                    x:Name="ComfyPathRow"
+                    ServiceName="ComfyUI"
+                    PathKey="comfy_bat" />
             </StackPanel>
         </local:GlassCard>
 
