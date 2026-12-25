@@ -14,14 +14,15 @@
         </Grid.ColumnDefinitions>
         <TextBlock
             x:Name="LabelText"
-            VerticalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,2,0,0"
             Foreground="{StaticResource ConceptTextBrush}"
             TextTrimming="CharacterEllipsis" />
         <StackPanel
             Grid.Column="1"
             Margin="8,0"
             MaxWidth="420"
-            VerticalAlignment="Center">
+            VerticalAlignment="Top">
             <TextBlock
                 x:Name="PathText"
                 Style="{StaticResource MutedTextStyle}"

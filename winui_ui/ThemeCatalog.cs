@@ -23,7 +23,8 @@ public sealed record ThemePreset(
     uint PillHover,
     uint GradientStart,
     uint GradientMiddle,
-    uint GradientEnd);
+    uint GradientEnd,
+    uint? PillBorder = null);
 
 public static class ThemeCatalog
 {
@@ -32,7 +33,8 @@ public static class ThemeCatalog
         new ThemePreset(
             "dark_glass", "Dark Glass", true, false,
             0x98040407, 0xFF040407, 0x08FFFFFF, 0xFFF3F6FB, 0xFFB0BAC8,
-            0xFF1598E6, 0x11FFFFFF, 0x32FFFFFF, 0x21FFFFFF, 0x0DFFFFFF, 0x06FFFFFF),
+            0xFF1598E6, 0x11FFFFFF, 0x32FFFFFF, 0x26FFFFFF, 0x0FFFFFFF, 0x07FFFFFF,
+            0x21FFFFFF),
         Glass("light_glass", "Light Glass", true, 0xB7D2EF, 0xCFE1F8, 0x12233A, 0x4A6486, 0x2F66D0, 0x8AB1DC, 0x9FBFEA),
         Glass("medieval_glass", "Medieval Glass", false, 0x1A120B, 0x2A1D12, 0xF0E2CC, 0xA98F6F, 0xD08A3E, 0x4A3520, 0x54331A),
         Glass("bloodmoon_glass", "Bloodmoon Glass", false, 0x120409, 0x1C070F, 0xF8D8DC, 0xB07880, 0xF0304E, 0x3A0E18, 0x430F1D),
@@ -124,6 +126,9 @@ public static class ThemeCatalog
 
 public static class ThemeManager
 {
+    /// <summary>Raised after a theme preset has been applied to the resources.</summary>
+    public static event Action? Applied;
+
     public static void Apply(ThemePreset preset)
     {
         var resources = Application.Current.Resources;
@@ -135,7 +140,7 @@ public static class ThemeManager
         SetBrush(resources, "ConceptMutedBrush", preset.Muted);
         SetBrush(resources, "ConceptAccentBrush", preset.Accent);
         SetBrush(resources, "ConceptBorderBrush", preset.Border);
-        SetBrush(resources, "ConceptPillBorderBrush", preset.GradientStart);
+        SetBrush(resources, "ConceptPillBorderBrush", preset.PillBorder ?? preset.GradientStart);
         SetBrush(resources, "ConceptPillHoverBrush", preset.PillHover);
 
         if (resources["ConceptGlassBorderBrush"] is LinearGradientBrush gradient)
@@ -144,6 +149,8 @@ public static class ThemeManager
             gradient.GradientStops[1].Color = ToColor(preset.GradientMiddle);
             gradient.GradientStops[2].Color = ToColor(preset.GradientEnd);
         }
+
+        Applied?.Invoke();
     }
 
     private static void SetBrush(ResourceDictionary resources, string key, uint color)

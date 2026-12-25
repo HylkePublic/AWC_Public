@@ -43,6 +43,7 @@ public sealed partial class MainWindow : Window
         OpenWebUiCard.Initialize(_controller, "openwebui");
         ComfyUiCard.Initialize(_controller, "comfy");
         ServicesPageView.Initialize(this, _controller, _settingsStore, _settings);
+        ToolsPageView.ToolSelected += OnToolSelected;
         DashboardTileColumn.Initialize(_controller);
         DashboardActivityFeed.Initialize();
         SettingsPageView.ThemeChanged += ApplyTheme;
@@ -90,6 +91,7 @@ public sealed partial class MainWindow : Window
         var dashboardVisibility = DashboardPage.Visibility;
         var settingsVisibility = SettingsPageView.Visibility;
         var servicesVisibility = ServicesPageView.Visibility;
+        var toolsVisibility = ToolsPageView.Visibility;
         var placeholderVisibility = PlaceholderPage.Visibility;
         var currentTitle = PageTitleText.Text;
         var currentPlaceholder = PlaceholderText.Text;
@@ -102,6 +104,7 @@ public sealed partial class MainWindow : Window
             {
                 MeasurePage(DashboardPage, "Dashboard"),
                 MeasurePage(SettingsPageView, "Settings"),
+                MeasurePage(ToolsPageView, "Tools"),
                 MeasurePage(PlaceholderPage, "Services")
             };
             foreach (var size in sizes)
@@ -115,6 +118,7 @@ public sealed partial class MainWindow : Window
             DashboardPage.Visibility = dashboardVisibility;
             SettingsPageView.Visibility = settingsVisibility;
             ServicesPageView.Visibility = servicesVisibility;
+            ToolsPageView.Visibility = toolsVisibility;
             PlaceholderPage.Visibility = placeholderVisibility;
             PreviewCard.Visibility = Visibility.Visible;
             DashboardActivityCard.Visibility = Visibility.Visible;
@@ -169,6 +173,7 @@ public sealed partial class MainWindow : Window
         DashboardPage.Visibility = Visibility.Collapsed;
         SettingsPageView.Visibility = Visibility.Collapsed;
         ServicesPageView.Visibility = Visibility.Collapsed;
+        ToolsPageView.Visibility = Visibility.Collapsed;
         PlaceholderPage.Visibility = Visibility.Collapsed;
         DashboardPage.Height = double.NaN;
         ServicesPageView.Height = double.NaN;
@@ -398,19 +403,66 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        if (page == "Tools")
+        {
+            ToggleToolsSubmenu();
+        }
+
+        ShowPage(page);
         SetActiveNavButton(button);
+    }
+
+    private void OnToolSelected(string tool)
+    {
+        ShowPage(tool);
+        var button = tool switch
+        {
+            "DataViewer" => DataViewerNavButton,
+            "ImageExtractor" => ImageExtractorNavButton,
+            "Diagnostics" => DiagnosticsNavButton,
+            _ => ToolsNavButton
+        };
+        SetActiveNavButton(button);
+        if (ToolsSubmenu.Visibility == Visibility.Collapsed)
+        {
+            ToggleToolsSubmenu();
+        }
+    }
+
+    private void ToggleToolsSubmenu()
+    {
+        var expand = ToolsSubmenu.Visibility == Visibility.Collapsed;
+        ToolsSubmenu.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
+        ToolsNavButton.Content = expand ? "Tools \u25BE" : "Tools \u25B8";
+    }
+
+    private static string ToolDisplayName(string page) => page switch
+    {
+        "DataViewer" => "Data Viewer",
+        "ImageExtractor" => "Image Extractor",
+        "Diagnostics" => "Diagnostics",
+        _ => page
+    };
+
+    private void ShowPage(string page)
+    {
         var isDashboard = page == "Dashboard";
         var isSettings = page == "Settings";
         var isServices = page == "Services";
+        var isTools = page == "Tools";
+        var isToolPage = page is "DataViewer" or "ImageExtractor" or "Diagnostics";
+
         DashboardPage.Visibility = isDashboard ? Visibility.Visible : Visibility.Collapsed;
         SettingsPageView.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
         ServicesPageView.Visibility = isServices ? Visibility.Visible : Visibility.Collapsed;
-        PlaceholderPage.Visibility = !isDashboard && !isSettings && !isServices ? Visibility.Visible : Visibility.Collapsed;
-        PageTitleText.Text = page;
-        PlaceholderText.Text = page;
+        ToolsPageView.Visibility = isTools ? Visibility.Visible : Visibility.Collapsed;
+        PlaceholderPage.Visibility = isToolPage ? Visibility.Visible : Visibility.Collapsed;
+        PageTitleText.Text = isToolPage ? ToolDisplayName(page) : page;
+        PlaceholderText.Text = isToolPage ? ToolDisplayName(page) : page;
+
         if (isDashboard || isServices)
         {
-            DispatcherQueue.TryEnqueue(UpdatePageHeights);
+            UpdatePageHeights();
         }
     }
 }

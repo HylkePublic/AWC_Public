@@ -28,10 +28,10 @@
             <SolidColorBrush x:Key="TelemetryGoodBrush" Color="#FF42D392" />
             <SolidColorBrush x:Key="TelemetryWarningBrush" Color="#FFE5B567" />
             <SolidColorBrush x:Key="TelemetryErrorBrush" Color="#FFFF6B6B" />
-            <LinearGradientBrush x:Key="ConceptGlassBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#21FFFFFF" Offset="0" />
-                <GradientStop Color="#0DFFFFFF" Offset="0.45" />
-                <GradientStop Color="#06FFFFFF" Offset="1" />
+            <LinearGradientBrush x:Key="ConceptGlassBorderBrush" MappingMode="Absolute" StartPoint="0,0" EndPoint="300,300">
+                <GradientStop Color="#26FFFFFF" Offset="0" />
+                <GradientStop Color="#0FFFFFFF" Offset="0.45" />
+                <GradientStop Color="#07FFFFFF" Offset="1" />
             </LinearGradientBrush>
 
             <Style x:Key="PillButtonStyle" TargetType="Button">

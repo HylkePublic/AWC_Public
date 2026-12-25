@@ -72,7 +72,30 @@
                         Style="{StaticResource NavButtonStyle}"
                         Tag="Tools"
                         Click="NavButton_Click"
-                        Content="Tools" />
+                        Content="Tools &#x25B8;" />
+                    <StackPanel
+                        x:Name="ToolsSubmenu"
+                        Margin="14,0,0,0"
+                        Visibility="Collapsed">
+                        <Button
+                            x:Name="DataViewerNavButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Tag="DataViewer"
+                            Click="NavButton_Click"
+                            Content="Data Viewer" />
+                        <Button
+                            x:Name="ImageExtractorNavButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Tag="ImageExtractor"
+                            Click="NavButton_Click"
+                            Content="Image Extractor" />
+                        <Button
+                            x:Name="DiagnosticsNavButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Tag="Diagnostics"
+                            Click="NavButton_Click"
+                            Content="Diagnostics" />
+                    </StackPanel>
                     <Button
                         x:Name="SettingsNavButton"
                         Style="{StaticResource NavButtonStyle}"
@@ -183,8 +206,17 @@
                     x:Name="ServicesPageView"
                     Visibility="Collapsed" />
 
+                <local:ToolsPage
+                    x:Name="ToolsPageView"
+                    Visibility="Collapsed" />
+
                 <local:GlassCard x:Name="PlaceholderPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">
-                    <TextBlock x:Name="PlaceholderText" Style="{StaticResource CardTitleStyle}" Text="Services" />
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Name="PlaceholderText" Style="{StaticResource CardTitleStyle}" Text="Tools" />
+                        <TextBlock
+                            Style="{StaticResource MutedTextStyle}"
+                            Text="This tool has not been ported to the WinUI build yet." />
+                    </StackPanel>
                 </local:GlassCard>
             </StackPanel>
         </ScrollViewer>
