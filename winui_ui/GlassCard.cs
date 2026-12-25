@@ -2,7 +2,7 @@ using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Shapes;
+using Path = Microsoft.UI.Xaml.Shapes.Path;
 using Windows.Foundation;
 
 namespace AIWorkflowCenter.WinUI;
@@ -12,7 +12,7 @@ public sealed class GlassCard : ContentControl
     private const double ShadowOffset = 2;
     private Path? _shadowPath;
 
-    public override void OnApplyTemplate()
+    protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
 
