@@ -9,12 +9,16 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.10.2b (beta)";
+    public const string Version = "v0.10.2c (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.2c (beta)", new[]
+        {
+            "Notification center and Tools dropdown are now ~90% less transparent: they keep the glass-card tone (theme-derived fill) but page content behind them only faintly ghosts through instead of showing clearly",
+        }),
         ("v0.10.2b (beta)", new[]
         {
             "Notification center and Tools dropdown rebuilt as in-window overlays that use the exact same GlassCard style as the content cards — they sit on the same window background now, so they match the cards instead of rendering as darker separate popup windows; click outside or press Escape to dismiss the notification center",

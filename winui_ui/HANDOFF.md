@@ -20,6 +20,10 @@ Recent code commits:
 - `e8a0837` — `Fit window minimum to cleaned UI content`
 - `73d4209` / `aef0e49` — rejected Full-HD sizing; superseded and must not be restored.
 
+## Latest tweak (v0.10.2c overlay opacity — branch `vibe/winui3-topbar-layout`)
+
+User asked to make the two in-window overlays ~90% less transparent. Added `ConceptOverlayBrush` (App.xaml default `#E62A2A2C`; re-derived per theme in `ThemeManager.Apply` via `DeriveOverlayColor`: shell color mixed 15% toward white at alpha 0xE6 ≈ 90% opacity) and set it as the local `Background` on `ToolsOverlay`/`BellOverlay` (overrides CardStyle's near-transparent ConceptPanelBrush). Tone preserved (measured fill (40,39,45), same as cards); content behind now ghosts through at ~10% instead of ~95%. Note: `DeriveOverlayColor` must live in `ThemeManager` (it uses private `ToColor`) — placing it in `ThemeCatalog` breaks the build with CS0103.
+
 ## Latest batch (v0.10.2b in-window overlays for bell + tools — branch `vibe/winui3-topbar-layout`)
 
 **Why**: flyout popups are separate top-level windows — they cannot share the main window's background and get no acrylic blur, so they could never look like the content cards (which are ~95% transparent over the window background). Fix: render both as overlays INSIDE the window using the literal `GlassCard` + `CardStyle`, so they are pixel-identical to content cards.
