@@ -134,20 +134,6 @@
         </local:GlassCard>
 
         <local:GlassCard
-            Grid.Row="0"
-            Grid.Column="1"
-            Style="{StaticResource CardStyle}"
-            Padding="12">
-            <StackPanel Spacing="6" VerticalAlignment="Top">
-                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Hotkeys" />
-                <TextBlock
-                    Margin="10,0,0,0"
-                    Foreground="{StaticResource ConceptTextBrush}"
-                    Text="F1  llama server on/off&#x0a;F2  OpenWebUI on/off&#x0a;F3  LLM stack on/off&#x0a;F4  ComfyUI on/off&#x0a;F5  everything on/off&#x0a;F6  restart launcher" />
-            </StackPanel>
-        </local:GlassCard>
-
-        <local:GlassCard
             Grid.Row="1"
             Grid.Column="0"
             Style="{StaticResource CardStyle}"
@@ -174,7 +160,7 @@
         </local:GlassCard>
 
         <Grid
-            Grid.Row="1"
+            Grid.Row="0"
             Grid.Column="1"
             RowSpacing="10">
             <Grid.RowDefinitions>

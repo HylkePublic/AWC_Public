@@ -62,7 +62,7 @@ public sealed class ServiceController : IDisposable
         "$([math]::Round(($_.KernelModeTime+$_.UserModeTime)/10000000,3))`t" +
         "$($_.CommandLine)\" }";
 
-    private static readonly HttpClient Http = new()
+    internal static readonly HttpClient Http = new()
     {
         Timeout = TimeSpan.FromSeconds(2)
     };
@@ -269,13 +269,16 @@ public sealed class ServiceController : IDisposable
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = "cmd.exe",
-                    Arguments = $"/d /c call \"{bat}\"",
                     WorkingDirectory = Path.GetDirectoryName(bat) ?? _logsDirectory,
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                 };
+                startInfo.ArgumentList.Add("/d");
+                startInfo.ArgumentList.Add("/c");
+                startInfo.ArgumentList.Add("call");
+                startInfo.ArgumentList.Add(bat);
                 startInfo.Environment["PYTHONUNBUFFERED"] = "1";
                 if (key == "llama" && _settings.LlamaCpuMoe)
                 {
@@ -573,7 +576,7 @@ public sealed class ServiceController : IDisposable
         {
             if (_waitCancels.TryGetValue(key, out var cts))
             {
-                try { cts.Cancel(); } catch { }
+                try { cts.Cancel(); } catch (Exception ex) { Debug.WriteLine($"CancelWait: {ex.Message}"); }
             }
         }
     }
@@ -603,7 +606,7 @@ public sealed class ServiceController : IDisposable
                 {
                     Log($"Stopping {spec.Label} (PID {process.Id})…");
                     TaskKill(process.Id);
-                    try { process.WaitForExit(15000); } catch { }
+                    try { process.WaitForExit(15000); } catch (Exception ex) { Debug.WriteLine($"WaitForExit: {ex.Message}"); }
                 }
             }
 
@@ -1094,7 +1097,7 @@ public sealed class ServiceController : IDisposable
             var finished = await Task.WhenAny(exitTask, Task.Delay(timeoutSeconds * 1000));
             if (finished != exitTask)
             {
-                try { process.Kill(true); } catch { }
+                try { process.Kill(true); } catch (Exception ex) { Debug.WriteLine($"PowerShell kill: {ex.Message}"); }
                 return string.Empty;
             }
             return await outputTask;
@@ -1152,7 +1155,7 @@ public sealed class ServiceController : IDisposable
         if (_logWriters.TryGetValue(key, out var writer))
         {
             _logWriters.Remove(key);
-            try { writer.Dispose(); } catch { }
+            try { writer.Dispose(); } catch (Exception ex) { Debug.WriteLine($"Writer dispose: {ex.Message}"); }
         }
     }
 
@@ -1164,7 +1167,7 @@ public sealed class ServiceController : IDisposable
         {
             foreach (var cts in _waitCancels.Values)
             {
-                try { cts.Cancel(); } catch { }
+                try { cts.Cancel(); } catch (Exception ex) { Debug.WriteLine($"Dispose cancel: {ex.Message}"); }
             }
             _waitCancels.Clear();
             foreach (var key in _logWriters.Keys.ToList())

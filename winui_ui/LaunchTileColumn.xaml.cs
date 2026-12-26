@@ -15,17 +15,24 @@ public sealed partial class LaunchTileColumn : UserControl
 {
     private readonly DispatcherTimer _refreshTimer;
     private ServiceController? _controller;
-    private string _tileMode = "text";
     private bool _llmActive;
     private bool _comfyActive;
     private bool _allActive;
-    private (bool Llm, bool Comfy, bool All, bool Busy, string Mode)? _lastState;
+    private (bool Llm, bool Comfy, bool All, bool Busy)? _lastState;
 
     public LaunchTileColumn()
     {
         InitializeComponent();
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _refreshTimer.Tick += (_, _) => UpdateTiles();
+        Loaded += (_, _) =>
+        {
+            if (_controller != null)
+            {
+                _refreshTimer.Start();
+            }
+        };
+        Unloaded += (_, _) => _refreshTimer.Stop();
     }
 
     public void Initialize(ServiceController controller)
@@ -35,13 +42,10 @@ public sealed partial class LaunchTileColumn : UserControl
         controller.StatusChanged += OnStatusChanged;
         _lastState = null;
         UpdateTiles();
-        _refreshTimer.Start();
-    }
-
-    public void ApplyTileMode(string mode)
-    {
-        _tileMode = mode == "icons" ? "icons" : "text";
-        UpdateTiles();
+        if (IsLoaded)
+        {
+            _refreshTimer.Start();
+        }
     }
 
     private void OnStatusChanged(string key, string state) => UpdateTiles();
@@ -59,7 +63,7 @@ public sealed partial class LaunchTileColumn : UserControl
         _comfyActive = IsActive("comfy");
         _allActive = IsActive("llama") && IsActive("openwebui") && IsActive("comfy") && IsActive("chatterbox");
         var busy = _controller.IsBusy;
-        var state = (_llmActive, _comfyActive, _allActive, busy, _tileMode);
+        var state = (_llmActive, _comfyActive, _allActive, busy);
         if (_lastState == state)
         {
             return;
@@ -88,21 +92,18 @@ public sealed partial class LaunchTileColumn : UserControl
             panel.Children.Add(new FontIcon
             {
                 Glyph = "\uE72C",
-                FontSize = _tileMode == "icons" ? 26 : 20,
+                FontSize = 20,
                 Foreground = accent
             });
-            if (_tileMode != "icons")
+            panel.Children.Add(new TextBlock
             {
-                panel.Children.Add(new TextBlock
-                {
-                    Text = "Restart all",
-                    FontSize = 11,
-                    MaxWidth = 70,
-                    TextWrapping = TextWrapping.Wrap,
-                    TextAlignment = TextAlignment.Center,
-                    Foreground = (Brush)resources["ConceptTextBrush"]
-                });
-            }
+                Text = "Restart all",
+                FontSize = 11,
+                MaxWidth = 70,
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Center,
+                Foreground = (Brush)resources["ConceptTextBrush"]
+            });
             RestartAllTile.Content = panel;
             ToolTipService.SetToolTip(RestartAllTile, "Restart all services");
             RestartAllTile.IsEnabled = !busy;
@@ -127,21 +128,18 @@ public sealed partial class LaunchTileColumn : UserControl
         panel.Children.Add(new FontIcon
         {
             Glyph = stopMode ? "\uE71A" : "\uE768",
-            FontSize = _tileMode == "icons" ? 26 : 20,
+            FontSize = 20,
             Foreground = iconBrush
         });
-        if (_tileMode != "icons")
+        panel.Children.Add(new TextBlock
         {
-            panel.Children.Add(new TextBlock
-            {
-                Text = stopMode ? stopLabel : launchLabel,
-                FontSize = 11,
-                MaxWidth = 70,
-                TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Center,
-                Foreground = (Brush)Application.Current.Resources["ConceptTextBrush"]
-            });
-        }
+            Text = stopMode ? stopLabel : launchLabel,
+            FontSize = 11,
+            MaxWidth = 70,
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            Foreground = (Brush)Application.Current.Resources["ConceptTextBrush"]
+        });
         tile.Content = panel;
         ToolTipService.SetToolTip(tile, stopMode ? stopTip : launchTip);
         tile.IsEnabled = stopMode || !busy;

@@ -1,5 +1,4 @@
 using System;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -94,26 +93,11 @@ public sealed partial class NoticeBanner : UserControl
 
     private void ApplyKind(NoticeKind kind)
     {
-        var (background, border, foreground, glyph) = kind switch
-        {
-            NoticeKind.Error => (0x33FF6B6Bu, 0x80FF6B6Bu, 0xFFFF6B6Bu, "\uE7BA"),
-            NoticeKind.Warning => (0x33E5B567u, 0x80E5B567u, 0xFFE5B567u, "\uE7BA"),
-            NoticeKind.Info => (0x331598E6u, 0x801598E6u, 0xFF8CC8FFu, "\uE82F"),
-            _ => (0x3342D392u, 0x8042D392u, 0xFF42D392u, "\uE73E"),
-        };
-        BannerBorder.Background = ToBrush(background);
-        BannerBorder.BorderBrush = ToBrush(border);
-        NoticeIcon.Foreground = ToBrush(foreground);
+        var (background, border, foreground, glyph) = NoticeStyle.For(kind);
+        BannerBorder.Background = ColorHelper.ToBrush(background);
+        BannerBorder.BorderBrush = ColorHelper.ToBrush(border);
+        NoticeIcon.Foreground = ColorHelper.ToBrush(foreground);
         NoticeIcon.Glyph = glyph;
-        NoticeText.Foreground = ToBrush(foreground);
-    }
-
-    private static Brush ToBrush(uint argb)
-    {
-        return new SolidColorBrush(ColorHelper.FromArgb(
-            (byte)(argb >> 24),
-            (byte)(argb >> 16),
-            (byte)(argb >> 8),
-            (byte)argb));
+        NoticeText.Foreground = ColorHelper.ToBrush(foreground);
     }
 }

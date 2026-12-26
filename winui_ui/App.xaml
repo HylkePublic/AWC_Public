@@ -16,7 +16,6 @@
             <SolidColorBrush x:Key="ConceptAccentBrush" Color="#FF1598E6" />
             <SolidColorBrush x:Key="ConceptShellBrush" Color="#BA040407" />
             <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF040407" />
-            <SolidColorBrush x:Key="ConceptDiagnosticBrush" Color="#66173149" />
             <SolidColorBrush x:Key="ConceptPanelBrush" Color="#0CFFFFFF" />
             <!-- Fill for the in-window overlays (bell + tools dropdown): shell
                  mixed 20% toward white at ~90% opacity — same tone as the glass

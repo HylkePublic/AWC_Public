@@ -102,7 +102,7 @@ public sealed partial class VoiceCloningPage : UserControl
             return;
         }
         var name = (VoiceNameBox.Text ?? string.Empty).Trim();
-        if (!IsValidName(name))
+        if (!Validators.IsValidName(name))
         {
             NoticeHub.Show(NoticeKind.Error, "Voice name may only contain letters, numbers, spaces, - and _.", force: true);
             return;
@@ -166,32 +166,23 @@ public sealed partial class VoiceCloningPage : UserControl
         }
     }
 
-    private static bool IsValidName(string name)
-    {
-        if (name.Length == 0 || name.Length > 64)
-        {
-            return false;
-        }
-        foreach (var c in name)
-        {
-            if (!char.IsLetterOrDigit(c) && c != '-' && c != '_' && c != ' ')
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-
     private static bool ConvertToVoiceWav(string input, string output)
     {
         var psi = new ProcessStartInfo
         {
             FileName = "ffmpeg",
-            Arguments = $"-y -i \"{input}\" -ar 24000 -ac 1 \"{output}\"",
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
+        psi.ArgumentList.Add("-y");
+        psi.ArgumentList.Add("-i");
+        psi.ArgumentList.Add(input);
+        psi.ArgumentList.Add("-ar");
+        psi.ArgumentList.Add("24000");
+        psi.ArgumentList.Add("-ac");
+        psi.ArgumentList.Add("1");
+        psi.ArgumentList.Add(output);
         using var process = Process.Start(psi);
         if (process == null)
         {

@@ -22,6 +22,8 @@ public sealed partial class ServiceCard : UserControl
         InitializeComponent();
         _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _uptimeTimer.Tick += UptimeTimer_Tick;
+        Loaded += (_, _) => _uptimeTimer.Start();
+        Unloaded += (_, _) => _uptimeTimer.Stop();
         UpdateDisplay();
     }
 
@@ -49,7 +51,6 @@ public sealed partial class ServiceCard : UserControl
         EnsureGauges(serviceKey is "comfy" or "chatterbox");
         _status = controller.GetStatus(serviceKey);
         UpdateDisplay();
-        _uptimeTimer.Start();
     }
 
     public static string FormatUptime(TimeSpan uptime)

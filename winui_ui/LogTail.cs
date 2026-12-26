@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -23,7 +24,7 @@ public enum LogSeverity
 public sealed class LogTail
 {
     private const int MaxReadBytes = 65536;
-    private static readonly Regex ErrorRegex = new(
+    internal static readonly Regex ErrorRegex = new(
         "error|exception|traceback|fatal|failed",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex WarningRegex = new(
@@ -57,8 +58,6 @@ public sealed class LogTail
             Reset();
         }
     }
-
-    public static bool IsErrorLine(string line) => ErrorRegex.IsMatch(line);
 
     /// <summary>Classifies a line: error beats warning beats success beats neutral.</summary>
     public static LogSeverity Classify(string line)
@@ -97,8 +96,9 @@ public sealed class LogTail
             var size = File.Exists(_path) ? new FileInfo(_path).Length : 0;
             _offset = Math.Max(0, size - maxBytes);
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"LogTail.ResetToTail: {ex.Message}");
             _offset = 0;
         }
     }
@@ -116,8 +116,9 @@ public sealed class LogTail
             }
             size = new FileInfo(_path).Length;
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"LogTail.Poll size check: {ex.Message}");
             return result;
         }
 
@@ -149,8 +150,9 @@ public sealed class LogTail
                 result.Add((line, Classify(line)));
             }
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"LogTail.Poll read: {ex.Message}");
         }
 
         return result;

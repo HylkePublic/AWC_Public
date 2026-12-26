@@ -143,7 +143,6 @@ public static class ThemeManager
         SetBrush(resources, "ToggleSwitchStrokeOn", preset.Accent);
         SetBrush(resources, "ToggleSwitchStrokeOnPointerOver", MixChannel(preset.Accent, 0.15));
         SetBrush(resources, "ToggleSwitchStrokeOnPressed", MixChannel(preset.Accent, -0.15));
-        SetBrush(resources, "ConceptDiagnosticBrush", preset.Panel);
         SetBrush(resources, "ConceptTextBrush", preset.Text);
         SetBrush(resources, "ConceptMutedBrush", preset.Muted);
         SetBrush(resources, "ConceptAccentBrush", preset.Accent);
@@ -169,14 +168,7 @@ public static class ThemeManager
         }
     }
 
-    private static Color ToColor(uint value)
-    {
-        return Microsoft.UI.ColorHelper.FromArgb(
-            (byte)(value >> 24),
-            (byte)(value >> 16),
-            (byte)(value >> 8),
-            (byte)value);
-    }
+    private static Color ToColor(uint value) => ColorHelper.ToColor(value);
 
     /// <summary>
     /// Fill for the in-window overlays (notification center + tools dropdown):

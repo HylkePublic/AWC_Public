@@ -24,11 +24,9 @@ public sealed partial class DiagnosticsPage : UserControl
         string Status, string Title, string Detail,
         string? Action = null, string? ActionLabel = null, string? Payload = null);
 
-    private static readonly Regex ErrorLine = new(
-        "error|exception|traceback|fatal|failed",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex ErrorLine = LogTail.ErrorRegex;
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(2) };
+    private static readonly HttpClient Http = ServiceController.Http;
 
     private SettingsStore? _store;
     private AppSettings? _settings;
@@ -292,13 +290,8 @@ public sealed partial class DiagnosticsPage : UserControl
         ResultsPanel.Children.Clear();
         foreach (var result in _results)
         {
-            var (brush, glyph) = result.Status switch
-            {
-                "pass" => ((Brush)Application.Current.Resources["TelemetryGoodBrush"], "\uE73E"),
-                "warn" => ((Brush)Application.Current.Resources["TelemetryWarningBrush"], "\uE7BA"),
-                "fail" => ((Brush)Application.Current.Resources["TelemetryErrorBrush"], "\uE711"),
-                _ => ((Brush)Application.Current.Resources["ConceptMutedBrush"], "\uE946"),
-            };
+            var (brushKey, glyph) = NoticeStyle.ForDiagnostic(result.Status);
+            var brush = (Brush)Application.Current.Resources[brushKey];
 
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });

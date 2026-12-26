@@ -159,12 +159,14 @@ public sealed partial class ExtractorPage : UserControl
         var psi = new ProcessStartInfo
         {
             FileName = "py",
-            Arguments = $"\"{ScriptPath}\" \"{inputFolder}\" \"{outputRoot}\"",
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
+        psi.ArgumentList.Add(ScriptPath);
+        psi.ArgumentList.Add(inputFolder);
+        psi.ArgumentList.Add(outputRoot);
 
         using var process = Process.Start(psi);
         if (process == null)

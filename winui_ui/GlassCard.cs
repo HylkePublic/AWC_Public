@@ -30,6 +30,13 @@ public sealed class GlassCard : ContentControl
     {
         PointerEntered += OnPointerEntered;
         PointerExited += OnPointerExited;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        ThemeManager.Applied -= OnThemeApplied;
+        LayoutUpdated -= OnLayoutUpdated;
     }
 
     private void OnPointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
@@ -55,6 +62,8 @@ public sealed class GlassCard : ContentControl
         _shadowPath = GetTemplateChild("ShadowPath") as Path;
         LayoutUpdated -= OnLayoutUpdated;
         LayoutUpdated += OnLayoutUpdated;
+        ThemeManager.Applied -= OnThemeApplied;
+        ThemeManager.Applied += OnThemeApplied;
         EnsureBorderBrush();
         RebuildShadowIfNeeded();
     }
@@ -78,7 +87,6 @@ public sealed class GlassCard : ContentControl
             _borderBrush.GradientStops.Add(new GradientStop { Offset = 0 });
             _borderBrush.GradientStops.Add(new GradientStop { Offset = 0.45 });
             _borderBrush.GradientStops.Add(new GradientStop { Offset = 1 });
-            ThemeManager.Applied += OnThemeApplied;
         }
 
         SyncBorderColors();

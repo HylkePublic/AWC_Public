@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using Microsoft.UI.Dispatching;
@@ -35,8 +36,9 @@ public static class ActivityLog
                 ArchivePreviousSessionLog(activeLogsDirectory, backupLogsDirectory);
                 _filePath = Path.Combine(activeLogsDirectory, "launcher-activity.log");
             }
-            catch
+            catch (Exception ex)
             {
+                Debug.WriteLine($"ActivityLog.Configure: {ex.Message}");
                 _filePath = null;
             }
             _dispatcher = dispatcher;
@@ -70,8 +72,9 @@ public static class ActivityLog
             while (File.Exists(destination));
             File.Move(source, destination);
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"ActivityLog.Archive: {ex.Message}");
         }
     }
 
@@ -86,8 +89,9 @@ public static class ActivityLog
                 {
                     File.AppendAllText(_filePath, line + Environment.NewLine);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Debug.WriteLine($"ActivityLog.Write: {ex.Message}");
                 }
             }
         }
@@ -137,8 +141,9 @@ public static class ActivityLog
                 }
                 return text;
             }
-            catch
+            catch (Exception ex)
             {
+                Debug.WriteLine($"ActivityLog.ReadTail: {ex.Message}");
                 return string.Empty;
             }
         }

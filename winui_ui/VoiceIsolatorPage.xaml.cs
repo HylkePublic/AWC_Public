@@ -92,7 +92,7 @@ public sealed partial class VoiceIsolatorPage : UserControl
             return;
         }
         var name = (OutputNameBox.Text ?? string.Empty).Trim();
-        if (!IsValidName(name))
+        if (!Validators.IsValidName(name))
         {
             NoticeHub.Show(NoticeKind.Error, "Output name may only contain letters, numbers, spaces, - and _.", force: true);
             return;
@@ -208,22 +208,6 @@ public sealed partial class VoiceIsolatorPage : UserControl
     {
         SamplePlayer.Source = MediaSource.CreateFromUri(new Uri(path));
         SamplePlayer.Visibility = Visibility.Visible;
-    }
-
-    private static bool IsValidName(string name)
-    {
-        if (name.Length == 0 || name.Length > 64)
-        {
-            return false;
-        }
-        foreach (var c in name)
-        {
-            if (!char.IsLetterOrDigit(c) && c != '-' && c != '_' && c != ' ')
-            {
-                return false;
-            }
-        }
-        return true;
     }
 
     private void AppendLine(string text)

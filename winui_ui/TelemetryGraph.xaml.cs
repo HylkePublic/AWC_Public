@@ -49,7 +49,8 @@ public sealed partial class TelemetryGraph : UserControl
         GraphSurface.DoubleTapped += GraphSurface_DoubleTapped;
         _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _uptimeTimer.Tick += (_, _) => UpdateStatusText();
-        _uptimeTimer.Start();
+        Loaded += (_, _) => _uptimeTimer.Start();
+        Unloaded += (_, _) => _uptimeTimer.Stop();
         ServiceSelector.SelectedIndex = 0;
         RangeSelector.SelectedIndex = 0;
         BuildLegends();

@@ -59,7 +59,7 @@ public sealed partial class ServicesPage : UserControl
     public ServicesPage()
     {
         InitializeComponent();
-        _tailTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _tailTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
         _tailTimer.Tick += (_, _) => PollTail();
         CommandInput.TextChanged += CommandInput_TextChanged;
         CommandInput.SelectionChanged += CommandInput_SelectionChanged;
@@ -95,8 +95,6 @@ public sealed partial class ServicesPage : UserControl
         ComfyUiCard.RefreshTheme();
         ServicesTelemetryGraph.RefreshTheme();
     }
-
-    public void ApplyTileMode(string mode) => TileColumn.ApplyTileMode(mode);
 
     private void SelectSource(string label)
     {

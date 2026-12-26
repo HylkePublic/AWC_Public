@@ -147,7 +147,6 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
         ApplyTheme(_settings.Theme);
-        ApplyTileMode(_settings.TileMode);
     }
 
     /// <summary>
@@ -446,13 +445,6 @@ public sealed partial class MainWindow : Window
         ComfyUiCard.RefreshTheme();
     }
 
-    private void ApplyTileMode(string mode)
-    {
-        _settings.TileMode = mode == "icons" ? "icons" : "text";
-        DashboardTileColumn.ApplyTileMode(_settings.TileMode);
-        ServicesPageView.ApplyTileMode(_settings.TileMode);
-    }
-
     private TaskCompletionSource<bool>? _confirmTcs;
 
     /// <summary>
@@ -687,9 +679,6 @@ public sealed partial class MainWindow : Window
         };
     }
 
-    private static SolidColorBrush ToSolidBrush(uint argb) => new(ColorHelper.FromArgb(
-        (byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb));
-
     private void RebuildBellList()
     {
         _bellList.Children.Clear();
@@ -707,15 +696,8 @@ public sealed partial class MainWindow : Window
         }
         foreach (var entry in history)
         {
-            // Same severity glyphs and colors as the notice banner.
-            var (glyph, argb) = entry.Kind switch
-            {
-                NoticeKind.Error => ("\uE7BA", 0xFFFF6B6Bu),
-                NoticeKind.Warning => ("\uE7BA", 0xFFE5B567u),
-                NoticeKind.Info => ("\uE82F", 0xFF8CC8FFu),
-                _ => ("\uE73E", 0xFF42D392u),
-            };
-            var brush = ToSolidBrush(argb);
+            var (argb, glyph) = NoticeStyle.ForBell(entry.Kind);
+            var brush = ColorHelper.ToBrush(argb);
             var text = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,

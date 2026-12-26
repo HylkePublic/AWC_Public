@@ -7,7 +7,6 @@ namespace AIWorkflowCenter.WinUI;
 public sealed class AppSettings
 {
     public string Theme { get; set; } = "dark_glass";
-    public string TileMode { get; set; } = "text";
     public string LlamaBat { get; set; } = string.Empty;
     public string OpenWebUiBat { get; set; } = string.Empty;
     public string ComfyBat { get; set; } = string.Empty;
@@ -89,7 +88,6 @@ public sealed class SettingsStore
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["theme"] = "dark_glass",
-            ["tile_mode"] = "text",
             ["llama_bat"] = string.Empty,
             ["openwebui_bat"] = string.Empty,
             ["comfy_bat"] = string.Empty,
@@ -104,7 +102,6 @@ public sealed class SettingsStore
         return new AppSettings
         {
             Theme = ThemeCatalog.Get(GetValue(values, "theme", "dark_glass")).Name,
-            TileMode = GetValue(values, "tile_mode", "text") == "icons" ? "icons" : "text",
             LlamaBat = GetValue(values, "llama_bat", string.Empty),
             OpenWebUiBat = GetValue(values, "openwebui_bat", string.Empty),
             ComfyBat = GetValue(values, "comfy_bat", string.Empty),
@@ -127,7 +124,6 @@ public sealed class SettingsStore
             ? new List<string>(File.ReadAllLines(ConfigPath))
             : new List<string>();
         Upsert(lines, "theme", ThemeCatalog.Get(settings.Theme).Name);
-        Upsert(lines, "tile_mode", settings.TileMode == "icons" ? "icons" : "text");
         Upsert(lines, "llama_bat", settings.LlamaBat);
         Upsert(lines, "openwebui_bat", settings.OpenWebUiBat);
         Upsert(lines, "comfy_bat", settings.ComfyBat);

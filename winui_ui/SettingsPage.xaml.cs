@@ -95,6 +95,7 @@ public sealed partial class SettingsPage : UserControl
         LlamaPathRow.Refresh();
         OpenWebUiPathRow.Refresh();
         ComfyPathRow.Refresh();
+        ChatterboxPathRow.Refresh();
     }
 
     private void InitializePathRow(ServicePathRow row, Window owner, SettingsStore store, AppSettings settings)
