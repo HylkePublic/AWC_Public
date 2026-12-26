@@ -17,7 +17,7 @@
             <SolidColorBrush x:Key="ConceptShellBrush" Color="#BA040407" />
             <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF040407" />
             <SolidColorBrush x:Key="ConceptDiagnosticBrush" Color="#66173149" />
-            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#08FFFFFF" />
+            <SolidColorBrush x:Key="ConceptPanelBrush" Color="#0CFFFFFF" />
             <SolidColorBrush x:Key="ConceptBorderBrush" Color="#11FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#21FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#32FFFFFF" />
@@ -49,7 +49,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="PillRoot" UseLayoutRounding="False">
+                            <Grid x:Name="PillRoot">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
@@ -119,7 +119,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="local:GlassTileButton">
-                            <Grid x:Name="TileRoot" UseLayoutRounding="False">
+                            <Grid x:Name="TileRoot">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
@@ -186,7 +186,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="IconButtonRoot" UseLayoutRounding="False">
+                            <Grid x:Name="IconButtonRoot">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
@@ -257,7 +257,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="TabRoot" UseLayoutRounding="False" Background="Transparent">
+                            <Grid x:Name="TabRoot" Background="Transparent">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
@@ -329,7 +329,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="TabRoot" UseLayoutRounding="False" Background="Transparent">
+                            <Grid x:Name="TabRoot" Background="Transparent">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
@@ -392,7 +392,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="TabRoot" UseLayoutRounding="False" Background="Transparent">
+                            <Grid x:Name="TabRoot" Background="Transparent">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
@@ -444,6 +444,48 @@
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Padding" Value="0" />
+            </Style>
+
+            <!-- Tools dropdown menu item: flat row, hover = soft white wash +
+                 accent text, matching the top-bar hover language. -->
+            <Style x:Key="ToolMenuItemStyle" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{StaticResource ConceptTextBrush}" />
+                <Setter Property="Padding" Value="10,7" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ItemRoot" Background="{TemplateBinding Background}" CornerRadius="5">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="ItemRoot.Background" Value="#14FFFFFF" />
+                                                <Setter Target="ItemText.Foreground" Value="{StaticResource ConceptAccentBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ItemRoot.Background" Value="#22FFFFFF" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <ContentPresenter
+                                    x:Name="ItemText"
+                                    Margin="{TemplateBinding Padding}"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="Center"
+                                    Content="{TemplateBinding Content}"
+                                    Foreground="{TemplateBinding Foreground}" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
             <Style x:Key="CardStyle" TargetType="local:GlassCard">

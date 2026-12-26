@@ -24,7 +24,8 @@ public sealed partial class MainWindow : Window
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
-    private readonly MenuFlyout _toolsFlyout = new();
+    private readonly Flyout _toolsFlyout = new();
+    private Border _toolsBorder = null!;
     private readonly DispatcherTimer _toolsHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _toolsPollTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private bool _toolsFlyoutOpen;
@@ -43,6 +44,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         Title = AppVersion.TitleBarText;
         VersionText.Text = AppVersion.Version;
+        var toolsPanel = new StackPanel { Spacing = 2, MinWidth = 190 };
         foreach (var (label, tag) in new[]
                  {
                      ("Data Viewer", "DataViewer"),
@@ -52,14 +54,23 @@ public sealed partial class MainWindow : Window
                      ("Voice Isolator", "VoiceIsolator"),
                  })
         {
-            var item = new MenuFlyoutItem { Text = label, Tag = tag };
+            var item = new Button
+            {
+                Content = label,
+                Tag = tag,
+                Style = (Style)Application.Current.Resources["ToolMenuItemStyle"],
+            };
             item.Click += ToolFlyoutItem_Click;
-            _toolsFlyout.Items.Add(item);
+            toolsPanel.Children.Add(item);
         }
+        _toolsBorder = CreateGlassPopup(toolsPanel, new Thickness(0, 8, 0, 0), new Thickness(8));
+        _toolsFlyout.Content = _toolsBorder;
+        _toolsFlyout.FlyoutPresenterStyle = (Style)Application.Current.Resources["BellFlyoutPresenterStyle"];
         _toolsFlyout.Opened += (_, _) =>
         {
             _toolsFlyoutOpen = true;
             _toolsPollTimer.Start();
+            ApplyGlassPopupTheme(_toolsBorder);
         };
         _toolsFlyout.Closed += (_, _) =>
         {
@@ -86,31 +97,19 @@ public sealed partial class MainWindow : Window
         var bellPanel = new StackPanel { Spacing = 6 };
         bellPanel.Children.Add(bellHeader);
         bellPanel.Children.Add(new ScrollViewer { MaxHeight = 360, Width = 340, Content = _bellList });
-        // Glass-card container: shell-derived translucent fill + panel overlay +
-        // gradient glass border (same layer stack as the in-app cards), floating
-        // with a margin so it never touches the top bar or the window's right edge.
-        _bellBorder = new Border
-        {
-            Margin = new Thickness(0, 8, 10, 0),
-            BorderBrush = (Brush)Application.Current.Resources["ConceptGlassBorderBrush"],
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Child = new Border
-            {
-                Background = (Brush)Application.Current.Resources["ConceptPanelBrush"],
-                CornerRadius = new CornerRadius(7),
-                Padding = new Thickness(14),
-                Child = bellPanel,
-            },
-        };
+        // Glass-card container shared by both popups (bell + tools): gradient
+        // glass border, shell-derived fill blended toward white so the popup
+        // matches the brightness of the in-app cards, panel overlay inside.
+        _bellBorder = CreateGlassPopup(bellPanel, new Thickness(0, 8, 10, 0), new Thickness(14));
         _bellFlyout.Content = _bellBorder;
         _bellFlyout.FlyoutPresenterStyle = (Style)Application.Current.Resources["BellFlyoutPresenterStyle"];
         _bellFlyout.Opened += (_, _) =>
         {
-            ApplyBellFlyoutTheme();
+            ApplyGlassPopupTheme(_bellBorder);
             RebuildBellList();
         };
-        ApplyBellFlyoutTheme();
+        NoticeHub.UnseenChanged += OnUnseenChanged;
+        UpdateBellTint();
         RootGrid.KeyDown += RootGrid_KeyDown;
         RootGrid.Loaded += RootGrid_Loaded;
         RootGrid.Loaded += RootGrid_SetupLoaded;
@@ -148,6 +147,7 @@ public sealed partial class MainWindow : Window
         VoiceIsolatorPageView.Initialize(this, _settingsStore);
         DashboardTileColumn.Initialize(_controller);
         DashboardActivityFeed.Initialize();
+        DashboardActivityFeed.SuppressErrorNotices = () => _controller.IsAnyStarting;
         SettingsPageView.ThemeChanged += ApplyTheme;
         SettingsPageView.TileModeChanged += ApplyTileMode;
         SettingsPageView.RestartRequested += RestartApplication;
@@ -585,24 +585,66 @@ public sealed partial class MainWindow : Window
         }
         else
         {
+            // Opening the notification center marks everything as seen.
+            NoticeHub.MarkAllSeen();
             // Anchor to the rightmost caption button so the card's right edge
             // aligns with the window's right edge (minus its margin).
             _bellFlyout.ShowAt(CloseButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
         }
     }
 
+    private void OnUnseenChanged() => DispatcherQueue.TryEnqueue(UpdateBellTint);
+
+    private void UpdateBellTint()
+    {
+        // The bell glyph itself carries the severity of the most severe unseen
+        // notice: error red, warning yellow, info blue, success green.
+        BellButton.Foreground = NoticeHub.UnseenTopKind switch
+        {
+            NoticeKind.Error => (Brush)Application.Current.Resources["TelemetryErrorBrush"],
+            NoticeKind.Warning => (Brush)Application.Current.Resources["TelemetryWarningBrush"],
+            NoticeKind.Info => (Brush)Application.Current.Resources["ConceptAccentBrush"],
+            NoticeKind.Success => (Brush)Application.Current.Resources["TelemetryGoodBrush"],
+            _ => (Brush)Application.Current.Resources["ConceptMutedBrush"],
+        };
+    }
+
     /// <summary>
-    /// Derives the bell flyout's fill from the current theme's shell brush with
-    /// a boosted alpha, so the popup reads as a dark glass card over the page.
+    /// Glass-card container shared by the popup flyouts (bell + tools): gradient
+    /// glass border, shell-derived fill blended toward white so the popup matches
+    /// the brightness of the in-app cards, panel overlay inside.
+    /// </summary>
+    private static Border CreateGlassPopup(FrameworkElement content, Thickness margin, Thickness padding)
+    {
+        var outer = new Border
+        {
+            Margin = margin,
+            BorderBrush = (Brush)Application.Current.Resources["ConceptGlassBorderBrush"],
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Child = new Border
+            {
+                Background = (Brush)Application.Current.Resources["ConceptPanelBrush"],
+                CornerRadius = new CornerRadius(7),
+                Padding = padding,
+                Child = content,
+            },
+        };
+        ApplyGlassPopupTheme(outer);
+        return outer;
+    }
+
+    /// <summary>
+    /// Re-derives a popup's fill from the current theme's shell brush, blended
+    /// toward white so it reads at card brightness instead of near-black.
     /// Called on every open so theme switches are picked up.
     /// </summary>
-    private void ApplyBellFlyoutTheme()
+    private static void ApplyGlassPopupTheme(Border outer)
     {
-        if (Application.Current.Resources["ConceptShellBrush"] is SolidColorBrush shell)
-        {
-            var c = shell.Color;
-            _bellBorder.Background = new SolidColorBrush(ColorHelper.FromArgb(235, c.R, c.G, c.B));
-        }
+        if (Application.Current.Resources["ConceptShellBrush"] is not SolidColorBrush shell) return;
+        var c = shell.Color;
+        byte Mix(byte v) => (byte)(v + (255 - v) * 0.10);
+        outer.Background = new SolidColorBrush(ColorHelper.FromArgb(235, Mix(c.R), Mix(c.G), Mix(c.B)));
     }
 
     private static SolidColorBrush ToSolidBrush(uint argb) => new(ColorHelper.FromArgb(
@@ -629,6 +671,7 @@ public sealed partial class MainWindow : Window
             var (glyph, argb) = entry.Kind switch
             {
                 NoticeKind.Error => ("\uE7BA", 0xFFFF6B6Bu),
+                NoticeKind.Warning => ("\uE7BA", 0xFFE5B567u),
                 NoticeKind.Info => ("\uE82F", 0xFF8CC8FFu),
                 _ => ("\uE73E", 0xFF42D392u),
             };
@@ -717,6 +760,7 @@ public sealed partial class MainWindow : Window
             }
         }
         AppWindow.Changed -= OnAppWindowChanged;
+        NoticeHub.UnseenChanged -= OnUnseenChanged;
         RootGrid.Loaded -= RootGrid_Loaded;
         RootGrid.Loaded -= RootGrid_SetupLoaded;
         _gpuClockLock.RevertOnExit();
@@ -773,8 +817,9 @@ public sealed partial class MainWindow : Window
 
     private void ToolFlyoutItem_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem item && item.Tag?.ToString() is { } tool)
+        if (sender is Button item && item.Tag?.ToString() is { } tool)
         {
+            _toolsFlyout.Hide();
             OnToolSelected(tool);
         }
     }

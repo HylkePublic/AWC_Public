@@ -51,6 +51,7 @@ public sealed partial class ServicesPage : UserControl
         "stop chatterbox",
         "stop all",
         "notify error",
+        "notify warning",
         "notify info",
         "notify success",
     };
@@ -295,7 +296,7 @@ public sealed partial class ServicesPage : UserControl
                 RunNotify(parts);
                 break;
             default:
-                ActivityLog.Write("Unknown command. Try: status, start/stop <llama|openwebui|comfy|chatterbox|all>, killall, notify <error|info|success>, clear");
+                ActivityLog.Write("Unknown command. Try: status, start/stop <llama|openwebui|comfy|chatterbox|all>, killall, notify <error|warning|info|success>, clear");
                 break;
         }
     }
@@ -304,13 +305,16 @@ public sealed partial class ServicesPage : UserControl
     {
         if (parts.Length < 2)
         {
-            ActivityLog.Write("Usage: notify <error|info|success>");
+            ActivityLog.Write("Usage: notify <error|warning|info|success>");
             return;
         }
         switch (parts[1])
         {
             case "error":
                 NoticeHub.Show(NoticeKind.Error, $"An error was detected in {_currentSource}", force: true);
+                break;
+            case "warning":
+                NoticeHub.Show(NoticeKind.Warning, $"A warning was detected in {_currentSource}", force: true);
                 break;
             case "info":
                 NoticeHub.Show(NoticeKind.Info, "System notice placeholder — admin messages will appear here.", force: true);
@@ -319,7 +323,7 @@ public sealed partial class ServicesPage : UserControl
                 NoticeHub.Show(NoticeKind.Success, "Successfully extracted (9) images.", force: true);
                 break;
             default:
-                ActivityLog.Write("Unknown notice kind. Use error, info or success.");
+                ActivityLog.Write("Unknown notice kind. Use error, warning, info or success.");
                 break;
         }
     }

@@ -145,6 +145,18 @@ public sealed class ServiceController : IDisposable
 
     public bool IsRunning(string key) => GetStatus(key) == "running";
 
+    /// <summary>True while any service is booting — used to suppress boot-time log noise.</summary>
+    public bool IsAnyStarting
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _status.Values.Any(state => state == "starting");
+            }
+        }
+    }
+
     public bool IsBusy
     {
         get
@@ -301,6 +313,7 @@ public sealed class ServiceController : IDisposable
                 case "ready":
                     SetStatus(key, "running");
                     Log($"{spec.Label} is ready.");
+                    NoticeHub.Show(NoticeKind.Success, $"{spec.Label} is ready.", force: true);
                     break;
                 case "exited":
                     FailStart(key);
@@ -309,6 +322,8 @@ public sealed class ServiceController : IDisposable
                 case "timeout":
                     SetStatus(key, "running");
                     Log($"{spec.Label} is up but HTTP did not respond within {spec.TimeoutSeconds / 60} minutes; check Active_logs/{spec.LogFile}.");
+                    NoticeHub.Show(NoticeKind.Warning,
+                        $"{spec.Label} is up but not responding yet — check Active_logs/{spec.LogFile}.", force: true);
                     break;
                 case "cancelled":
                     if (GetStatus(key) == "starting")
@@ -796,6 +811,7 @@ public sealed class ServiceController : IDisposable
         var now = DateTime.UtcNow;
         var result = new Dictionary<string, ServiceUsage>();
         var statusUpdates = new List<(string Key, string State)>();
+        var adoptedKeys = new List<string>();
         int? gpu = null;
 
         foreach (var spec in Specs)
@@ -829,7 +845,8 @@ public sealed class ServiceController : IDisposable
                 _lastCpu[spec.Key] = (now, cpuTotal);
             }
 
-            if (spec.Key is "comfy" or "chatterbox" && pids.Count > 0 && gpu == null)
+            var isGpuService = spec.Key is "comfy" or "chatterbox";
+            if (isGpuService && pids.Count > 0 && gpu == null)
             {
                 gpu = await GpuUtilizationAsync();
             }
@@ -837,14 +854,24 @@ public sealed class ServiceController : IDisposable
             var totalRam = TotalRamBytes;
             var ramPercent = totalRam > 0 ? ram / (double)totalRam * 100.0 : 0.0;
             result[spec.Key] = new ServiceUsage(
-                cpuPercent, ramPercent, ram, spec.Key is "comfy" or "chatterbox" ? gpu : null);
+                cpuPercent, ramPercent, ram, isGpuService && pids.Count > 0 ? gpu : null);
 
             // Sync status with process detection: services started outside the
-            // app show up as running; services that disappeared stop.
+            // app show up as starting (ready-wait follows); services that
+            // disappeared stop.
             var current = GetStatus(spec.Key);
             if (pids.Count > 0 && current is "stopped" or "error")
             {
-                statusUpdates.Add((spec.Key, "running"));
+                // Adopted service: mark starting now (synchronously, so the
+                // ready-wait below sees it) and wait for HTTP ready before
+                // enabling its error notifications.
+                lock (_lock)
+                {
+                    _status[spec.Key] = "starting";
+                    _statusSince[spec.Key] = DateTime.UtcNow;
+                }
+                statusUpdates.Add((spec.Key, "starting"));
+                adoptedKeys.Add(spec.Key);
             }
             else if (pids.Count == 0 && current == "running")
             {
@@ -877,12 +904,60 @@ public sealed class ServiceController : IDisposable
             foreach (var (key, state) in statusUpdates)
             {
                 SetStatus(key, state);
-                Log(state == "running"
-                    ? $"{SpecOf(key).Label} detected running."
-                    : $"{SpecOf(key).Label} is no longer running.");
+                Log(state switch
+                {
+                    "running" => $"{SpecOf(key).Label} detected running.",
+                    "starting" => $"{SpecOf(key).Label} detected — waiting for it to finish booting.",
+                    _ => $"{SpecOf(key).Label} is no longer running.",
+                });
             }
             UsageUpdated?.Invoke(result);
         });
+
+        foreach (var key in adoptedKeys)
+        {
+            _ = WaitForAdoptedReadyAsync(key);
+        }
+    }
+
+    /// <summary>
+    /// Waits for an adopted (externally started) service to become HTTP-ready
+    /// before marking it running, so boot-time log noise stays suppressed and
+    /// the user gets one clear ready/failed notification instead.
+    /// </summary>
+    private async Task WaitForAdoptedReadyAsync(string key)
+    {
+        var spec = SpecOf(key);
+        var deadline = DateTime.UtcNow.AddSeconds(spec.TimeoutSeconds);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (GetStatus(key) != "starting")
+            {
+                return; // stopped or failed meanwhile
+            }
+            var pids = await FindPidsAsync(spec.MatchPatterns);
+            if (pids.Count == 0)
+            {
+                Log($"{spec.Label} disappeared during startup.");
+                FailStart(key);
+                return;
+            }
+            foreach (var url in spec.Urls)
+            {
+                if (await HttpRespondingAsync(url))
+                {
+                    SetStatus(key, "running");
+                    Log($"{spec.Label} is ready.");
+                    NoticeHub.Show(NoticeKind.Success, $"{spec.Label} is ready.", force: true);
+                    return;
+                }
+            }
+            await Task.Delay(2000);
+        }
+        SetStatus(key, "running");
+        Log($"{spec.Label} is up but HTTP did not respond within {spec.TimeoutSeconds / 60} minutes; check Active_logs/{spec.LogFile}.");
+        NoticeHub.Show(NoticeKind.Warning,
+            $"{spec.Label} is up but not responding yet — check Active_logs/{spec.LogFile}.", force: true);
     }
 
     // ----- Native helpers --------------------------------------------------

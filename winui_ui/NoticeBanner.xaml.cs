@@ -97,6 +97,7 @@ public sealed partial class NoticeBanner : UserControl
         var (background, border, foreground, glyph) = kind switch
         {
             NoticeKind.Error => (0x33FF6B6Bu, 0x80FF6B6Bu, 0xFFFF6B6Bu, "\uE7BA"),
+            NoticeKind.Warning => (0x33E5B567u, 0x80E5B567u, 0xFFE5B567u, "\uE7BA"),
             NoticeKind.Info => (0x331598E6u, 0x801598E6u, 0xFF8CC8FFu, "\uE82F"),
             _ => (0x3342D392u, 0x8042D392u, 0xFF42D392u, "\uE73E"),
         };

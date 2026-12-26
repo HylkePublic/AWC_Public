@@ -71,6 +71,10 @@ public sealed partial class TelemetryGraph : UserControl
             {
                 continue;
             }
+            if (pair.Value.Cpu == 0 && pair.Value.RamBytes == 0 && pair.Value.Gpu == null)
+            {
+                continue; // service is off — don't plot flat-zero samples
+            }
             history.Add(new TelemetrySample(now, pair.Value.Cpu, pair.Value.RamPercent, pair.Value.Gpu));
             if (history.Count > HistorySamples + MaxPaintPoints)
             {

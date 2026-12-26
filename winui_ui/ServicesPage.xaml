@@ -107,7 +107,7 @@
                             VerticalAlignment="Center"
                             Padding="10,5"
                             FontSize="14"
-                            PlaceholderText="Command: status · start/stop &lt;llama|openwebui|comfy|chatterbox|all&gt; · killall · notify &lt;error|info|success&gt; · clear"
+                            PlaceholderText="Command: status · start/stop &lt;llama|openwebui|comfy|chatterbox|all&gt; · killall · notify &lt;error|warning|info|success&gt; · clear"
                             KeyDown="CommandInput_KeyDown" />
                         <!-- Inline ghost suggestion: transparent prefix run lets the
                              TextBox's own text show through, muted remainder run shows

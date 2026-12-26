@@ -29,15 +29,26 @@ public sealed partial class ActivityFeed : UserControl
         ActivityLog.LineAppended += OnLineAppended;
     }
 
+    /// <summary>
+    /// When this returns true, error lines don't raise notice banners — used to
+    /// suppress boot-time log noise while a service is still starting.
+    /// </summary>
+    public Func<bool>? SuppressErrorNotices { get; set; }
+
     private void OnLineAppended(string line)
     {
         var severity = LogTail.Classify(line);
         Feed.AppendLine(line, severity);
-        if (severity == LogSeverity.Error)
+        if (severity != LogSeverity.Error)
         {
-            var message = StripTimestamp(line);
-            NoticeHub.Show(NoticeKind.Error, message.Length > 140 ? message[..140] + "…" : message);
+            return;
         }
+        var message = StripTimestamp(line);
+        if (message.StartsWith(">") || SuppressErrorNotices?.Invoke() == true)
+        {
+            return; // command echoes and boot-time noise don't banner
+        }
+        NoticeHub.Show(NoticeKind.Error, message.Length > 140 ? message[..140] + "…" : message);
     }
 
     private static string StripTimestamp(string line)

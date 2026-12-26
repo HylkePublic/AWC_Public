@@ -9,12 +9,20 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.10.1a (beta)";
+    public const string Version = "v0.10.2a (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.2a (beta)", new[]
+        {
+            "Notification center and Tools dropdown popups now render at the same brightness as the in-app glass cards (shared glass-popup container with a shell-derived fill blended toward card tone) instead of appearing darker than the cards",
+            "The notification bell is tinted by the severity of the worst unseen notice — blue for info, yellow for warning, red for error — and returns to neutral once everything has been read; the old red-circle badge is gone, and a 'notify warning' test command was added to the service log command bar",
+            "Services now banner one clear notice when boot finishes — green 'is ready' on success, yellow when the process is up but HTTP never responded, red on failure — and error lines during boot no longer spam the banner: notices from a service only start flowing once it is fully running, and externally started services are detected, waited on, and bannered the same way",
+            "Fixed: telemetry graphs no longer receive samples from services that are off — the Chatterbox GPU line no longer moves while only ComfyUI runs, and stopped services draw nothing",
+            "Fixed: jagged, aliased button icons and borders — fractional-pixel layout rounding removed from the button template roots so glyphs and text render on whole pixels",
+        }),
         ("v0.10.1a (beta)", new[]
         {
             "Window position now saves the live window rect at close, so the app reopens exactly where it was closed — previously interactive title-bar drags could leave the saved position stale",
