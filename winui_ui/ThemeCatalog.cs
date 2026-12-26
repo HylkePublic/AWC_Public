@@ -35,14 +35,9 @@ public static class ThemeCatalog
             0xBA040407, 0xFF040407, 0x0CFFFFFF, 0xFFF3F6FB, 0xFFB0BAC8,
             0xFF1598E6, 0x11FFFFFF, 0x32FFFFFF, 0x26FFFFFF, 0x0FFFFFFF, 0x07FFFFFF,
             0x21FFFFFF),
-        Glass("light_glass", "Light Glass", true, 0xB7D2EF, 0xCFE1F8, 0x12233A, 0x4A6486, 0x2F66D0, 0x8AB1DC, 0x9FBFEA),
         Glass("medieval_glass", "Medieval Glass", false, 0x1A120B, 0x2A1D12, 0xF0E2CC, 0xA98F6F, 0xD08A3E, 0x4A3520, 0x54331A),
-        Glass("bloodmoon_glass", "Bloodmoon Glass", false, 0x120409, 0x1C070F, 0xF8D8DC, 0xB07880, 0xF0304E, 0x3A0E18, 0x430F1D),
         Glass("voilet_respawn_glass", "Violet Respawn Glass", false, 0x0E0918, 0x191029, 0xEAE3FA, 0x9C8CC4, 0xA06BFF, 0x382763, 0x33205E),
-        Glass("matrix_glass", "Matrix Glass", false, 0x000000, 0x031007, 0x7CFF9E, 0x3E9E58, 0x22FF66, 0x0F5522, 0x0A3D16),
-        Glass("glass", "Glass", false, 0x031030, 0x031030, 0xFFFFFF, 0x9EFAF7, 0x0D4EF2, 0x3D71F5, 0x6E95F7),
-        Solid("dark", "Dark - solid", false, 0x14161B, 0x1C2027, 0xF2F4F8, 0x96A0B4, 0x8FA0C0, 0x2E3542, 0x2A303C),
-        Solid("light", "Light-Solid", true, 0xB7D2EF, 0xCFE1F8, 0x12233A, 0x4A6486, 0x2F66D0, 0x8AB1DC, 0x9FBFEA)
+        Solid("dark", "Dark - solid", false, 0x14161B, 0x1C2027, 0xF2F4F8, 0x96A0B4, 0x8FA0C0, 0x2E3542, 0x2A303C)
     };
 
     public static ThemePreset Get(string? name)
@@ -50,9 +45,7 @@ public static class ThemeCatalog
         var normalized = name switch
         {
             "medieval" => "medieval_glass",
-            "bloodmoon" => "bloodmoon_glass",
             "voilet_respawn" or "violet_respawn" => "voilet_respawn_glass",
-            "matrix" => "matrix_glass",
             _ => name
         };
         return Presets.FirstOrDefault(preset => preset.Name == normalized) ?? Presets[0];
@@ -136,6 +129,16 @@ public static class ThemeManager
         SetBrush(resources, "ConceptSolidBrush", preset.Solid);
         SetBrush(resources, "ConceptPanelBrush", preset.Panel);
         SetBrush(resources, "ConceptOverlayBrush", DeriveOverlayColor(preset.Shell));
+        // ToggleSwitch on-state colors: the framework defaults these to the
+        // system accent (always blue); override them app-wide so toggles
+        // follow the theme accent. Keys must exist as SolidColorBrush
+        // instances in App.xaml for SetBrush to mutate them.
+        SetBrush(resources, "ToggleSwitchFillOn", preset.Accent);
+        SetBrush(resources, "ToggleSwitchFillOnPointerOver", MixChannel(preset.Accent, 0.15));
+        SetBrush(resources, "ToggleSwitchFillOnPressed", MixChannel(preset.Accent, -0.15));
+        SetBrush(resources, "ToggleSwitchStrokeOn", preset.Accent);
+        SetBrush(resources, "ToggleSwitchStrokeOnPointerOver", MixChannel(preset.Accent, 0.15));
+        SetBrush(resources, "ToggleSwitchStrokeOnPressed", MixChannel(preset.Accent, -0.15));
         SetBrush(resources, "ConceptDiagnosticBrush", preset.Panel);
         SetBrush(resources, "ConceptTextBrush", preset.Text);
         SetBrush(resources, "ConceptMutedBrush", preset.Muted);
@@ -182,5 +185,15 @@ public static class ThemeManager
         var c = ToColor(shell);
         byte Mix(byte v) => (byte)(v + (255 - v) * 0.20);
         return ((uint)0xE6 << 24) | ((uint)Mix(c.R) << 16) | ((uint)Mix(c.G) << 8) | Mix(c.B);
+    }
+
+    /// <summary>Mixes a color toward white (positive amount) or black (negative).</summary>
+    private static uint MixChannel(uint color, double amount)
+    {
+        var c = ToColor(color);
+        byte Mix(byte v) => amount >= 0
+            ? (byte)(v + (255 - v) * amount)
+            : (byte)(v * (1 + amount));
+        return ((uint)c.A << 24) | ((uint)Mix(c.R) << 16) | ((uint)Mix(c.G) << 8) | Mix(c.B);
     }
 }

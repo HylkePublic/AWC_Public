@@ -72,6 +72,8 @@ public sealed partial class SettingsPage : UserControl
         InitializePathRow(ChatterboxPathRow, owner, store, settings);
         GpuLockGraphicsToggle.IsOn = settings.GpuLockGraphics;
         GpuLockMemoryToggle.IsOn = settings.GpuLockMemory;
+        LlamaMemoryToggle.IsOn = settings.LlamaCpuMoe;
+        UpdateLlamaMemoryModeText();
         var helperInstalled = GpuClockLock.IsTaskInstalled();
         GpuLockStatusText.Text = helperInstalled
             ? string.Empty
@@ -143,6 +145,30 @@ public sealed partial class SettingsPage : UserControl
         SetStatus($"GPU clock lock: {state}.");
         ActivityLog.Write($"GPU clock lock setting: {state}.");
         GpuLockChanged?.Invoke();
+    }
+
+    private void LlamaMemoryToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_initializing || _settings == null)
+        {
+            return;
+        }
+
+        _settings.LlamaCpuMoe = LlamaMemoryToggle.IsOn;
+        if (!SaveSettings())
+        {
+            return;
+        }
+
+        UpdateLlamaMemoryModeText();
+        var state = _settings.LlamaCpuMoe ? "experts on RAM (middle path)" : "full GPU";
+        SetStatus($"Llama memory mode: {state} — applies on next llama start.");
+        ActivityLog.Write($"Llama memory mode: {state}.");
+    }
+
+    private void UpdateLlamaMemoryModeText()
+    {
+        LlamaMemoryModeText.Text = _settings?.LlamaCpuMoe == true ? "experts on RAM" : "full GPU";
     }
 
     private void OpenLogsButton_Click(object sender, RoutedEventArgs e)

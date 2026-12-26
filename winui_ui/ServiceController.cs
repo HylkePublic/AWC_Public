@@ -277,6 +277,14 @@ public sealed class ServiceController : IDisposable
                     RedirectStandardError = true,
                 };
                 startInfo.Environment["PYTHONUNBUFFERED"] = "1";
+                if (key == "llama" && _settings.LlamaCpuMoe)
+                {
+                    // Official llama.cpp env var (LLAMA_ARG_CPU_MOE): keeps MoE
+                    // expert weights in system RAM, freeing VRAM for other
+                    // services. Controlled by the Settings toggle; the bat
+                    // file itself is never modified.
+                    startInfo.Environment["LLAMA_ARG_CPU_MOE"] = "1";
+                }
                 process = new Process { StartInfo = startInfo };
                 process.OutputDataReceived += (_, e) => SafeWrite(writer, e.Data);
                 process.ErrorDataReceived += (_, e) => SafeWrite(writer, e.Data);

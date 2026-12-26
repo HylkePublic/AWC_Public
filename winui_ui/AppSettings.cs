@@ -18,6 +18,7 @@ public sealed class AppSettings
     public string DetectedChatterboxBat { get; set; } = string.Empty;
     public bool GpuLockGraphics { get; set; }
     public bool GpuLockMemory { get; set; }
+    public bool LlamaCpuMoe { get; set; } = true;
     public int WindowX { get; set; } = int.MinValue;
     public int WindowY { get; set; } = int.MinValue;
 
@@ -114,6 +115,7 @@ public sealed class SettingsStore
             DetectedChatterboxBat = detected.ChatterboxBat,
             GpuLockGraphics = GetValue(values, "gpu_lock_graphics", "false") == "true",
             GpuLockMemory = GetValue(values, "gpu_lock_memory", "false") == "true",
+            LlamaCpuMoe = GetValue(values, "llama_cpu_moe", "true") == "true",
             WindowX = int.TryParse(GetValue(values, "window_x", string.Empty), out var windowX) ? windowX : int.MinValue,
             WindowY = int.TryParse(GetValue(values, "window_y", string.Empty), out var windowY) ? windowY : int.MinValue
         };
@@ -132,6 +134,7 @@ public sealed class SettingsStore
         Upsert(lines, "chatterbox_bat", settings.ChatterboxBat);
         Upsert(lines, "gpu_lock_graphics", settings.GpuLockGraphics ? "true" : "false");
         Upsert(lines, "gpu_lock_memory", settings.GpuLockMemory ? "true" : "false");
+        Upsert(lines, "llama_cpu_moe", settings.LlamaCpuMoe ? "true" : "false");
         if (settings.HasWindowPosition)
         {
             Upsert(lines, "window_x", settings.WindowX.ToString());

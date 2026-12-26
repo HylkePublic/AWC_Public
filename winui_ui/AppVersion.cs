@@ -9,12 +9,18 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.10.2d (beta)";
+    public const string Version = "v0.10.3a (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.3a (beta)", new[]
+        {
+            "New Performance card in Settings (moved to the wide top-left slot, Appearance moved under Actions) with a Llama memory mode toggle: on keeps MoE expert weights in system RAM via llama.cpp's official LLAMA_ARG_CPU_MOE environment variable (~7 GB VRAM, ~29 tok/s), off is full GPU (~21 GB, ~160 tok/s) — applies on next llama start, the bat file is never modified",
+            "Toggle switches now follow the theme accent color instead of staying system blue",
+            "Removed five themes: Light Glass, Bloodmoon Glass, Matrix Glass, Glass and Light-Solid — remaining themes are Dark Glass, Medieval Glass, Violet Respawn and Dark - solid",
+        }),
         ("v0.10.2d (beta)", new[]
         {
             "Stop and restart confirmations are now in-app modals: the entire window dims like the enlarged image preview and a glass card asks for confirmation, instead of a separate Windows popup",

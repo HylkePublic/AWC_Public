@@ -23,6 +23,16 @@
                  cards but ~90% less transparent, so content behind barely
                  shows through. Re-derived per theme in ThemeManager.Apply. -->
             <SolidColorBrush x:Key="ConceptOverlayBrush" Color="#E6363638" />
+            <!-- ToggleSwitch on-state colors, overridden app-wide so toggles follow
+                 the theme accent instead of the system blue. Re-colored per theme
+                 in ThemeManager.Apply (keys verified against the WinUI generic.xaml
+                 ToggleSwitch template). -->
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#FF1598E6" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#FF1598E6" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#FF1598E6" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#FF1598E6" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#FF1598E6" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#FF1598E6" />
             <SolidColorBrush x:Key="ConceptBorderBrush" Color="#11FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillBorderBrush" Color="#21FFFFFF" />
             <SolidColorBrush x:Key="ConceptPillHoverBrush" Color="#32FFFFFF" />

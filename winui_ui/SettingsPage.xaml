@@ -30,30 +30,106 @@
             Style="{StaticResource CardStyle}"
             Padding="12">
             <StackPanel Spacing="8" VerticalAlignment="Top">
-                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Appearance" />
+                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Performance" />
                 <Grid Margin="10,0,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <TextBlock
+                        Grid.Row="0"
+                        Grid.Column="0"
                         VerticalAlignment="Center"
+                        FontSize="12"
                         Foreground="{StaticResource ConceptTextBrush}"
-                        Text="Theme" />
-                    <ComboBox
-                        x:Name="ThemeSelector"
+                        Text="GPU clocks: graphics (20-series+)" />
+                    <ToggleSwitch
+                        x:Name="GpuLockGraphicsToggle"
+                        Grid.Row="0"
                         Grid.Column="1"
-                        MinWidth="220"
-                        HorizontalAlignment="Left"
-                        SelectionChanged="ThemeSelector_SelectionChanged" />
+                        Margin="12,-8,0,-8"
+                        MinWidth="0"
+                        Width="44"
+                        OnContent=""
+                        OffContent=""
+                        Toggled="GpuLockToggle_Toggled" />
+                    <TextBlock
+                        x:Name="GpuMaxGraphicsText"
+                        Grid.Row="0"
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource MutedTextStyle}"
+                        FontSize="11" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{StaticResource ConceptTextBrush}"
+                        Text="GPU clocks: memory (30-series+)" />
+                    <ToggleSwitch
+                        x:Name="GpuLockMemoryToggle"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Margin="12,-8,0,-8"
+                        MinWidth="0"
+                        Width="44"
+                        OnContent=""
+                        OffContent=""
+                        Toggled="GpuLockToggle_Toggled" />
+                    <TextBlock
+                        x:Name="GpuMaxMemoryText"
+                        Grid.Row="1"
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource MutedTextStyle}"
+                        FontSize="11" />
+                    <TextBlock
+                        Grid.Row="2"
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{StaticResource ConceptTextBrush}"
+                        Text="Llama memory mode" />
+                    <ToggleSwitch
+                        x:Name="LlamaMemoryToggle"
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        Margin="12,-8,0,-8"
+                        MinWidth="0"
+                        Width="44"
+                        OnContent=""
+                        OffContent=""
+                        Toggled="LlamaMemoryToggle_Toggled" />
+                    <TextBlock
+                        x:Name="LlamaMemoryModeText"
+                        Grid.Row="2"
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource MutedTextStyle}"
+                        FontSize="11" />
                 </Grid>
                 <TextBlock
-                    x:Name="SettingsStatusText"
+                    x:Name="GpuLockStatusText"
                     Margin="10,0,0,0"
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
-                    MinHeight="16"
                     TextWrapping="Wrap" />
+                <TextBlock
+                    Margin="10,0,0,0"
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    TextWrapping="Wrap"
+                    Text="Llama memory mode on: MoE experts load into system RAM, freeing VRAM for other services. Applies on next llama start." />
             </StackPanel>
         </local:GlassCard>
 
@@ -103,7 +179,7 @@
             RowSpacing="10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <local:GlassCard
                 Grid.Row="0"
@@ -135,76 +211,25 @@
             <local:GlassCard
                 Grid.Row="1"
                 Style="{StaticResource CardStyle}"
-                Padding="6"
-                VerticalAlignment="Stretch">
-                <StackPanel Spacing="2" VerticalAlignment="Top">
-                    <TextBlock Style="{StaticResource CardTitleStyle}" FontSize="14" Text="GPU Clock Lock" />
-                    <Grid Margin="10,0,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <TextBlock
-                            Grid.Row="0"
-                            Grid.Column="0"
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            Foreground="{StaticResource ConceptTextBrush}"
-                            Text="Graphics (20-series+)" />
-                        <ToggleSwitch
-                            x:Name="GpuLockGraphicsToggle"
-                            Grid.Row="0"
-                            Grid.Column="1"
-                            Margin="12,-8,0,-8"
-                            MinWidth="0"
-                            Width="44"
-                            OnContent=""
-                            OffContent=""
-                            Toggled="GpuLockToggle_Toggled" />
-                        <TextBlock
-                            x:Name="GpuMaxGraphicsText"
-                            Grid.Row="0"
-                            Grid.Column="2"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource MutedTextStyle}"
-                            FontSize="11" />
-                        <TextBlock
-                            Grid.Row="1"
-                            Grid.Column="0"
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            Foreground="{StaticResource ConceptTextBrush}"
-                            Text="Memory (30-series+)" />
-                        <ToggleSwitch
-                            x:Name="GpuLockMemoryToggle"
-                            Grid.Row="1"
-                            Grid.Column="1"
-                            Margin="12,-8,0,-8"
-                            MinWidth="0"
-                            Width="44"
-                            OnContent=""
-                            OffContent=""
-                            Toggled="GpuLockToggle_Toggled" />
-                        <TextBlock
-                            x:Name="GpuMaxMemoryText"
-                            Grid.Row="1"
-                            Grid.Column="2"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource MutedTextStyle}"
-                            FontSize="11" />
-                    </Grid>
+                Padding="12"
+                VerticalAlignment="Top">
+                <StackPanel Spacing="8" VerticalAlignment="Top">
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="Appearance" />
                     <TextBlock
-                        x:Name="GpuLockStatusText"
+                        Margin="10,0,0,0"
+                        Foreground="{StaticResource ConceptTextBrush}"
+                        Text="Theme" />
+                    <ComboBox
+                        x:Name="ThemeSelector"
+                        Margin="10,0,0,0"
+                        HorizontalAlignment="Stretch"
+                        SelectionChanged="ThemeSelector_SelectionChanged" />
+                    <TextBlock
+                        x:Name="SettingsStatusText"
                         Margin="10,0,0,0"
                         Style="{StaticResource MutedTextStyle}"
                         FontSize="12"
+                        MinHeight="16"
                         TextWrapping="Wrap" />
                 </StackPanel>
             </local:GlassCard>
