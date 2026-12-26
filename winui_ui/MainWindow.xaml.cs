@@ -336,6 +336,9 @@ public sealed partial class MainWindow : Window
         return PageContent.DesiredSize;
     }
 
+    private TaskCompletionSource<bool>? _setupTcs;
+    private SetupView? _setupView;
+
     private async void RootGrid_SetupLoaded(object sender, RoutedEventArgs e)
     {
         RootGrid.Loaded -= RootGrid_SetupLoaded;
@@ -346,28 +349,19 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            var view = new SetupView();
-            view.Initialize(this, _settingsStore, _settings);
-            var dialog = new ContentDialog
-            {
-                XamlRoot = RootGrid.XamlRoot,
-                Title = "First-Time Setup",
-                Content = view,
-                PrimaryButtonText = "Continue",
-                CloseButtonText = "Exit",
-                DefaultButton = ContentDialogButton.Primary,
-                RequestedTheme = RootGrid.RequestedTheme
-            };
-            dialog.PrimaryButtonClick += (_, args) =>
-            {
-                if (!view.Save())
-                {
-                    args.Cancel = true;
-                }
-            };
+            _setupView = new SetupView();
+            _setupView.Initialize(this, _settingsStore, _settings);
+            SetupViewHost.Child = _setupView;
 
-            var result = await dialog.ShowAsync();
-            if (result == ContentDialogResult.Primary)
+            var tcs = new TaskCompletionSource<bool>();
+            _setupTcs = tcs;
+            SetupOverlay.Visibility = Visibility.Visible;
+
+            var confirmed = await tcs.Task;
+            SetupViewHost.Child = null;
+            _setupView = null;
+
+            if (confirmed)
             {
                 SettingsPageView.RefreshPaths();
                 return;
@@ -379,6 +373,29 @@ public sealed partial class MainWindow : Window
         {
             SettingsPageView.SetStatus($"Could not open setup: {ex.Message}");
         }
+    }
+
+    private void SetupContinueButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_setupView != null && !_setupView.Save())
+        {
+            return; // Save failed; status is shown inside the SetupView.
+        }
+        CompleteSetup(true);
+    }
+
+    private void SetupExitButton_Click(object sender, RoutedEventArgs e) => CompleteSetup(false);
+
+    private void SetupCard_Tapped(object sender, TappedRoutedEventArgs e) => e.Handled = true;
+
+    private void SetupOverlay_Tapped(object sender, TappedRoutedEventArgs e) => CompleteSetup(false);
+
+    private void CompleteSetup(bool result)
+    {
+        SetupOverlay.Visibility = Visibility.Collapsed;
+        var tcs = _setupTcs;
+        _setupTcs = null;
+        tcs?.TrySetResult(result);
     }
 
     private bool TrySetAcrylicBackdrop()
@@ -732,6 +749,12 @@ public sealed partial class MainWindow : Window
         // then the tools dropdown / notification center overlays.
         if (e.Key == Windows.System.VirtualKey.Escape)
         {
+            if (SetupOverlay.Visibility == Visibility.Visible)
+            {
+                CompleteSetup(false);
+                e.Handled = true;
+                return;
+            }
             if (ConfirmOverlay.Visibility == Visibility.Visible)
             {
                 CompleteConfirm(false);

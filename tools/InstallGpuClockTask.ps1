@@ -9,8 +9,8 @@
 
 $ErrorActionPreference = 'Stop'
 
-$RepoRoot   = 'C:\DEV\Custom Programs\AI Workflow Center'
-$ScriptPath = Join-Path $RepoRoot 'tools\GpuClockLock.ps1'
+$RepoRoot   = Split-Path $PSScriptRoot -Parent
+$ScriptPath = Join-Path $PSScriptRoot 'GpuClockLock.ps1'
 $TaskName   = 'AIWorkflowCenter GPU Clock Lock'
 $LogPath    = Join-Path $env:TEMP 'InstallGpuClockTask.log'
 
