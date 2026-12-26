@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Management;
 using System.Net.Http;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Dispatching;
@@ -55,12 +54,6 @@ public sealed class ServiceController : IDisposable
             new[] { "http://127.0.0.1:8880/docs" },
             180),
     };
-
-    private const string SampleScript =
-        "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine } | " +
-        "ForEach-Object { \"$($_.ProcessId)`t$($_.WorkingSetSize)`t" +
-        "$([math]::Round(($_.KernelModeTime+$_.UserModeTime)/10000000,3))`t" +
-        "$($_.CommandLine)\" }";
 
     internal static readonly HttpClient Http = new()
     {
@@ -817,8 +810,7 @@ public sealed class ServiceController : IDisposable
 
     private async Task SampleUsageAsync()
     {
-        var output = await RunPowerShellAsync(SampleScript, 20);
-        var samples = ParseSampleOutput(output);
+        var samples = await GetProcessSamplesAsync();
         var now = DateTime.UtcNow;
         var result = new Dictionary<string, ServiceUsage>();
         var statusUpdates = new List<(string Key, string State)>();
@@ -1079,38 +1071,54 @@ public sealed class ServiceController : IDisposable
         }
     }
 
+    private sealed record ProcessSample(long WorkingSet, double CpuSeconds, string CommandLine);
+
     private static readonly SemaphoreSlim ScanGate = new(1, 1);
 
-    private static async Task<string> RunPowerShellAsync(string script, int timeoutSeconds)
+    /// <summary>
+    /// Enumerates all processes with command lines via WMI (System.Management),
+    /// replacing the previous powershell.exe subprocess approach. Runs on a
+    /// thread-pool thread since WMI queries are synchronous and can take
+    /// 100-300ms. Serialized through ScanGate to avoid concurrent WMI queries.
+    /// </summary>
+    private static async Task<Dictionary<int, ProcessSample>> GetProcessSamplesAsync()
     {
         await ScanGate.WaitAsync();
         try
         {
-            var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-            var startInfo = new ProcessStartInfo
+            return await Task.Run(() =>
             {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -EncodedCommand {encoded}",
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-            using var process = Process.Start(startInfo)!;
-            var outputTask = process.StandardOutput.ReadToEndAsync();
-            _ = process.StandardError.ReadToEndAsync();
-            var exitTask = process.WaitForExitAsync();
-            var finished = await Task.WhenAny(exitTask, Task.Delay(timeoutSeconds * 1000));
-            if (finished != exitTask)
-            {
-                try { process.Kill(true); } catch (Exception ex) { Debug.WriteLine($"PowerShell kill: {ex.Message}"); }
-                return string.Empty;
-            }
-            return await outputTask;
+                var result = new Dictionary<int, ProcessSample>();
+                using var searcher = new ManagementObjectSearcher(
+                    "SELECT ProcessId, WorkingSetSize, KernelModeTime, UserModeTime, CommandLine " +
+                    "FROM Win32_Process WHERE CommandLine IS NOT NULL");
+                foreach (var obj in searcher.Get())
+                {
+                    try
+                    {
+                        var pid = Convert.ToInt32(obj["ProcessId"]);
+                        var workingSet = obj["WorkingSetSize"] != null
+                            ? Convert.ToInt64(obj["WorkingSetSize"]) : 0L;
+                        var kernelTime = obj["KernelModeTime"] != null
+                            ? Convert.ToUInt64(obj["KernelModeTime"]) : 0UL;
+                        var userTime = obj["UserModeTime"] != null
+                            ? Convert.ToUInt64(obj["UserModeTime"]) : 0UL;
+                        var commandLine = obj["CommandLine"]?.ToString() ?? "";
+                        var cpuSeconds = (kernelTime + userTime) / 10_000_000.0;
+                        result[pid] = new ProcessSample(workingSet, cpuSeconds, commandLine);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"GetProcessSamples: skipped process: {ex.Message}");
+                    }
+                }
+                return result;
+            });
         }
-        catch
+        catch (Exception ex)
         {
-            return string.Empty;
+            Debug.WriteLine($"GetProcessSamples: {ex.Message}");
+            return new Dictionary<int, ProcessSample>();
         }
         finally
         {
@@ -1118,36 +1126,9 @@ public sealed class ServiceController : IDisposable
         }
     }
 
-    private sealed record ProcessSample(long WorkingSet, double CpuSeconds, string CommandLine);
-
-    private static Dictionary<int, ProcessSample> ParseSampleOutput(string output)
-    {
-        var result = new Dictionary<int, ProcessSample>();
-        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var parts = line.Split('\t');
-            if (parts.Length < 4 || !int.TryParse(parts[0], out var pid))
-            {
-                continue;
-            }
-            if (!long.TryParse(parts[1], out var workingSet))
-            {
-                continue;
-            }
-            if (!double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var cpuSeconds) &&
-                !double.TryParse(parts[2], NumberStyles.Float, CultureInfo.CurrentCulture, out cpuSeconds))
-            {
-                continue;
-            }
-            result[pid] = new ProcessSample(workingSet, cpuSeconds, string.Join('\t', parts[3..]));
-        }
-        return result;
-    }
-
     private static async Task<List<int>> FindPidsAsync(string[] patterns)
     {
-        var output = await RunPowerShellAsync(SampleScript, 20);
-        var samples = ParseSampleOutput(output);
+        var samples = await GetProcessSamplesAsync();
         return samples
             .Where(pair => patterns.Any(pattern =>
                 pair.Value.CommandLine.Contains(pattern, StringComparison.OrdinalIgnoreCase)))
