@@ -9,16 +9,78 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.9.1a (beta)";
+    public const string Version = "v0.9.12a (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
-        ("v0.9.1a (beta)", new[]
+        ("v0.9.12a (beta)", new[]
+        {
+            "Desktop launcher: 'Launch AI Workflow Center.bat' in the repo root plus a desktop shortcut builds and launches whatever branch is currently checked out — no git pull, works on any branch",
+            "Clean activity log on startup: the previous session's launcher-activity.log is archived to Logs/Backup_logs/launcher-activity_NNNN.log at launch, so the dashboard activity feed starts empty every session (even after a kill or crash)",
+        }),
+        ("v0.9.11a (beta)", new[]
+        {
+            "Window position persists across sessions: the app remembers where you left it — saved on close, restored on launch, clamped so the title bar stays reachable if the monitor layout changed",
+        }),
+        ("v0.9.10a (beta)", new[]
+        {
+            "Data Viewer: new Recent images card with the last 10 loaded images, persisted across restarts — click a thumbnail to load it, and the zoom overlay cycles through the recents",
+            "Image Extractor restructured into three cards: progress bar and status in the main card, a separate terminal-style extraction feed, and an images card that fills with thumbnails one by one as they extract and expands to the bottom of the window",
+            "Fixed: Voice Cloning and Voice Isolator output text now clears on each new run instead of accumulating, and extracted thumbnails appear immediately (the script reports the .exr name but writes .png)",
+        }),
+        ("v0.9.9a (beta)", new[]
+        {
+            "UI polish: gauges anchored to the bottom corners of the service cards (CPU gauge lines up with the title, GPU gauge with the buttons), app-wide indent for text under card titles, sharper card corners and slimmer toggle switches",
+            "GPU clock lock toggles now show the live-queried maximum clock speeds in their flavor text",
+        }),
+        ("v0.9.8a (beta)", new[]
+        {
+            "Slimmer layout: smaller service cards, gauges in fixed slots so they never shift between cards, slimmer feeds, graph and logs, tighter card spacing — the window fits without scrollbars",
+        }),
+        ("v0.9.7b (beta)", new[]
+        {
+            "Fixed: Settings layout after the GPU clock lock card — GPU card moved under the Actions card, toggles slimmed down and card widths matched to the other pages",
+        }),
+        ("v0.9.7a (beta)", new[]
         {
             "GPU clock lock: Settings toggles for graphics and memory clocks (remembered across restarts) pin the GPU to its maximum clocks while any service runs and revert when the last service stops",
             "Clock locking runs through a one-time administrator scheduled task (tools\\InstallGpuClockTask.ps1 + tools\\GpuClockLock.ps1), so the app itself never runs elevated and drag-and-drop keeps working",
+        }),
+        ("v0.9.6a (beta)", new[]
+        {
+            "New Voice Isolator tool: drop in an audio clip and clean it with an ffmpeg filter chain (high-pass rumble removal, afftdn denoise, compression) — for noisy voice recordings",
+        }),
+        ("v0.9.5a (beta)", new[]
+        {
+            "Tools cards gained hover and click states: hovering turns the border the icon's color, clicking flashes the whole card blue",
+            "Service cards are properly square again, and cloned-voice test samples are exported to a separate Samples folder",
+        }),
+        ("v0.9.4a (beta)", new[]
+        {
+            "Drag & drop zones: dotted squares with icons on the Data Viewer (drop images) and Image Extractor (drop a folder) so it is clear where to drop files",
+            "New Voice Cloning tool: drop a reference clip, name it and clone the voice through the Chatterbox server — mood (exaggeration) and style (cfg weight) sliders, optional test line with playback, output saved to Voice_outputs",
+        }),
+        ("v0.9.3a (beta)", new[]
+        {
+            "New Chatterbox TTS service as the fourth service: own dashboard and Services page cards, control buttons, telemetry graph and gauges, path selector in Settings and setup-wizard detection",
+            "Launch tiles rearranged into a 2×2 grid next to the service cards — LLM stack, ComfyUI, Everything, plus Restart all when every service runs; gauges shrunk so four cards fit side by side",
+            "Fixed: live tail feeds scale with their parent cards again, and double-clicking a feed line copies it",
+        }),
+        ("v0.9.2a (beta)", new[]
+        {
+            "Tool pages restructured into glass card containers with the controls separated from the outputs",
+            "Live feeds gained a darker terminal-style inset inside their glass cards with color-coded messages (white neutral, red error, orange warning, green success)",
+            "Banner notifications for tool outcomes; the banner slot is always reserved so notices never displace or overlap other content",
+            "Data Viewer metadata parser now resolves full ComfyUI workflow link chains",
+            "Startup errors that the services tolerate no longer fire error banners — only errors after startup or a total startup failure notify",
+        }),
+        ("v0.9.1a (beta)", new[]
+        {
+            "New Tools suite: overview page with app-icon cards plus a sidebar submenu — Data Viewer (AI metadata from images), Image Extractor (EXR to 16-bit PNG via the local Python engine) and Diagnostics",
+            "In-window zoom overlay for images: scroll wheel and arrow keys cycle through images, click or Esc closes",
+            "Card borders lightened and made uniform across all pages (no more flicker when switching pages), and the full version changelog back to v2 added to the files",
         }),
         ("v0.9.0a (beta)", new[]
         {
