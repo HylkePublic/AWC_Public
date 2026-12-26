@@ -24,15 +24,11 @@ public sealed partial class MainWindow : Window
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
-    private readonly Flyout _toolsFlyout = new();
-    private Border _toolsBorder = null!;
     private readonly DispatcherTimer _toolsHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _toolsPollTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
-    private bool _toolsFlyoutOpen;
+    private bool _toolsOverlayOpen;
     private bool _hoveringTools;
-    private readonly Flyout _bellFlyout = new();
     private readonly StackPanel _bellList = new() { Spacing = 8 };
-    private Border _bellBorder = null!;
     private AppSettings _settings = new();
     private bool _useAcrylic = true;
     private bool _isLightTheme;
@@ -60,29 +56,16 @@ public sealed partial class MainWindow : Window
                 Tag = tag,
                 Style = (Style)Application.Current.Resources["ToolMenuItemStyle"],
             };
-            item.Click += ToolFlyoutItem_Click;
+            item.Click += ToolMenuItem_Click;
             toolsPanel.Children.Add(item);
         }
-        _toolsBorder = CreateGlassPopup(toolsPanel, new Thickness(0, 8, 0, 0), new Thickness(8));
-        _toolsFlyout.Content = _toolsBorder;
-        _toolsFlyout.FlyoutPresenterStyle = (Style)Application.Current.Resources["BellFlyoutPresenterStyle"];
-        _toolsFlyout.Opened += (_, _) =>
-        {
-            _toolsFlyoutOpen = true;
-            _toolsPollTimer.Start();
-            ApplyGlassPopupTheme(_toolsBorder);
-        };
-        _toolsFlyout.Closed += (_, _) =>
-        {
-            _toolsFlyoutOpen = false;
-            _toolsPollTimer.Stop();
-        };
+        ToolsOverlay.Content = toolsPanel;
         _toolsHoverTimer.Tick += (_, _) =>
         {
             _toolsHoverTimer.Stop();
-            if (_hoveringTools && !_toolsFlyoutOpen)
+            if (_hoveringTools && !_toolsOverlayOpen)
             {
-                _toolsFlyout.ShowAt(ToolsNavButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.Bottom });
+                OpenToolsOverlay();
             }
         };
         _toolsPollTimer.Tick += (_, _) => ToolsPollTick();
@@ -97,20 +80,22 @@ public sealed partial class MainWindow : Window
         var bellPanel = new StackPanel { Spacing = 6 };
         bellPanel.Children.Add(bellHeader);
         bellPanel.Children.Add(new ScrollViewer { MaxHeight = 360, Width = 340, Content = _bellList });
-        // Glass-card container shared by both popups (bell + tools): gradient
-        // glass border, shell-derived fill blended toward white so the popup
-        // matches the brightness of the in-app cards, panel overlay inside.
-        _bellBorder = CreateGlassPopup(bellPanel, new Thickness(0, 8, 10, 0), new Thickness(14));
-        _bellFlyout.Content = _bellBorder;
-        _bellFlyout.FlyoutPresenterStyle = (Style)Application.Current.Resources["BellFlyoutPresenterStyle"];
-        _bellFlyout.Opened += (_, _) =>
-        {
-            ApplyGlassPopupTheme(_bellBorder);
-            RebuildBellList();
-        };
+        BellOverlay.Content = bellPanel;
         NoticeHub.UnseenChanged += OnUnseenChanged;
         UpdateBellTint();
         RootGrid.KeyDown += RootGrid_KeyDown;
+        RootGrid.PointerPressed += RootGrid_PointerPressed;
+        RootGrid.SizeChanged += (_, _) =>
+        {
+            if (_toolsOverlayOpen)
+            {
+                PositionToolsOverlay();
+            }
+            if (BellOverlay.Visibility == Visibility.Visible)
+            {
+                PositionBellOverlay();
+            }
+        };
         RootGrid.Loaded += RootGrid_Loaded;
         RootGrid.Loaded += RootGrid_SetupLoaded;
         PageHostScroll.SizeChanged += (_, _) => UpdatePageHeights();
@@ -579,18 +564,86 @@ public sealed partial class MainWindow : Window
 
     private void BellButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_bellFlyout.IsOpen)
+        if (BellOverlay.Visibility == Visibility.Visible)
         {
-            _bellFlyout.Hide();
+            CloseBellOverlay();
         }
         else
         {
             // Opening the notification center marks everything as seen.
             NoticeHub.MarkAllSeen();
-            // Anchor to the rightmost caption button so the card's right edge
-            // aligns with the window's right edge (minus its margin).
-            _bellFlyout.ShowAt(CloseButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
+            RebuildBellList();
+            PositionBellOverlay();
+            BellOverlay.Visibility = Visibility.Visible;
+            CloseToolsOverlay();
         }
+    }
+
+    private void CloseBellOverlay() => BellOverlay.Visibility = Visibility.Collapsed;
+
+    private void PositionBellOverlay()
+    {
+        // Right-aligned under the top bar with a 10px margin from the window's
+        // right edge, mirroring the old flyout placement.
+        Canvas.SetLeft(BellOverlay, Math.Max(0, RootGrid.ActualWidth - BellOverlay.Width - 10));
+        Canvas.SetTop(BellOverlay, 8);
+    }
+
+    private void OpenToolsOverlay()
+    {
+        PositionToolsOverlay();
+        ToolsOverlay.Visibility = Visibility.Visible;
+        _toolsOverlayOpen = true;
+        _toolsPollTimer.Start();
+        CloseBellOverlay();
+    }
+
+    private void CloseToolsOverlay()
+    {
+        if (!_toolsOverlayOpen)
+        {
+            return;
+        }
+        ToolsOverlay.Visibility = Visibility.Collapsed;
+        _toolsOverlayOpen = false;
+        _toolsPollTimer.Stop();
+    }
+
+    private void PositionToolsOverlay()
+    {
+        // Left-aligned with the Tools tab, 8px below the top bar. The overlay
+        // canvas lives in the row below the bar, so its origin is the bar's
+        // bottom edge.
+        var pos = ToolsNavButton.TransformToVisual(OverlayCanvas)
+            .TransformPoint(new Windows.Foundation.Point(0, ToolsNavButton.ActualHeight));
+        Canvas.SetLeft(ToolsOverlay, pos.X);
+        Canvas.SetTop(ToolsOverlay, pos.Y + 8);
+    }
+
+    /// <summary>
+    /// Click-outside dismiss for the notification center: any press that is not
+    /// on the bell button itself (its Click toggles) or inside the overlay card
+    /// closes it. Clicks pass through the empty overlay canvas to the page.
+    /// </summary>
+    private void RootGrid_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (BellOverlay.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+        for (var current = e.OriginalSource as DependencyObject; current != null;
+             current = VisualTreeHelper.GetParent(current))
+        {
+            if (current == BellOverlay || current == BellButton)
+            {
+                return;
+            }
+            if (current == RootGrid)
+            {
+                break;
+            }
+        }
+        CloseBellOverlay();
     }
 
     private void OnUnseenChanged() => DispatcherQueue.TryEnqueue(UpdateBellTint);
@@ -607,44 +660,6 @@ public sealed partial class MainWindow : Window
             NoticeKind.Success => (Brush)Application.Current.Resources["TelemetryGoodBrush"],
             _ => (Brush)Application.Current.Resources["ConceptMutedBrush"],
         };
-    }
-
-    /// <summary>
-    /// Glass-card container shared by the popup flyouts (bell + tools): gradient
-    /// glass border, shell-derived fill blended toward white so the popup matches
-    /// the brightness of the in-app cards, panel overlay inside.
-    /// </summary>
-    private static Border CreateGlassPopup(FrameworkElement content, Thickness margin, Thickness padding)
-    {
-        var outer = new Border
-        {
-            Margin = margin,
-            BorderBrush = (Brush)Application.Current.Resources["ConceptGlassBorderBrush"],
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Child = new Border
-            {
-                Background = (Brush)Application.Current.Resources["ConceptPanelBrush"],
-                CornerRadius = new CornerRadius(7),
-                Padding = padding,
-                Child = content,
-            },
-        };
-        ApplyGlassPopupTheme(outer);
-        return outer;
-    }
-
-    /// <summary>
-    /// Re-derives a popup's fill from the current theme's shell brush, blended
-    /// toward white so it reads at card brightness instead of near-black.
-    /// Called on every open so theme switches are picked up.
-    /// </summary>
-    private static void ApplyGlassPopupTheme(Border outer)
-    {
-        if (Application.Current.Resources["ConceptShellBrush"] is not SolidColorBrush shell) return;
-        var c = shell.Color;
-        byte Mix(byte v) => (byte)(v + (255 - v) * 0.10);
-        outer.Background = new SolidColorBrush(ColorHelper.FromArgb(235, Mix(c.R), Mix(c.G), Mix(c.B)));
     }
 
     private static SolidColorBrush ToSolidBrush(uint argb) => new(ColorHelper.FromArgb(
@@ -706,6 +721,16 @@ public sealed partial class MainWindow : Window
 
     private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        // Escape dismisses the in-window overlays (tools dropdown, notification
+        // center) before anything else sees it.
+        if (e.Key == Windows.System.VirtualKey.Escape &&
+            (_toolsOverlayOpen || BellOverlay.Visibility == Visibility.Visible))
+        {
+            CloseToolsOverlay();
+            CloseBellOverlay();
+            e.Handled = true;
+            return;
+        }
         // Safety net: Alt+F4 closes the window even if the collapsed title bar
         // ever swallows the native system handling.
         if (e.Key == Windows.System.VirtualKey.F4 &&
@@ -805,6 +830,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        CloseToolsOverlay();
+        CloseBellOverlay();
         ShowPage(page);
         SetActiveNavButton(button);
     }
@@ -815,11 +842,11 @@ public sealed partial class MainWindow : Window
         SetActiveNavButton(ToolsNavButton);
     }
 
-    private void ToolFlyoutItem_Click(object sender, RoutedEventArgs e)
+    private void ToolMenuItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button item && item.Tag?.ToString() is { } tool)
         {
-            _toolsFlyout.Hide();
+            CloseToolsOverlay();
             OnToolSelected(tool);
         }
     }
@@ -827,7 +854,7 @@ public sealed partial class MainWindow : Window
     private void ToolsTab_PointerEntered(object sender, PointerRoutedEventArgs e)
     {
         _hoveringTools = true;
-        if (!_toolsFlyoutOpen)
+        if (!_toolsOverlayOpen)
         {
             _toolsHoverTimer.Start();
         }
@@ -843,21 +870,18 @@ public sealed partial class MainWindow : Window
     {
         // Moving onto a neighboring tab cancels the tools dropdown immediately
         // so it never blocks the hover states of the buttons next to it.
-        if (_toolsFlyoutOpen)
-        {
-            _toolsFlyout.Hide();
-        }
+        CloseToolsOverlay();
     }
 
     /// <summary>
     /// While the tools dropdown is open, poll the physical cursor position and
-    /// close the flyout once the cursor leaves the tab + dropdown zone. An open
-    /// popup swallows the underlying window's pointer events, so event-based
-    /// tracking alone cannot see the cursor moving across the top bar.
+    /// close the overlay once the cursor leaves the tab + overlay card zone.
+    /// Kept (rather than pure event tracking) because the cursor can cross the
+    /// gap between the tab and the card without entering either.
     /// </summary>
     private void ToolsPollTick()
     {
-        if (!_toolsFlyoutOpen)
+        if (!_toolsOverlayOpen)
         {
             return;
         }
@@ -872,21 +896,46 @@ public sealed partial class MainWindow : Window
             return;
         }
         var scale = GetDpiForWindow(hwnd) / 96.0;
-        var pos = ToolsNavButton.TransformToVisual(RootGrid)
-            .TransformPoint(new Windows.Foundation.Point(0, 0));
-        var tabX = origin.X + pos.X * scale;
-        var tabY = origin.Y + pos.Y * scale;
-        var tabW = ToolsNavButton.ActualWidth * scale;
-        var tabH = ToolsNavButton.ActualHeight * scale;
-        var onTab = cursor.X >= tabX && cursor.X <= tabX + tabW &&
-            cursor.Y >= tabY && cursor.Y <= tabY + tabH;
-        // Generous zone below the tab covering the dropdown menu.
-        var inZone = cursor.X >= tabX - 12 * scale && cursor.X <= tabX + tabW + 260 * scale &&
-            cursor.Y >= tabY + tabH - 6 * scale && cursor.Y <= tabY + tabH + 380 * scale;
-        if (!onTab && !inZone)
+        if (!GetScreenRect(ToolsNavButton, origin, scale, out var tab))
         {
-            _toolsFlyout.Hide();
+            return;
         }
+        var onTab = cursor.X >= tab.Left && cursor.X <= tab.Right &&
+            cursor.Y >= tab.Top && cursor.Y <= tab.Bottom;
+        var inOverlay = false;
+        if (GetScreenRect(ToolsOverlay, origin, scale, out var overlay))
+        {
+            // Extend the zone upward to the tab's bottom edge so the gap
+            // between the tab and the card does not flicker the overlay shut.
+            inOverlay = cursor.X >= overlay.Left - 12 && cursor.X <= overlay.Right + 12 &&
+                cursor.Y >= tab.Bottom - 4 && cursor.Y <= overlay.Bottom + 12;
+        }
+        if (!onTab && !inOverlay)
+        {
+            CloseToolsOverlay();
+        }
+    }
+
+    /// <summary>Screen-space rect of an element, using the same client-origin +
+    /// DPI math as the cursor poll.</summary>
+    private bool GetScreenRect(FrameworkElement element, POINT origin, double scale, out RECT rect)
+    {
+        rect = default;
+        if (element.ActualWidth <= 0 || element.ActualHeight <= 0 ||
+            element.Visibility != Visibility.Visible)
+        {
+            return false;
+        }
+        var pos = element.TransformToVisual(RootGrid)
+            .TransformPoint(new Windows.Foundation.Point(0, 0));
+        rect = new RECT
+        {
+            Left = (int)(origin.X + pos.X * scale),
+            Top = (int)(origin.Y + pos.Y * scale),
+            Right = (int)(origin.X + (pos.X + element.ActualWidth) * scale),
+            Bottom = (int)(origin.Y + (pos.Y + element.ActualHeight) * scale),
+        };
+        return true;
     }
 
     [StructLayout(LayoutKind.Sequential)]

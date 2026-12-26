@@ -16,7 +16,7 @@
 
         <!-- Thick top menu bar merged into the window title bar (v0.10.0a layout):
              app name + version on the left, nav tabs with an accent underline for
-             the active page, Tools opens a dropdown flyout. The right padding keeps
+             the active page, Tools opens a dropdown overlay. The right padding keeps
              content clear of the system caption buttons (min/max/close); empty space
              is the drag region via SetTitleBar(TopMenuBar). -->
         <Grid
@@ -27,8 +27,10 @@
                  the active tab's edges, leaving a notch with only the page's own
                  layer stack (shell brush over acrylic) — an exact, wallpaper-
                  independent match that flows seamlessly into the page below.
-                 A MenuFlyout in Window.Resources crashes the pass-1 XAML compiler,
-                 so the Tools flyout is built in code-behind. -->
+                 The Tools dropdown and notification center are in-window overlays
+                 (OverlayCanvas below), not flyout popups: a flyout is a separate
+                 top-level window that cannot share this background, which made
+                 the popups render darker than the content cards. -->
             <Grid x:Name="BarBackground">
                 <Border
                     x:Name="BarPanelLeft"
@@ -281,6 +283,28 @@
                 </local:GlassCard>
             </StackPanel>
         </ScrollViewer>
+
+        <!-- In-window overlay host for the Tools dropdown and the notification
+             center. Rendered inside the window (not as flyout popups) so both
+             sit on the same background and use the exact same GlassCard style
+             as the content cards — pixel-identical glass. The canvas paints no
+             background itself, so clicks pass through to the page except on the
+             overlay cards. Positioned from code-behind (Canvas.Left/Top). -->
+        <Canvas x:Name="OverlayCanvas" Grid.Row="1">
+            <local:GlassCard
+                x:Name="ToolsOverlay"
+                Padding="8"
+                Canvas.ZIndex="40"
+                Style="{StaticResource CardStyle}"
+                Visibility="Collapsed" />
+            <local:GlassCard
+                x:Name="BellOverlay"
+                Width="370"
+                Padding="14"
+                Canvas.ZIndex="40"
+                Style="{StaticResource CardStyle}"
+                Visibility="Collapsed" />
+        </Canvas>
 
         <local:ZoomOverlay
             x:Name="PageZoomOverlay"

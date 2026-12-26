@@ -440,12 +440,6 @@
             <!-- Bell flyout presenter: fully transparent chrome so only the
                  glass-card content border is visible (the default presenter
                  paints a solid gray frame with padding around the content). -->
-            <Style x:Key="BellFlyoutPresenterStyle" TargetType="FlyoutPresenter">
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Padding" Value="0" />
-            </Style>
-
             <!-- Tools dropdown menu item: flat row, hover = soft white wash +
                  accent text, matching the top-bar hover language. -->
             <Style x:Key="ToolMenuItemStyle" TargetType="Button">
