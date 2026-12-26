@@ -9,12 +9,16 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.10.3c (beta)";
+    public const string Version = "v0.10.3d (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.3d (beta)", new[]
+        {
+            "First-time setup can now be skipped: continuing with unset service paths remembers the skip (setup_skipped in User_config.txt) so the setup screen only appears on the first launch — paths can be filled in later via Settings",
+        }),
         ("v0.10.3c (beta)", new[]
         {
             "Security & quality audit batch: telemetry now uses native WMI instead of spawning powershell.exe every 2 seconds (measured ~6.7x faster sampling)",

@@ -377,9 +377,15 @@ public sealed partial class MainWindow : Window
 
     private void SetupContinueButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_setupView != null && !_setupView.Save())
+        if (_setupView != null)
         {
-            return; // Save failed; status is shown inside the SetupView.
+            // Continuing while paths are still unset counts as a skip; remember
+            // it so the setup screen does not reappear on every launch.
+            _settings.SetupSkipped = _settings.RequiresSetup;
+            if (!_setupView.Save())
+            {
+                return; // Save failed; status is shown inside the SetupView.
+            }
         }
         CompleteSetup(true);
     }

@@ -18,16 +18,18 @@ public sealed class AppSettings
     public bool GpuLockGraphics { get; set; }
     public bool GpuLockMemory { get; set; }
     public bool LlamaCpuMoe { get; set; } = true;
+    public bool SetupSkipped { get; set; }
     public int WindowX { get; set; } = int.MinValue;
     public int WindowY { get; set; } = int.MinValue;
 
     public bool HasWindowPosition => WindowX != int.MinValue && WindowY != int.MinValue;
 
     public bool RequiresSetup =>
-        !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("llama_bat")) ||
+        !SetupSkipped &&
+        (!ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("llama_bat")) ||
         !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("openwebui_bat")) ||
         !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("comfy_bat")) ||
-        !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("chatterbox_bat"));
+        !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("chatterbox_bat")));
 
     public string GetEffectiveServicePath(string key)
     {
@@ -113,6 +115,7 @@ public sealed class SettingsStore
             GpuLockGraphics = GetValue(values, "gpu_lock_graphics", "false") == "true",
             GpuLockMemory = GetValue(values, "gpu_lock_memory", "false") == "true",
             LlamaCpuMoe = GetValue(values, "llama_cpu_moe", "true") == "true",
+            SetupSkipped = GetValue(values, "setup_skipped", "false") == "true",
             WindowX = int.TryParse(GetValue(values, "window_x", string.Empty), out var windowX) ? windowX : int.MinValue,
             WindowY = int.TryParse(GetValue(values, "window_y", string.Empty), out var windowY) ? windowY : int.MinValue
         };
@@ -131,6 +134,7 @@ public sealed class SettingsStore
         Upsert(lines, "gpu_lock_graphics", settings.GpuLockGraphics ? "true" : "false");
         Upsert(lines, "gpu_lock_memory", settings.GpuLockMemory ? "true" : "false");
         Upsert(lines, "llama_cpu_moe", settings.LlamaCpuMoe ? "true" : "false");
+        Upsert(lines, "setup_skipped", settings.SetupSkipped ? "true" : "false");
         if (settings.HasWindowPosition)
         {
             Upsert(lines, "window_x", settings.WindowX.ToString());
