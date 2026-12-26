@@ -19,7 +19,7 @@ public static class AppVersion
         {
             "Window position now saves the live window rect at close, so the app reopens exactly where it was closed — previously interactive title-bar drags could leave the saved position stale",
             "Tools dropdown no longer blocks hover on the neighboring top-bar buttons: a cursor poll closes it once the pointer leaves the tab + dropdown zone, and hovering another tab closes it instantly",
-            "Command input under the service log now suggests the built-in commands while typing (Tab completes, arrow keys navigate, click picks) — and chatterbox was added as a start/stop command target",
+            "Command input under the service log now shows the closest built-in command as an inline ghost suggestion in the field while typing (Tab or Right-arrow accepts it) — and chatterbox was added as a start/stop command target",
             "Notification banner moved next to the page title into the empty space there and made slightly taller; pages gain the vertical space the old banner row used",
         }),
         ("v0.10.0b (beta)", new[]

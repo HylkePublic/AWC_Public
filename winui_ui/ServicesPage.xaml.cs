@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Windows.System;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 namespace AIWorkflowCenter.WinUI;
 
@@ -24,7 +27,7 @@ public sealed partial class ServicesPage : UserControl
     };
 
     private readonly DispatcherTimer _tailTimer;
-    private readonly DispatcherTimer _suggestHideTimer;
+    private string? _ghostSuggestion;
     private ServiceController? _controller;
     private SettingsStore? _store;
     private LogTail? _tail;
@@ -57,16 +60,8 @@ public sealed partial class ServicesPage : UserControl
         InitializeComponent();
         _tailTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _tailTimer.Tick += (_, _) => PollTail();
-        _suggestHideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
-        _suggestHideTimer.Tick += (_, _) => HideSuggestions();
         CommandInput.TextChanged += CommandInput_TextChanged;
-        CommandInput.GotFocus += CommandInput_GotFocus;
-        CommandInput.LostFocus += CommandInput_LostFocus;
-        CommandSuggestList.GotFocus += (_, _) => _suggestHideTimer.Stop();
-        // Set in code-behind: IsItemClickEnabled in XAML crashes the pass-1
-        // XamlCompiler (silent exit 1) in WindowsAppSDK 1.8.260224000.
-        CommandSuggestList.IsItemClickEnabled = true;
-        CommandSuggestList.ItemClick += CommandSuggestList_ItemClick;
+        CommandInput.SelectionChanged += CommandInput_SelectionChanged;
     }
 
     public void Initialize(Window owner, ServiceController controller, SettingsStore store, AppSettings settings)
@@ -178,89 +173,77 @@ public sealed partial class ServicesPage : UserControl
 
     private void CommandInput_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        var panelOpen = CommandSuggestPanel.Visibility == Visibility.Visible &&
-            CommandSuggestList.Items.Count > 0;
         if (e.Key == VirtualKey.Enter)
         {
-            HideSuggestions();
+            HideGhost();
             RunCommand();
         }
         else if (e.Key == VirtualKey.Escape)
         {
-            HideSuggestions();
+            HideGhost();
         }
-        else if (e.Key == VirtualKey.Tab && panelOpen)
+        else if (e.Key == VirtualKey.Tab && _ghostSuggestion != null)
         {
             e.Handled = true;
-            var index = CommandSuggestList.SelectedIndex >= 0 ? CommandSuggestList.SelectedIndex : 0;
-            CompleteSuggestion(CommandSuggestList.Items[index].ToString()!);
+            AcceptGhost();
         }
-        else if (e.Key == VirtualKey.Down && panelOpen)
+        else if (e.Key == VirtualKey.Right && _ghostSuggestion != null &&
+                 CommandInput.SelectionStart == CommandInput.Text.Length)
         {
             e.Handled = true;
-            CommandSuggestList.SelectedIndex = Math.Min(CommandSuggestList.SelectedIndex + 1, CommandSuggestList.Items.Count - 1);
-        }
-        else if (e.Key == VirtualKey.Up && panelOpen)
-        {
-            e.Handled = true;
-            CommandSuggestList.SelectedIndex = Math.Max(CommandSuggestList.SelectedIndex - 1, 0);
+            AcceptGhost();
         }
     }
 
-    private void CommandInput_TextChanged(object sender, TextChangedEventArgs e) => RefreshSuggestions();
+    private void CommandInput_TextChanged(object sender, TextChangedEventArgs e) => RefreshGhost();
 
-    private void CommandInput_GotFocus(object sender, RoutedEventArgs e) => RefreshSuggestions(showAllWhenEmpty: true);
+    private void CommandInput_SelectionChanged(object sender, RoutedEventArgs e) => RefreshGhost();
 
-    private void CommandInput_LostFocus(object sender, RoutedEventArgs e) => _suggestHideTimer.Start();
-
-    private void CommandSuggestList_ItemClick(object sender, ItemClickEventArgs e)
+    private void AcceptGhost()
     {
-        if (e.ClickedItem is string suggestion)
+        if (_ghostSuggestion == null)
         {
-            CompleteSuggestion(suggestion);
-            HideSuggestions();
+            return;
         }
-    }
-
-    private void CompleteSuggestion(string suggestion)
-    {
-        CommandInput.Text = suggestion + " ";
+        CommandInput.Text = _ghostSuggestion + " ";
         CommandInput.Select(CommandInput.Text.Length, 0);
-        CommandInput.Focus(FocusState.Programmatic);
-        RefreshSuggestions();
+        RefreshGhost();
     }
 
-    private void RefreshSuggestions(bool showAllWhenEmpty = false)
+    private void HideGhost()
     {
-        var text = CommandInput.Text.TrimStart();
-        List<string> matches;
-        if (text.Length == 0)
+        _ghostSuggestion = null;
+        CommandGhost.Visibility = Visibility.Collapsed;
+    }
+
+    private void RefreshGhost()
+    {
+        var text = CommandInput.Text;
+        _ghostSuggestion = null;
+        if (text.Length > 0 && CommandInput.SelectionStart == text.Length)
         {
-            matches = showAllWhenEmpty ? CommandSuggestions.ToList() : new List<string>();
-        }
-        else
-        {
-            matches = CommandSuggestions
+            // Closest match: shortest suggestion starting with the typed text.
+            _ghostSuggestion = CommandSuggestions
                 .Where(s => s.StartsWith(text, StringComparison.OrdinalIgnoreCase) &&
-                            !s.Equals(text.TrimEnd(), StringComparison.OrdinalIgnoreCase))
-                .ToList();
+                            !s.Equals(text, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(s => s.Length)
+                .FirstOrDefault();
         }
-        CommandSuggestList.Items.Clear();
-        foreach (var m in matches)
+        CommandGhost.Inlines.Clear();
+        if (_ghostSuggestion == null)
         {
-            CommandSuggestList.Items.Add(m);
+            CommandGhost.Visibility = Visibility.Collapsed;
+            return;
         }
-        CommandSuggestPanel.Visibility = matches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (matches.Count > 0)
+        // Transparent prefix run lets the TextBox's own text show through;
+        // the muted remainder run renders the completion inline in the field.
+        CommandGhost.Inlines.Add(new Run { Text = text, Foreground = new SolidColorBrush(Colors.Transparent) });
+        CommandGhost.Inlines.Add(new Run
         {
-            CommandSuggestList.SelectedIndex = 0;
-        }
-    }
-
-    private void HideSuggestions()
-    {
-        _suggestHideTimer.Stop();
-        CommandSuggestPanel.Visibility = Visibility.Collapsed;
+            Text = _ghostSuggestion.Substring(text.Length),
+            Foreground = (Brush)Application.Current.Resources["ConceptMutedBrush"],
+        });
+        CommandGhost.Visibility = Visibility.Visible;
     }
 
     private void SendCommandButton_Click(object sender, RoutedEventArgs e)

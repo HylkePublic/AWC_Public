@@ -96,38 +96,31 @@
                     </StackPanel>
                 </Grid>
                 <local:LogFeedView Grid.Row="1" x:Name="LogFeed" Margin="10,0,0,0" />
-                <!-- Command completion suggestions: overlaid at the bottom of the
-                     log feed, just above the command input, while typing. -->
-                <Border
-                    x:Name="CommandSuggestPanel"
-                    Grid.Row="1"
-                    Margin="10,0,0,6"
-                    Padding="6"
-                    MinWidth="280"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Bottom"
-                    Background="{StaticResource ConceptSolidBrush}"
-                    BorderBrush="{StaticResource ConceptGlassBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="6"
-                    Visibility="Collapsed">
-                    <ListView
-                        x:Name="CommandSuggestList"
-                        MaxHeight="200"
-                        Background="Transparent"
-                        BorderThickness="0" />
-                </Border>
                 <Grid Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBox
-                        x:Name="CommandInput"
-                        Grid.Column="0"
-                        VerticalAlignment="Center"
-                        PlaceholderText="Command: status · start/stop &lt;llama|openwebui|comfy|chatterbox|all&gt; · killall · notify &lt;error|info|success&gt; · clear"
-                        KeyDown="CommandInput_KeyDown" />
+                    <Grid Grid.Column="0">
+                        <TextBox
+                            x:Name="CommandInput"
+                            VerticalAlignment="Center"
+                            Padding="10,5"
+                            FontSize="14"
+                            PlaceholderText="Command: status · start/stop &lt;llama|openwebui|comfy|chatterbox|all&gt; · killall · notify &lt;error|info|success&gt; · clear"
+                            KeyDown="CommandInput_KeyDown" />
+                        <!-- Inline ghost suggestion: transparent prefix run lets the
+                             TextBox's own text show through, muted remainder run shows
+                             the closest completion. Margin = TextBox padding + border. -->
+                        <TextBlock
+                            x:Name="CommandGhost"
+                            Margin="11,0,0,0"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{StaticResource ConceptMutedBrush}"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
+                    </Grid>
                     <Button
                         Grid.Column="1"
                         Margin="8,0,0,0"
