@@ -874,14 +874,20 @@ public sealed class ServiceController : IDisposable
             if (pids.Count > 0 && current is "stopped" or "error")
             {
                 // Adopted service: mark starting now (synchronously, so the
-                // ready-wait below sees it) and wait for HTTP ready before
-                // enabling its error notifications.
+                // ready-wait below sees it). Fire StatusChanged directly on
+                // the dispatcher instead of queueing a SetStatus call — a
+                // queued SetStatus could overwrite a newer status (e.g. if
+                // WaitForAdoptedReadyAsync already marked it running).
                 lock (_lock)
                 {
                     _status[spec.Key] = "starting";
                     _statusSince[spec.Key] = DateTime.UtcNow;
                 }
-                statusUpdates.Add((spec.Key, "starting"));
+                _dispatcher.TryEnqueue(() =>
+                {
+                    StatusChanged?.Invoke(spec.Key, "starting");
+                    Log($"{spec.Label} detected — waiting for it to finish booting.");
+                });
                 adoptedKeys.Add(spec.Key);
             }
             else if (pids.Count == 0 && current == "running")
