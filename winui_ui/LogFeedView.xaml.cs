@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace AIWorkflowCenter.WinUI;
 
@@ -80,5 +82,16 @@ public sealed partial class LogFeedView : UserControl
             return;
         }
         _autoScroll = FeedScroll.VerticalOffset >= FeedScroll.ScrollableHeight - 40;
+    }
+
+    private void FeedLine_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: LogLine line })
+        {
+            var package = new DataPackage();
+            package.SetText(line.Text);
+            Clipboard.SetContent(package);
+        }
+        e.Handled = true;
     }
 }

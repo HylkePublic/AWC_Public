@@ -121,7 +121,7 @@
             HorizontalScrollMode="Disabled"
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
-            <StackPanel x:Name="PageContent" Padding="28" Spacing="18">
+            <StackPanel x:Name="PageContent" Padding="14" Spacing="18">
                 <StackPanel x:Name="TitleBlock" Spacing="5" VerticalAlignment="Center">
                     <TextBlock
                         x:Name="PageTitleText"
@@ -136,7 +136,7 @@
                      Negative margins absorb the StackPanel spacing above and below so
                      the slot hugs the title and the content; the residual cost is
                      compensated in the page MinHeight values below. -->
-                <Grid Height="32" Margin="0,-16,0,-16">
+                <Grid x:Name="BannerSlot" Height="32" Margin="0,-12,0,-12">
                     <local:NoticeBanner
                         x:Name="PageNoticeBanner"
                         VerticalAlignment="Top" />
@@ -164,6 +164,7 @@
                                 <local:ServiceCard x:Name="LlamaCard" ServiceName="llama.cpp" />
                                 <local:ServiceCard x:Name="OpenWebUiCard" ServiceName="OpenWebUI" />
                                 <local:ServiceCard x:Name="ComfyUiCard" ServiceName="ComfyUI" />
+                                <local:ServiceCard x:Name="ChatterboxCard" ServiceName="Chatterbox" />
                             </StackPanel>
                         </ScrollViewer>
                         <local:LaunchTileColumn
@@ -178,7 +179,7 @@
                         Style="{StaticResource CardStyle}"
                         Padding="16"
                         MinWidth="782"
-                        MinHeight="234">
+                        MinHeight="220">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />

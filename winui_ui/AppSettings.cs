@@ -11,14 +11,17 @@ public sealed class AppSettings
     public string LlamaBat { get; set; } = string.Empty;
     public string OpenWebUiBat { get; set; } = string.Empty;
     public string ComfyBat { get; set; } = string.Empty;
+    public string ChatterboxBat { get; set; } = string.Empty;
     public string DetectedLlamaBat { get; set; } = string.Empty;
     public string DetectedOpenWebUiBat { get; set; } = string.Empty;
     public string DetectedComfyBat { get; set; } = string.Empty;
+    public string DetectedChatterboxBat { get; set; } = string.Empty;
 
     public bool RequiresSetup =>
         !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("llama_bat")) ||
         !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("openwebui_bat")) ||
-        !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("comfy_bat"));
+        !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("comfy_bat")) ||
+        !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("chatterbox_bat"));
 
     public string GetEffectiveServicePath(string key)
     {
@@ -27,6 +30,7 @@ public sealed class AppSettings
             "llama_bat" => ServicePathDetector.ResolvePath(LlamaBat, DetectedLlamaBat),
             "openwebui_bat" => ServicePathDetector.ResolvePath(OpenWebUiBat, DetectedOpenWebUiBat),
             "comfy_bat" => ServicePathDetector.ResolvePath(ComfyBat, DetectedComfyBat),
+            "chatterbox_bat" => ServicePathDetector.ResolvePath(ChatterboxBat, DetectedChatterboxBat),
             _ => throw new ArgumentOutOfRangeException(nameof(key))
         };
     }
@@ -43,6 +47,9 @@ public sealed class AppSettings
                 break;
             case "comfy_bat":
                 ComfyBat = path;
+                break;
+            case "chatterbox_bat":
+                ChatterboxBat = path;
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(key));
@@ -77,7 +84,8 @@ public sealed class SettingsStore
             ["tile_mode"] = "text",
             ["llama_bat"] = string.Empty,
             ["openwebui_bat"] = string.Empty,
-            ["comfy_bat"] = string.Empty
+            ["comfy_bat"] = string.Empty,
+            ["chatterbox_bat"] = string.Empty
         };
         Merge(values, ReadValues(SystemConfigPath));
         Merge(values, ReadValues(ConfigPath));
@@ -90,9 +98,11 @@ public sealed class SettingsStore
             LlamaBat = GetValue(values, "llama_bat", string.Empty),
             OpenWebUiBat = GetValue(values, "openwebui_bat", string.Empty),
             ComfyBat = GetValue(values, "comfy_bat", string.Empty),
+            ChatterboxBat = GetValue(values, "chatterbox_bat", string.Empty),
             DetectedLlamaBat = detected.LlamaBat,
             DetectedOpenWebUiBat = detected.OpenWebUiBat,
-            DetectedComfyBat = detected.ComfyBat
+            DetectedComfyBat = detected.ComfyBat,
+            DetectedChatterboxBat = detected.ChatterboxBat
         };
     }
 
@@ -106,6 +116,7 @@ public sealed class SettingsStore
         Upsert(lines, "llama_bat", settings.LlamaBat);
         Upsert(lines, "openwebui_bat", settings.OpenWebUiBat);
         Upsert(lines, "comfy_bat", settings.ComfyBat);
+        Upsert(lines, "chatterbox_bat", settings.ChatterboxBat);
         Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
         File.WriteAllLines(ConfigPath, lines);
     }

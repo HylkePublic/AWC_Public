@@ -6,10 +6,10 @@ using Microsoft.UI.Xaml.Media;
 namespace AIWorkflowCenter.WinUI;
 
 /// <summary>
-/// Column of three square launch tiles placed next to the service cards.
-/// Each tile turns into a stop button for its respective service(s) while
-/// they are running: LLM stack (llama + OpenWebUI), ComfyUI, and Everything
-/// (becomes Stop all when all three services are running).
+/// Grid of square launch tiles placed next to the service cards: LLM stack
+/// (llama + OpenWebUI) and ComfyUI side by side, Everything below, and a
+/// Restart-all tile that appears only when all four services are running.
+/// Tiles turn into stop buttons for their service(s) while running.
 /// </summary>
 public sealed partial class LaunchTileColumn : UserControl
 {
@@ -57,7 +57,7 @@ public sealed partial class LaunchTileColumn : UserControl
         }
         _llmActive = IsActive("llama") || IsActive("openwebui");
         _comfyActive = IsActive("comfy");
-        _allActive = IsActive("llama") && IsActive("openwebui") && IsActive("comfy");
+        _allActive = IsActive("llama") && IsActive("openwebui") && IsActive("comfy") && IsActive("chatterbox");
         var busy = _controller.IsBusy;
         var state = (_llmActive, _comfyActive, _allActive, busy, _tileMode);
         if (_lastState == state)
@@ -72,6 +72,41 @@ public sealed partial class LaunchTileColumn : UserControl
             "Launch ComfyUI", "Stop ComfyUI", busy, launchBorderKey: "TelemetryGoodBrush");
         SetTile(EverythingTile, _allActive, "Everything", "Stop all",
             "Launch everything", "Stop all services", busy, launchBorderKey: "TelemetryWarningBrush");
+
+        RestartAllTile.Visibility = _allActive ? Visibility.Visible : Visibility.Collapsed;
+        if (_allActive)
+        {
+            var resources = Application.Current.Resources;
+            var accent = (Brush)resources["TelemetryWarningBrush"];
+            RestartAllTile.BorderBrush = accent;
+            var panel = new StackPanel
+            {
+                Spacing = 4,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            panel.Children.Add(new FontIcon
+            {
+                Glyph = "\uE72C",
+                FontSize = _tileMode == "icons" ? 26 : 20,
+                Foreground = accent
+            });
+            if (_tileMode != "icons")
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = "Restart all",
+                    FontSize = 11,
+                    MaxWidth = 70,
+                    TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = TextAlignment.Center,
+                    Foreground = (Brush)resources["ConceptTextBrush"]
+                });
+            }
+            RestartAllTile.Content = panel;
+            ToolTipService.SetToolTip(RestartAllTile, "Restart all services");
+            RestartAllTile.IsEnabled = !busy;
+        }
     }
 
     private void SetTile(Button tile, bool stopMode, string launchLabel, string stopLabel,
@@ -142,6 +177,15 @@ public sealed partial class LaunchTileColumn : UserControl
         {
             _ = _controller.StartServiceAsync("comfy");
         }
+    }
+
+    private void RestartAllTile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_controller == null)
+        {
+            return;
+        }
+        _ = _controller.RestartAllAsync();
     }
 
     private void EverythingTile_Click(object sender, RoutedEventArgs e)

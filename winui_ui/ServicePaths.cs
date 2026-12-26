@@ -7,7 +7,8 @@ namespace AIWorkflowCenter.WinUI;
 public sealed record DetectedServicePaths(
     string LlamaBat,
     string OpenWebUiBat,
-    string ComfyBat);
+    string ComfyBat,
+    string ChatterboxBat);
 
 public static class ServicePathDetector
 {
@@ -28,7 +29,8 @@ public static class ServicePathDetector
         return new DetectedServicePaths(
             FirstExisting(LlamaCandidates(userProfile, roots)),
             FirstExisting(OpenWebUiCandidates(userProfile, roots)),
-            FirstExisting(ComfyCandidates(userProfile, roots)));
+            FirstExisting(ComfyCandidates(userProfile, roots)),
+            FirstExisting(ChatterboxCandidates(userProfile, roots)));
     }
 
     public static string ResolvePath(string configuredPath, string detectedPath)
@@ -53,6 +55,21 @@ public static class ServicePathDetector
         {
             return false;
         }
+    }
+
+    private static List<string> ChatterboxCandidates(string userProfile, List<string> roots)
+    {
+        var candidates = new List<string>
+        {
+            Path.Combine(userProfile, "AI_Generation", "Chatterbox server.bat"),
+            Path.Combine(userProfile, "GameDev", "AI_Generation", "Chatterbox server.bat")
+        };
+        foreach (var root in roots)
+        {
+            candidates.Add(Path.Combine(root, "AI_Generation", "Chatterbox server.bat"));
+            candidates.Add(Path.Combine(root, "GameDev", "AI_Generation", "Chatterbox server.bat"));
+        }
+        return candidates;
     }
 
     private static List<string> GetDriveRoots()

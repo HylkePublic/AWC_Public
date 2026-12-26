@@ -46,7 +46,7 @@ public sealed partial class ServiceCard : UserControl
         controller.StatusChanged += OnStatusChanged;
         controller.UsageUpdated -= OnUsageUpdated;
         controller.UsageUpdated += OnUsageUpdated;
-        EnsureGauges(serviceKey == "comfy");
+        EnsureGauges(serviceKey is "comfy" or "chatterbox");
         _status = controller.GetStatus(serviceKey);
         UpdateDisplay();
         _uptimeTimer.Start();

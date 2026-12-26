@@ -20,6 +20,7 @@ public sealed partial class ServicesPage : UserControl
         ["llama server"] = "llama-server.log",
         ["OpenWebUI"] = "openwebui.log",
         ["ComfyUI"] = "comfyui.log",
+        ["Chatterbox"] = "chatterbox.log",
     };
 
     private readonly DispatcherTimer _tailTimer;
@@ -45,6 +46,7 @@ public sealed partial class ServicesPage : UserControl
         LlamaCard.Initialize(controller, "llama");
         OpenWebUiCard.Initialize(controller, "openwebui");
         ComfyUiCard.Initialize(controller, "comfy");
+        ChatterboxCard.Initialize(controller, "chatterbox");
         TileColumn.Initialize(controller);
         ServicesTelemetryGraph.Initialize(controller);
 
@@ -118,6 +120,7 @@ public sealed partial class ServicesPage : UserControl
         "llama server" => "llama",
         "OpenWebUI" => "openwebui",
         "ComfyUI" => "comfy",
+        "Chatterbox" => "chatterbox",
         _ => "llama",
     };
 

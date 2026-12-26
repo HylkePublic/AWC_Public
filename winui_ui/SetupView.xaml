@@ -26,6 +26,10 @@
                 x:Name="ComfyPathRow"
                 ServiceName="ComfyUI"
                 PathKey="comfy_bat" />
+            <local:ServicePathRow
+                x:Name="ChatterboxPathRow"
+                ServiceName="Chatterbox"
+                PathKey="chatterbox_bat" />
             <TextBlock
                 x:Name="SetupStatusText"
                 Style="{StaticResource MutedTextStyle}"

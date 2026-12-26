@@ -42,6 +42,7 @@
                     <ComboBoxItem Content="llama.cpp" Tag="llama" />
                     <ComboBoxItem Content="OpenWebUI" Tag="openwebui" />
                     <ComboBoxItem Content="ComfyUI" Tag="comfy" />
+                    <ComboBoxItem Content="Chatterbox" Tag="chatterbox" />
                 </ComboBox>
                 <ComboBox
                     x:Name="RangeSelector"

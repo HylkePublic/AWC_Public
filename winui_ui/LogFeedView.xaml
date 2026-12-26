@@ -23,7 +23,8 @@
                             Foreground="{Binding Brush}"
                             FontFamily="Consolas"
                             FontSize="12"
-                            TextWrapping="Wrap" />
+                            TextWrapping="Wrap"
+                        DoubleTapped="FeedLine_DoubleTapped" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

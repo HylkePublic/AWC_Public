@@ -19,14 +19,15 @@ public sealed partial class TelemetryGraph : UserControl
     private const double PlotRight = 16;
     private const double PlotTop = 10;
     private const double PlotBottom = 30;
-    private static readonly string[] ServiceOrder = { "llama", "openwebui", "comfy" };
+    private static readonly string[] ServiceOrder = { "llama", "openwebui", "comfy", "chatterbox" };
     private static readonly double[] CpuDash = { 1, 3 };
     private static readonly double[] GpuDash = { 6, 3 };
     private readonly Dictionary<string, List<TelemetrySample>> _samples = new()
     {
         ["llama"] = new List<TelemetrySample>(),
         ["openwebui"] = new List<TelemetrySample>(),
-        ["comfy"] = new List<TelemetrySample>()
+        ["comfy"] = new List<TelemetrySample>(),
+        ["chatterbox"] = new List<TelemetrySample>()
     };
     private readonly DispatcherTimer _uptimeTimer;
     private readonly DateTime _startedAt = DateTime.Now;
@@ -307,7 +308,7 @@ public sealed partial class TelemetryGraph : UserControl
             var brush = ServiceBrush(service);
             AddMetricSeries(samples, viewportSampleCount, plotWidth, plotHeight, selector => selector.Ram, brush, null);
             AddMetricSeries(samples, viewportSampleCount, plotWidth, plotHeight, selector => selector.Cpu, brush, CpuDash);
-            if (service == "comfy")
+            if (service is "comfy" or "chatterbox")
             {
                 AddMetricSeries(samples, viewportSampleCount, plotWidth, plotHeight, selector => selector.Gpu ?? 0, brush, GpuDash);
             }
@@ -485,6 +486,8 @@ public sealed partial class TelemetryGraph : UserControl
         {
             "llama" => "ServiceLlamaBrush",
             "openwebui" => "ServiceOpenWebUiBrush",
+            "comfy" => "ServiceComfyUiBrush",
+            "chatterbox" => "ServiceChatterboxBrush",
             _ => "ServiceComfyUiBrush"
         });
     }
@@ -495,6 +498,8 @@ public sealed partial class TelemetryGraph : UserControl
         {
             "llama" => "llama.cpp",
             "openwebui" => "OpenWebUI",
+            "comfy" => "ComfyUI",
+            "chatterbox" => "Chatterbox",
             _ => "ComfyUI"
         };
     }

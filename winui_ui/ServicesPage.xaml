@@ -30,6 +30,7 @@
                     <local:ServiceCard x:Name="LlamaCard" ServiceName="llama.cpp" />
                     <local:ServiceCard x:Name="OpenWebUiCard" ServiceName="OpenWebUI" />
                     <local:ServiceCard x:Name="ComfyUiCard" ServiceName="ComfyUI" />
+                    <local:ServiceCard x:Name="ChatterboxCard" ServiceName="Chatterbox" />
                 </StackPanel>
             </ScrollViewer>
             <local:LaunchTileColumn
@@ -43,7 +44,7 @@
             Style="{StaticResource CardStyle}"
             Padding="16"
             MinWidth="782"
-            MinHeight="234">
+            MinHeight="220">
             <local:TelemetryGraph x:Name="ServicesTelemetryGraph" />
         </local:GlassCard>
 
@@ -94,7 +95,7 @@
                             Click="RefreshButton_Click" />
                     </StackPanel>
                 </Grid>
-                <local:LogFeedView Grid.Row="1" x:Name="LogFeed" MaxHeight="120" />
+                <local:LogFeedView Grid.Row="1" x:Name="LogFeed" />
                 <Grid Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />

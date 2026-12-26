@@ -25,6 +25,7 @@
             <SolidColorBrush x:Key="ServiceLlamaBrush" Color="#FF1598E6" />
             <SolidColorBrush x:Key="ServiceOpenWebUiBrush" Color="#FF42D392" />
             <SolidColorBrush x:Key="ServiceComfyUiBrush" Color="#FFE5B567" />
+            <SolidColorBrush x:Key="ServiceChatterboxBrush" Color="#FFC77DFF" />
             <SolidColorBrush x:Key="TelemetryGoodBrush" Color="#FF42D392" />
             <SolidColorBrush x:Key="TelemetryWarningBrush" Color="#FFE5B567" />
             <SolidColorBrush x:Key="TelemetryErrorBrush" Color="#FFFF6B6B" />

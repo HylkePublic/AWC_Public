@@ -49,6 +49,11 @@ public sealed class ServiceController : IDisposable
             new[] { "ComfyUI_windows_portable", "run_nvidia_gpu.bat", "ComfyUI\\main.py" },
             new[] { "http://127.0.0.1:8188/" },
             300),
+        new(
+            "chatterbox", "Chatterbox", "chatterbox.log",
+            new[] { "chatterbox_server", "chatterbox-tts-server", "Chatterbox server.bat", "8880" },
+            new[] { "http://127.0.0.1:8880/" },
+            180),
     };
 
     private const string SampleScript =
@@ -393,6 +398,7 @@ public sealed class ServiceController : IDisposable
         }
         Log("Launching everything…");
         _ = StartServiceCoreAsync("comfy");
+        _ = StartServiceCoreAsync("chatterbox");
         await LaunchLlmStackCoreAsync();
     }
 
@@ -427,6 +433,38 @@ public sealed class ServiceController : IDisposable
     public async Task StopServiceAsync(string key) => await StopServicesAsync(new[] { key }, confirm: true);
 
     public async Task StopAllAsync() => await StopServicesAsync(Specs.Select(spec => spec.Key).ToArray(), confirm: true);
+
+    /// <summary>Stop and relaunch every service that is currently running or starting.</summary>
+    public async Task RestartAllAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+        var targets = Specs
+            .Where(spec => GetStatus(spec.Key) is "running" or "starting")
+            .Select(spec => spec.Key)
+            .ToArray();
+        if (targets.Length == 0)
+        {
+            Log("No running services to restart.");
+            return;
+        }
+        if (ConfirmDestructive != null)
+        {
+            var labels = string.Join(", ", targets.Select(key => SpecOf(key).Label));
+            var confirmed = await ConfirmDestructive(
+                "Restart", labels,
+                "This stops and relaunches all running services, terminating matching processes including instances started outside the app.");
+            if (!confirmed)
+            {
+                Log("Restart cancelled.");
+                return;
+            }
+        }
+        await StopServicesAsync(targets, confirm: false);
+        await LaunchAllAsync();
+    }
 
     public async Task RestartServiceAsync(string key)
     {
@@ -791,7 +829,7 @@ public sealed class ServiceController : IDisposable
                 _lastCpu[spec.Key] = (now, cpuTotal);
             }
 
-            if (spec.Key == "comfy" && pids.Count > 0 && gpu == null)
+            if (spec.Key is "comfy" or "chatterbox" && pids.Count > 0 && gpu == null)
             {
                 gpu = await GpuUtilizationAsync();
             }
@@ -799,7 +837,7 @@ public sealed class ServiceController : IDisposable
             var totalRam = TotalRamBytes;
             var ramPercent = totalRam > 0 ? ram / (double)totalRam * 100.0 : 0.0;
             result[spec.Key] = new ServiceUsage(
-                cpuPercent, ramPercent, ram, spec.Key == "comfy" ? gpu : null);
+                cpuPercent, ramPercent, ram, spec.Key is "comfy" or "chatterbox" ? gpu : null);
 
             // Sync status with process detection: services started outside the
             // app show up as running; services that disappeared stop.

@@ -42,6 +42,7 @@ public sealed partial class MainWindow : Window
         LlamaCard.Initialize(_controller, "llama");
         OpenWebUiCard.Initialize(_controller, "openwebui");
         ComfyUiCard.Initialize(_controller, "comfy");
+        ChatterboxCard.Initialize(_controller, "chatterbox");
         ServicesPageView.Initialize(this, _controller, _settingsStore, _settings);
         ToolsPageView.ToolSelected += OnToolSelected;
         DataViewerPageView.Initialize(this);
@@ -69,6 +70,10 @@ public sealed partial class MainWindow : Window
     /// <summary>
     /// Locks the dashboard and services pages to the scroll viewer viewport so
     /// their star rows absorb all leftover space and no scrollbar is needed.
+    /// The reserved height must cover everything above the page: padding, the
+    /// title block, the banner slot (height plus its negative margins) and the
+    /// StackPanel spacing on both sides of the slot — missing the slot locks
+    /// the page too tall and produces a permanent scrollbar.
     /// </summary>
     private void UpdatePageHeights()
     {
@@ -78,7 +83,9 @@ public sealed partial class MainWindow : Window
             return;
         }
         var reserved = PageContent.Padding.Top + PageContent.Padding.Bottom
-            + TitleBlock.ActualHeight + PageContent.Spacing;
+            + TitleBlock.ActualHeight + PageContent.Spacing
+            + BannerSlot.ActualHeight + BannerSlot.Margin.Top + BannerSlot.Margin.Bottom
+            + PageContent.Spacing;
         var height = Math.Max(0, viewport - reserved);
         if (double.IsNaN(DashboardPage.Height) || Math.Abs(DashboardPage.Height - height) > 0.5)
         {

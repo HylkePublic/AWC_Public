@@ -7,27 +7,51 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:AIWorkflowCenter.WinUI"
     mc:Ignorable="d">
-    <StackPanel
-        Width="78"
-        Spacing="8"
+    <Grid
+        Width="164"
+        ColumnSpacing="8"
+        RowSpacing="8"
         VerticalAlignment="Top">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="78" />
+            <ColumnDefinition Width="78" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="78" />
+            <RowDefinition Height="78" />
+        </Grid.RowDefinitions>
         <local:GlassTileButton
             x:Name="LlmTile"
+            Grid.Row="0"
+            Grid.Column="0"
             Width="78"
             Height="78"
             Style="{StaticResource TileButtonStyle}"
             Click="LlmTile_Click" />
         <local:GlassTileButton
             x:Name="ComfyTile"
+            Grid.Row="0"
+            Grid.Column="1"
             Width="78"
             Height="78"
             Style="{StaticResource TileButtonStyle}"
             Click="ComfyTile_Click" />
         <local:GlassTileButton
             x:Name="EverythingTile"
+            Grid.Row="1"
+            Grid.Column="0"
             Width="78"
             Height="78"
             Style="{StaticResource TileButtonStyle}"
             Click="EverythingTile_Click" />
-    </StackPanel>
+        <local:GlassTileButton
+            x:Name="RestartAllTile"
+            Grid.Row="1"
+            Grid.Column="1"
+            Width="78"
+            Height="78"
+            Style="{StaticResource TileButtonStyle}"
+            Click="RestartAllTile_Click"
+            Visibility="Collapsed" />
+    </Grid>
 </UserControl>

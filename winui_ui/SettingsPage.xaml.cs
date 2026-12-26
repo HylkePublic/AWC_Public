@@ -70,6 +70,7 @@ public sealed partial class SettingsPage : UserControl
         InitializePathRow(LlamaPathRow, owner, store, settings);
         InitializePathRow(OpenWebUiPathRow, owner, store, settings);
         InitializePathRow(ComfyPathRow, owner, store, settings);
+        InitializePathRow(ChatterboxPathRow, owner, store, settings);
         _initializing = false;
     }
 

@@ -6,10 +6,10 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:AIWorkflowCenter.WinUI"
-    Width="250"
-    Height="250"
+    Width="208"
+    Height="228"
     mc:Ignorable="d">
-    <local:GlassCard Style="{StaticResource CardStyle}" Padding="15">
+    <local:GlassCard Style="{StaticResource CardStyle}" Padding="12">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -27,7 +27,7 @@
                     Grid.Column="0"
                     VerticalAlignment="Center"
                     Style="{StaticResource CardTitleStyle}"
-                    FontSize="18"
+                    FontSize="16"
                     TextTrimming="CharacterEllipsis" />
                 <StackPanel
                     Grid.Column="1"
@@ -38,43 +38,43 @@
                     <Button
                         x:Name="StartButton"
                         Style="{StaticResource SquareIconButtonStyle}"
-                        Width="32"
-                        Height="32"
-                        MinWidth="32"
-                        MinHeight="32"
+                        Width="28"
+                        Height="28"
+                        MinWidth="28"
+                        MinHeight="28"
                         Padding="0"
                         BorderBrush="{StaticResource TelemetryGoodBrush}"
                         Foreground="{StaticResource TelemetryGoodBrush}"
                         Click="StartButton_Click">
-                        <FontIcon Glyph="&#xE768;" FontSize="15" />
+                        <FontIcon Glyph="&#xE768;" FontSize="13" />
                     </Button>
                     <Button
                         x:Name="StopButton"
                         Style="{StaticResource SquareIconButtonStyle}"
-                        Width="32"
-                        Height="32"
-                        MinWidth="32"
-                        MinHeight="32"
+                        Width="28"
+                        Height="28"
+                        MinWidth="28"
+                        MinHeight="28"
                         Padding="0"
                         BorderBrush="{StaticResource TelemetryErrorBrush}"
                         Foreground="{StaticResource TelemetryErrorBrush}"
                         Click="StopButton_Click"
                         Visibility="Collapsed">
-                        <FontIcon Glyph="&#xE711;" FontSize="15" />
+                        <FontIcon Glyph="&#xE711;" FontSize="13" />
                     </Button>
                     <Button
                         x:Name="RestartButton"
                         Style="{StaticResource SquareIconButtonStyle}"
-                        Width="32"
-                        Height="32"
-                        MinWidth="32"
-                        MinHeight="32"
+                        Width="28"
+                        Height="28"
+                        MinWidth="28"
+                        MinHeight="28"
                         Padding="0"
                         BorderBrush="{StaticResource TelemetryWarningBrush}"
                         Foreground="{StaticResource TelemetryWarningBrush}"
                         Click="RestartButton_Click"
                         Visibility="Collapsed">
-                        <FontIcon Glyph="&#xE72C;" FontSize="15" />
+                        <FontIcon Glyph="&#xE72C;" FontSize="13" />
                     </Button>
                 </StackPanel>
             </Grid>
@@ -93,7 +93,7 @@
                     <TextBlock
                         x:Name="UptimeText"
                         Foreground="{StaticResource ConceptTextBrush}"
-                        FontSize="16"
+                        FontSize="14"
                         FontWeight="SemiBold"
                         Text="0s" />
                 </StackPanel>
@@ -112,7 +112,7 @@
             <Grid
                 x:Name="GaugeGrid"
                 Grid.Row="2"
-                Height="103"
+                Height="88"
                 Margin="0,5,0,0"
                 VerticalAlignment="Center" />
         </Grid>
