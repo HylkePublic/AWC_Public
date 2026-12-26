@@ -313,5 +313,50 @@
             Grid.Row="1"
             Canvas.ZIndex="50"
             Visibility="Collapsed" />
+
+        <!-- In-app modal confirmation (replaces the ContentDialog, which shows
+             as a separate Windows popup in unpackaged apps): dims the entire
+             window like the image zoom preview and presents a glass card.
+             Taps on the dim area cancel; taps inside the card are swallowed. -->
+        <Grid
+            x:Name="ConfirmOverlay"
+            Grid.RowSpan="2"
+            Canvas.ZIndex="60"
+            Background="#CC000000"
+            Tapped="ConfirmOverlay_Tapped"
+            Visibility="Collapsed">
+            <local:GlassCard
+                x:Name="ConfirmCard"
+                Width="440"
+                Padding="20"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Style="{StaticResource CardStyle}"
+                Tapped="ConfirmCard_Tapped">
+                <StackPanel Spacing="12">
+                    <TextBlock
+                        x:Name="ConfirmTitleText"
+                        Style="{StaticResource CardTitleStyle}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="ConfirmDetailText"
+                        Style="{StaticResource MutedTextStyle}" />
+                    <StackPanel
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <Button
+                            x:Name="ConfirmCancelButton"
+                            Click="ConfirmCancelButton_Click"
+                            Content="Cancel"
+                            Style="{StaticResource PillButtonStyle}" />
+                        <Button
+                            x:Name="ConfirmActionButton"
+                            Click="ConfirmActionButton_Click"
+                            Style="{StaticResource PillButtonStyle}" />
+                    </StackPanel>
+                </StackPanel>
+            </local:GlassCard>
+        </Grid>
     </Grid>
 </Window>

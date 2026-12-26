@@ -52,7 +52,7 @@ public sealed class ServiceController : IDisposable
         new(
             "chatterbox", "Chatterbox", "chatterbox.log",
             new[] { "chatterbox_server", "chatterbox-tts-server", "Chatterbox server.bat", "8880" },
-            new[] { "http://127.0.0.1:8880/" },
+            new[] { "http://127.0.0.1:8880/docs" },
             180),
     };
 
@@ -1006,7 +1006,11 @@ public sealed class ServiceController : IDisposable
         try
         {
             using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
-            return true;
+            // Require a success status: llama.cpp answers /health with 503
+            // "loading model" while the model is still loading, and counting
+            // that as ready flipped the service to running mid-boot, which
+            // re-enabled error notifications during startup.
+            return response.IsSuccessStatusCode;
         }
         catch
         {

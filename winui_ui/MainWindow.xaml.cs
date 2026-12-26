@@ -134,7 +134,6 @@ public sealed partial class MainWindow : Window
         DashboardActivityFeed.Initialize();
         DashboardActivityFeed.SuppressErrorNotices = () => _controller.IsAnyStarting;
         SettingsPageView.ThemeChanged += ApplyTheme;
-        SettingsPageView.TileModeChanged += ApplyTileMode;
         SettingsPageView.RestartRequested += RestartApplication;
         SettingsPageView.ExitRequested += CloseApplication;
         SettingsPageView.GpuLockChanged += OnGpuLockChanged;
@@ -452,27 +451,40 @@ public sealed partial class MainWindow : Window
         ServicesPageView.ApplyTileMode(_settings.TileMode);
     }
 
-    private async System.Threading.Tasks.Task<bool> ConfirmDestructiveAsync(string action, string subject, string detail)
+    private TaskCompletionSource<bool>? _confirmTcs;
+
+    /// <summary>
+    /// In-app modal confirmation: dims the entire window and shows a glass
+    /// card, instead of a ContentDialog (which opens as a separate Windows
+    /// popup in unpackaged apps). Resolves true on the action button, false on
+    /// Cancel, Escape, or a tap on the dimmed area.
+    /// </summary>
+    private Task<bool> ConfirmDestructiveAsync(string action, string subject, string detail)
     {
-        var dialog = new ContentDialog
-        {
-            XamlRoot = RootGrid.XamlRoot,
-            Title = $"{action} {subject}?",
-            Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = action,
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
-            RequestedTheme = RootGrid.RequestedTheme
-        };
-        try
-        {
-            return await dialog.ShowAsync() == ContentDialogResult.Primary;
-        }
-        catch
-        {
-            return false;
-        }
+        var tcs = new TaskCompletionSource<bool>();
+        _confirmTcs = tcs;
+        ConfirmTitleText.Text = $"{action} {subject}?";
+        ConfirmDetailText.Text = detail;
+        ConfirmActionButton.Content = action;
+        ConfirmOverlay.Visibility = Visibility.Visible;
+        return tcs.Task;
     }
+
+    private void CompleteConfirm(bool result)
+    {
+        ConfirmOverlay.Visibility = Visibility.Collapsed;
+        var tcs = _confirmTcs;
+        _confirmTcs = null;
+        tcs?.TrySetResult(result);
+    }
+
+    private void ConfirmActionButton_Click(object sender, RoutedEventArgs e) => CompleteConfirm(true);
+
+    private void ConfirmCancelButton_Click(object sender, RoutedEventArgs e) => CompleteConfirm(false);
+
+    private void ConfirmCard_Tapped(object sender, TappedRoutedEventArgs e) => e.Handled = true;
+
+    private void ConfirmOverlay_Tapped(object sender, TappedRoutedEventArgs e) => CompleteConfirm(false);
 
     private void RestartApplication()
     {
@@ -721,15 +733,23 @@ public sealed partial class MainWindow : Window
 
     private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        // Escape dismisses the in-window overlays (tools dropdown, notification
-        // center) before anything else sees it.
-        if (e.Key == Windows.System.VirtualKey.Escape &&
-            (_toolsOverlayOpen || BellOverlay.Visibility == Visibility.Visible))
+        // Escape dismisses the topmost in-window layer: the confirm modal,
+        // then the tools dropdown / notification center overlays.
+        if (e.Key == Windows.System.VirtualKey.Escape)
         {
-            CloseToolsOverlay();
-            CloseBellOverlay();
-            e.Handled = true;
-            return;
+            if (ConfirmOverlay.Visibility == Visibility.Visible)
+            {
+                CompleteConfirm(false);
+                e.Handled = true;
+                return;
+            }
+            if (_toolsOverlayOpen || BellOverlay.Visibility == Visibility.Visible)
+            {
+                CloseToolsOverlay();
+                CloseBellOverlay();
+                e.Handled = true;
+                return;
+            }
         }
         // Safety net: Alt+F4 closes the window even if the collapsed title bar
         // ever swallows the native system handling.
@@ -792,7 +812,6 @@ public sealed partial class MainWindow : Window
         _controller.StatusChanged -= OnServiceStatusChanged;
         _controller.Dispose();
         SettingsPageView.ThemeChanged -= ApplyTheme;
-        SettingsPageView.TileModeChanged -= ApplyTileMode;
         SettingsPageView.RestartRequested -= RestartApplication;
         SettingsPageView.ExitRequested -= CloseApplication;
         SettingsPageView.GpuLockChanged -= OnGpuLockChanged;

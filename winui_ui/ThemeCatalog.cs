@@ -173,14 +173,14 @@ public static class ThemeManager
 
     /// <summary>
     /// Fill for the in-window overlays (notification center + tools dropdown):
-    /// the theme's shell color mixed 15% toward white at ~90% opacity (0xE6).
+    /// the theme's shell color mixed 20% toward white at ~90% opacity (0xE6).
     /// Keeps the glass-card tone while making the popups ~90% less transparent
     /// than the cards, so page content behind them barely shows through.
     /// </summary>
     private static uint DeriveOverlayColor(uint shell)
     {
         var c = ToColor(shell);
-        byte Mix(byte v) => (byte)(v + (255 - v) * 0.15);
+        byte Mix(byte v) => (byte)(v + (255 - v) * 0.20);
         return ((uint)0xE6 << 24) | ((uint)Mix(c.R) << 16) | ((uint)Mix(c.G) << 8) | Mix(c.B);
     }
 }

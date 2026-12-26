@@ -32,6 +32,12 @@ public sealed class LogTail
     private static readonly Regex SuccessRegex = new(
         "success|successfully|completed|finished|ready|\\bdone\\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    // Known-benign lines that match the error expression but are harmless
+    // (llama.cpp logs this at Error level during every boot; the line itself
+    // says the warning is normal during memory fitting).
+    private static readonly Regex BenignRegex = new(
+        "requires ctx_other to be set|this warning is normal during memory fitting",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private string _path;
     private long _offset;
@@ -57,6 +63,10 @@ public sealed class LogTail
     /// <summary>Classifies a line: error beats warning beats success beats neutral.</summary>
     public static LogSeverity Classify(string line)
     {
+        if (BenignRegex.IsMatch(line))
+        {
+            return LogSeverity.Neutral;
+        }
         if (ErrorRegex.IsMatch(line))
         {
             return LogSeverity.Error;

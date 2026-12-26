@@ -50,7 +50,6 @@ public sealed partial class SettingsPage : UserControl
     }
 
     public event Action<string>? ThemeChanged;
-    public event Action<string>? TileModeChanged;
     public event Action? RestartRequested;
     public event Action? ExitRequested;
     public event Action? GpuLockChanged;
@@ -67,7 +66,6 @@ public sealed partial class SettingsPage : UserControl
         }
 
         SelectValue(ThemeSelector, settings.Theme);
-        SelectValue(TileModeSelector, settings.TileMode);
         InitializePathRow(LlamaPathRow, owner, store, settings);
         InitializePathRow(OpenWebUiPathRow, owner, store, settings);
         InitializePathRow(ComfyPathRow, owner, store, settings);
@@ -118,23 +116,6 @@ public sealed partial class SettingsPage : UserControl
         {
             SetStatus($"Theme applied: {ThemeCatalog.Get(_settings.Theme).Label}.");
             ActivityLog.Write($"Theme applied: {ThemeCatalog.Get(_settings.Theme).Label}.");
-        }
-    }
-
-    private void TileModeSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_initializing || _settings == null || TileModeSelector.SelectedItem is not ComboBoxItem item)
-        {
-            return;
-        }
-
-        _settings.TileMode = item.Tag?.ToString() == "icons" ? "icons" : "text";
-        var saved = SaveSettings();
-        TileModeChanged?.Invoke(_settings.TileMode);
-        if (saved)
-        {
-            SetStatus($"Quick-action style applied: {_settings.TileMode}.");
-            ActivityLog.Write($"Quick-action style applied: {_settings.TileMode}.");
         }
     }
 

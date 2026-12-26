@@ -47,25 +47,6 @@
                         HorizontalAlignment="Left"
                         SelectionChanged="ThemeSelector_SelectionChanged" />
                 </Grid>
-                <Grid Margin="10,0,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="150" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        Foreground="{StaticResource ConceptTextBrush}"
-                        Text="Quick-action style" />
-                    <ComboBox
-                        x:Name="TileModeSelector"
-                        Grid.Column="1"
-                        MinWidth="220"
-                        HorizontalAlignment="Left"
-                        SelectionChanged="TileModeSelector_SelectionChanged">
-                        <ComboBoxItem Content="Text" Tag="text" />
-                        <ComboBoxItem Content="Icons" Tag="icons" />
-                    </ComboBox>
-                </Grid>
                 <TextBlock
                     x:Name="SettingsStatusText"
                     Margin="10,0,0,0"

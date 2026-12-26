@@ -9,12 +9,19 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.10.2c (beta)";
+    public const string Version = "v0.10.2d (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.2d (beta)", new[]
+        {
+            "Stop and restart confirmations are now in-app modals: the entire window dims like the enlarged image preview and a glass card asks for confirmation, instead of a separate Windows popup",
+            "Fixed: llama server boot no longer fires error notifications — the readiness probe now requires a successful HTTP response (llama answers 503 'loading model' until the model is loaded, which previously counted as ready mid-boot), and its known-benign ctx_other memory-fitting line is classified as neutral",
+            "Notification center and Tools dropdown are a little whiter to counteract the color shift from the reduced transparency",
+            "Removed the Quick-action style selector from the Appearance settings; the launch tiles keep their current style",
+        }),
         ("v0.10.2c (beta)", new[]
         {
             "Notification center and Tools dropdown are now ~90% less transparent: they keep the glass-card tone (theme-derived fill) but page content behind them only faintly ghosts through instead of showing clearly",
