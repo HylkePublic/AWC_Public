@@ -9,12 +9,18 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.9.12a (beta)";
+    public const string Version = "v0.10.0a (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.0a (beta)", new[]
+        {
+            "Layout redesign: the left sidebar is replaced by a thick top menu bar merged into the window title bar — app name and version on the left, Dashboard / Services / Tools / Settings tabs where the active tab is a seamless dark notch flowing into the page background (blue text, blue underline on hover), Tools opening a dropdown flyout on hover with the five tools, and square full-height window controls at the right",
+            "Custom window controls: the system caption buttons are hidden via a collapsed title bar (native frame, rounded corners and shadow kept) and replaced by square full-height XAML buttons whose hover state matches the tabs — blue text with a blue underline, red underline on close — plus a round notification bell that opens a dropdown with the recent notification banner history; the thick white keyboard-focus ring is disabled on the top-bar buttons so the active tab keeps its clean notch look",
+            "Window position is no longer saved while the window is maximized, so closing the app maximized no longer persists the maximized coordinates",
+        }),
         ("v0.9.12a (beta)", new[]
         {
             "Desktop launcher: 'Launch AI Workflow Center.bat' in the repo root plus a desktop shortcut builds and launches whatever branch is currently checked out — no git pull, works on any branch",

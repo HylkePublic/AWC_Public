@@ -5,6 +5,8 @@ using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Windowing;
 using WinRT;
@@ -19,6 +21,12 @@ public sealed partial class MainWindow : Window
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
+    private readonly MenuFlyout _toolsFlyout = new();
+    private readonly DispatcherTimer _toolsHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private bool _toolsFlyoutOpen;
+    private bool _hoveringTools;
+    private readonly Flyout _bellFlyout = new();
+    private readonly StackPanel _bellList = new() { Spacing = 8 };
     private AppSettings _settings = new();
     private bool _useAcrylic = true;
     private bool _isLightTheme;
@@ -29,8 +37,52 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         Title = AppVersion.TitleBarText;
-        AppTitleBar.Title = AppVersion.TitleBarText;
-        SidebarVersionText.Text = AppVersion.Version;
+        VersionText.Text = AppVersion.Version;
+        foreach (var (label, tag) in new[]
+                 {
+                     ("Data Viewer", "DataViewer"),
+                     ("Image Extractor", "ImageExtractor"),
+                     ("Diagnostics", "Diagnostics"),
+                     ("Voice Cloning", "VoiceCloning"),
+                     ("Voice Isolator", "VoiceIsolator"),
+                 })
+        {
+            var item = new MenuFlyoutItem { Text = label, Tag = tag };
+            item.Click += ToolFlyoutItem_Click;
+            _toolsFlyout.Items.Add(item);
+        }
+        _toolsFlyout.Opened += (_, _) => _toolsFlyoutOpen = true;
+        _toolsFlyout.Closed += (_, _) => _toolsFlyoutOpen = false;
+        _toolsHoverTimer.Tick += (_, _) =>
+        {
+            _toolsHoverTimer.Stop();
+            if (_hoveringTools && !_toolsFlyoutOpen)
+            {
+                _toolsFlyout.ShowAt(ToolsNavButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.Bottom });
+            }
+        };
+        var bellHeader = new TextBlock
+        {
+            Text = "Notifications",
+            FontSize = 14,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = (Brush)Application.Current.Resources["ConceptTextBrush"],
+        };
+        var bellPanel = new StackPanel { Spacing = 6 };
+        bellPanel.Children.Add(bellHeader);
+        bellPanel.Children.Add(new ScrollViewer { MaxHeight = 360, Width = 340, Content = _bellList });
+        _bellFlyout.Content = new Border
+        {
+            Padding = new Thickness(12),
+            Background = (Brush)Application.Current.Resources["ConceptSolidBrush"],
+            BorderBrush = (Brush)Application.Current.Resources["ConceptBorderBrush"],
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Child = bellPanel,
+        };
+        _bellFlyout.Placement = FlyoutPlacementMode.Bottom;
+        _bellFlyout.Opened += (_, _) => RebuildBellList();
+        RootGrid.KeyDown += RootGrid_KeyDown;
         RootGrid.Loaded += RootGrid_Loaded;
         RootGrid.Loaded += RootGrid_SetupLoaded;
         PageHostScroll.SizeChanged += (_, _) => UpdatePageHeights();
@@ -73,8 +125,10 @@ public sealed partial class MainWindow : Window
         SettingsPageView.ExitRequested += CloseApplication;
         SettingsPageView.GpuLockChanged += OnGpuLockChanged;
         ExtendsContentIntoTitleBar = true;
-        SetTitleBar(AppTitleBar);
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;
+        SetTitleBar(TopMenuBar);
         SetActiveNavButton(DashboardNavButton);
+        TopMenuBar.SizeChanged += (_, _) => UpdateBarPanel();
         AppWindow.Changed += OnAppWindowChanged;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
@@ -189,8 +243,8 @@ public sealed partial class MainWindow : Window
 
         var frameWidth = Math.Max(0, AppWindow.Size.Width - RootGrid.ActualWidth * scale);
         var frameHeight = Math.Max(0, AppWindow.Size.Height - RootGrid.ActualHeight * scale);
-        var titleBarHeight = Math.Max(AppTitleBar.ActualHeight, AppTitleBar.DesiredSize.Height);
-        var requiredWidth = (int)Math.Ceiling((SidebarBorder.ActualWidth + contentWidth) * scale + frameWidth);
+        var titleBarHeight = Math.Max(TopMenuBar.ActualHeight, TopMenuBar.DesiredSize.Height);
+        var requiredWidth = (int)Math.Ceiling(Math.Max(contentWidth, TopMenuBar.DesiredSize.Width) * scale + frameWidth);
         var requiredHeight = (int)Math.Ceiling((titleBarHeight + contentHeight) * scale + frameHeight);
         var workArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)?.WorkArea;
         var minimumWidth = workArea.HasValue ? Math.Min(requiredWidth, workArea.Value.Width) : requiredWidth;
@@ -200,7 +254,8 @@ public sealed partial class MainWindow : Window
         presenter.PreferredMinimumHeight = minimumHeight;
         AppWindow.SetPresenter(presenter);
         ExtendsContentIntoTitleBar = true;
-        SetTitleBar(AppTitleBar);
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;
+        SetTitleBar(TopMenuBar);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(minimumWidth, minimumHeight));
 
         if (workArea.HasValue)
@@ -231,6 +286,8 @@ public sealed partial class MainWindow : Window
             _lastWindowX = x;
             _lastWindowY = y;
         }
+        UpdateMaximizeGlyph();
+        DispatcherQueue.TryEnqueue(UpdateBarPanel);
     }
 
     private Windows.Foundation.Size MeasurePage(FrameworkElement page, string title)
@@ -444,9 +501,127 @@ public sealed partial class MainWindow : Window
     {
         if (args.DidPositionChange)
         {
-            _lastWindowX = sender.Position.X;
-            _lastWindowY = sender.Position.Y;
+            // Skip position tracking while maximized so closing the app in that
+            // state does not persist the maximized coordinates; the restore
+            // position equals the last tracked restored position anyway.
+            var maximized = sender.Presenter is OverlappedPresenter p &&
+                p.State == OverlappedPresenterState.Maximized;
+            if (!maximized)
+            {
+                _lastWindowX = sender.Position.X;
+                _lastWindowY = sender.Position.Y;
+            }
         }
+        UpdateMaximizeGlyph();
+    }
+
+    private void MinimizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.Minimize();
+        }
+    }
+
+    private void MaximizeButton_Click(object sender, RoutedEventArgs e) => ToggleMaximize();
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void ToggleMaximize()
+    {
+        if (AppWindow.Presenter is not OverlappedPresenter presenter)
+        {
+            return;
+        }
+        if (presenter.State == OverlappedPresenterState.Maximized)
+        {
+            presenter.Restore();
+        }
+        else
+        {
+            presenter.Maximize();
+        }
+    }
+
+    private void UpdateMaximizeGlyph()
+    {
+        var maximized = AppWindow.Presenter is OverlappedPresenter presenter &&
+            presenter.State == OverlappedPresenterState.Maximized;
+        MaximizeButton.Content = maximized ? "\uE923" : "\uE922";
+    }
+
+    private void BellButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_bellFlyout.IsOpen)
+        {
+            _bellFlyout.Hide();
+        }
+        else
+        {
+            _bellFlyout.ShowAt(BellButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.Bottom });
+        }
+    }
+
+    private void RebuildBellList()
+    {
+        _bellList.Children.Clear();
+        var history = NoticeHub.History;
+        if (history.Count == 0)
+        {
+            _bellList.Children.Add(new TextBlock
+            {
+                Text = "No notifications yet.",
+                Foreground = (Brush)Application.Current.Resources["ConceptMutedBrush"],
+                TextWrapping = TextWrapping.Wrap,
+            });
+            return;
+        }
+        foreach (var entry in history)
+        {
+            var brush = (Brush)Application.Current.Resources[entry.Kind switch
+            {
+                NoticeKind.Error => "TelemetryErrorBrush",
+                NoticeKind.Success => "TelemetryGoodBrush",
+                _ => "ConceptAccentBrush",
+            }];
+            _bellList.Children.Add(new TextBlock
+            {
+                Text = $"{entry.Time:HH:mm:ss}  {entry.Message}",
+                Foreground = brush,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 316,
+            });
+        }
+    }
+
+    private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        // Safety net: Alt+F4 closes the window even if the collapsed title bar
+        // ever swallows the native system handling.
+        if (e.Key == Windows.System.VirtualKey.F4 &&
+            (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Menu) &
+             Windows.UI.Core.CoreVirtualKeyStates.Down) != 0)
+        {
+            Close();
+        }
+    }
+
+    /// <summary>
+    /// Sizes the two panel borders around the active tab, so the notch behind it
+    /// keeps only the page's own layer stack (shell brush over acrylic) — an exact
+    /// page-background match that flows seamlessly into the page below.
+    /// </summary>
+    private void UpdateBarPanel()
+    {
+        if (_activeNavButton == null || TopMenuBar.ActualWidth <= 0 || _activeNavButton.ActualWidth <= 0)
+        {
+            return;
+        }
+        var origin = _activeNavButton.TransformToVisual(TopMenuBar)
+            .TransformPoint(new Windows.Foundation.Point(0, 0));
+        BarPanelLeft.Width = Math.Max(0, origin.X);
+        BarPanelRight.Width = Math.Max(0, TopMenuBar.ActualWidth - (origin.X + _activeNavButton.ActualWidth));
     }
 
     private void Window_Closed(object sender, WindowEventArgs args)
@@ -487,13 +662,18 @@ public sealed partial class MainWindow : Window
     {
         if (_activeNavButton != null)
         {
-            _activeNavButton.Background = new SolidColorBrush(Colors.Transparent);
-            _activeNavButton.BorderBrush = (Brush)Application.Current.Resources["ConceptPillBorderBrush"];
+            _activeNavButton.Foreground = (Brush)Application.Current.Resources["ConceptMutedBrush"];
+            _activeNavButton.BorderBrush = new SolidColorBrush(Colors.Transparent);
         }
 
+        // Active tab: accent text only. Background stays transparent so the shell
+        // brush RootGrid already paints behind the bar shows through unchanged
+        // (a second fill here double-darkened the tab vs the page area), and no
+        // underline so the tab flows into the page background.
         _activeNavButton = button;
-        button.Background = (Brush)Application.Current.Resources["ConceptAccentBrush"];
-        button.BorderBrush = (Brush)Application.Current.Resources["ConceptAccentBrush"];
+        button.Foreground = (Brush)Application.Current.Resources["ConceptAccentBrush"];
+        button.BorderBrush = new SolidColorBrush(Colors.Transparent);
+        UpdateBarPanel();
     }
 
     private void NavButton_Click(object sender, RoutedEventArgs e)
@@ -503,11 +683,6 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (page == "Tools")
-        {
-            ToggleToolsSubmenu();
-        }
-
         ShowPage(page);
         SetActiveNavButton(button);
     }
@@ -515,27 +690,30 @@ public sealed partial class MainWindow : Window
     private void OnToolSelected(string tool)
     {
         ShowPage(tool);
-        var button = tool switch
+        SetActiveNavButton(ToolsNavButton);
+    }
+
+    private void ToolFlyoutItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem item && item.Tag?.ToString() is { } tool)
         {
-            "DataViewer" => DataViewerNavButton,
-            "ImageExtractor" => ImageExtractorNavButton,
-            "Diagnostics" => DiagnosticsNavButton,
-            "VoiceCloning" => VoiceCloningNavButton,
-            "VoiceIsolator" => VoiceIsolatorNavButton,
-            _ => ToolsNavButton
-        };
-        SetActiveNavButton(button);
-        if (ToolsSubmenu.Visibility == Visibility.Collapsed)
-        {
-            ToggleToolsSubmenu();
+            OnToolSelected(tool);
         }
     }
 
-    private void ToggleToolsSubmenu()
+    private void ToolsTab_PointerEntered(object sender, PointerRoutedEventArgs e)
     {
-        var expand = ToolsSubmenu.Visibility == Visibility.Collapsed;
-        ToolsSubmenu.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
-        ToolsNavButton.Content = expand ? "Tools \u25BE" : "Tools \u25B8";
+        _hoveringTools = true;
+        if (!_toolsFlyoutOpen)
+        {
+            _toolsHoverTimer.Start();
+        }
+    }
+
+    private void ToolsTab_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        _hoveringTools = false;
+        _toolsHoverTimer.Stop();
     }
 
     private static string ToolDisplayName(string page) => page switch

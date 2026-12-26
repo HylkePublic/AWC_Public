@@ -14,121 +14,131 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
-        <TitleBar
-            x:Name="AppTitleBar"
+        <!-- Thick top menu bar merged into the window title bar (v0.10.0a layout):
+             app name + version on the left, nav tabs with an accent underline for
+             the active page, Tools opens a dropdown flyout. The right padding keeps
+             content clear of the system caption buttons (min/max/close); empty space
+             is the drag region via SetTitleBar(TopMenuBar). -->
+        <Grid
+            x:Name="TopMenuBar"
             Grid.Row="0"
-            Grid.ColumnSpan="2"
-            Background="{StaticResource ConceptPanelBrush}"
-            Title="AI Workflow Center" />
-
-        <Border
-            x:Name="SidebarBorder"
-            Grid.Row="1"
-            Grid.Column="0"
-            Padding="18,24"
-            Background="{StaticResource ConceptPanelBrush}"
-            BorderBrush="{StaticResource ConceptBorderBrush}"
-            BorderThickness="0,0,1,0">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <StackPanel Grid.Row="0" Spacing="6">
-                    <TextBlock
-                        Foreground="{StaticResource ConceptAccentBrush}"
-                        FontSize="12"
-                        FontWeight="SemiBold"
-                        Text="AI WORKFLOW" />
-                    <TextBlock
-                        Foreground="{StaticResource ConceptTextBrush}"
-                        FontSize="24"
-                        FontWeight="SemiBold"
-                        Text="Center" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="1" Margin="0,36,0,0">
-                    <Button
-                        x:Name="DashboardNavButton"
-                        Style="{StaticResource NavButtonStyle}"
-                        Tag="Dashboard"
-                        Click="NavButton_Click"
-                        Content="Dashboard" />
-                    <Button
-                        x:Name="ServicesNavButton"
-                        Style="{StaticResource NavButtonStyle}"
-                        Tag="Services"
-                        Click="NavButton_Click"
-                        Content="Services" />
-                    <Button
-                        x:Name="ToolsNavButton"
-                        Style="{StaticResource NavButtonStyle}"
-                        Tag="Tools"
-                        Click="NavButton_Click"
-                        Content="Tools &#x25B8;" />
-                    <StackPanel
-                        x:Name="ToolsSubmenu"
-                        Margin="14,0,0,0"
-                        Visibility="Collapsed">
-                        <Button
-                            x:Name="DataViewerNavButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Tag="DataViewer"
-                            Click="NavButton_Click"
-                            Content="Data Viewer" />
-                        <Button
-                            x:Name="ImageExtractorNavButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Tag="ImageExtractor"
-                            Click="NavButton_Click"
-                            Content="Image Extractor" />
-                        <Button
-                            x:Name="DiagnosticsNavButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Tag="Diagnostics"
-                            Click="NavButton_Click"
-                            Content="Diagnostics" />
-                        <Button
-                            x:Name="VoiceCloningNavButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Tag="VoiceCloning"
-                            Click="NavButton_Click"
-                            Content="Voice Cloning" />
-                        <Button
-                            x:Name="VoiceIsolatorNavButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Tag="VoiceIsolator"
-                            Click="NavButton_Click"
-                            Content="Voice Isolator" />
-                    </StackPanel>
-                    <Button
-                        x:Name="SettingsNavButton"
-                        Style="{StaticResource NavButtonStyle}"
-                        Tag="Settings"
-                        Click="NavButton_Click"
-                        Content="Settings" />
-                </StackPanel>
-
-                <TextBlock
-                    x:Name="SidebarVersionText"
-                    Grid.Row="2"
-                    Margin="0,12,0,0"
-                    Foreground="{StaticResource ConceptMutedBrush}"
-                    FontSize="11" />
+            Height="48">
+            <!-- The lighter bar tone is painted by two panel borders that stop at
+                 the active tab's edges, leaving a notch with only the page's own
+                 layer stack (shell brush over acrylic) — an exact, wallpaper-
+                 independent match that flows seamlessly into the page below.
+                 A MenuFlyout in Window.Resources crashes the pass-1 XAML compiler,
+                 so the Tools flyout is built in code-behind. -->
+            <Grid x:Name="BarBackground">
+                <Border
+                    x:Name="BarPanelLeft"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Stretch"
+                    Background="{StaticResource ConceptPanelBrush}"
+                    BorderBrush="{StaticResource ConceptBorderBrush}"
+                    BorderThickness="0,0,0,1" />
+                <Border
+                    x:Name="BarPanelRight"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Stretch"
+                    Background="{StaticResource ConceptPanelBrush}"
+                    BorderBrush="{StaticResource ConceptBorderBrush}"
+                    BorderThickness="0,0,0,1" />
             </Grid>
-        </Border>
+            <Grid x:Name="BarInner" Padding="16,0,192,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel
+                Grid.Column="0"
+                Orientation="Horizontal"
+                Spacing="10"
+                VerticalAlignment="Center">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="16"
+                    FontWeight="SemiBold"
+                    Foreground="{StaticResource ConceptTextBrush}"
+                    Text="AI Workflow Center" />
+                <TextBlock
+                    x:Name="VersionText"
+                    VerticalAlignment="Center"
+                    FontSize="11"
+                    Foreground="{StaticResource ConceptMutedBrush}" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                Margin="28,0,0,0"
+                Orientation="Horizontal"
+                Spacing="2">
+                <Button
+                    x:Name="DashboardNavButton"
+                    Content="Dashboard"
+                    Click="NavButton_Click"
+                    Style="{StaticResource TopNavTabStyle}"
+                    Tag="Dashboard" />
+                <Button
+                    x:Name="ServicesNavButton"
+                    Content="Services"
+                    Click="NavButton_Click"
+                    Style="{StaticResource TopNavTabStyle}"
+                    Tag="Services" />
+                <Button
+                    x:Name="ToolsNavButton"
+                    Content="Tools &#x25BE;"
+                    Click="NavButton_Click"
+                    PointerEntered="ToolsTab_PointerEntered"
+                    PointerExited="ToolsTab_PointerExited"
+                    Style="{StaticResource TopNavTabStyle}"
+                    Tag="Tools" />
+                <Button
+                    x:Name="SettingsNavButton"
+                    Content="Settings"
+                    Click="NavButton_Click"
+                    Style="{StaticResource TopNavTabStyle}"
+                    Tag="Settings" />
+            </StackPanel>
+            </Grid>
+            <!-- Custom caption buttons + notification bell (system caption buttons
+                 are hidden via TitleBarHeightOption.Collapsed in code-behind,
+                 which keeps the native frame, corners and shadow). The bell Tag
+                 brushes drive the hover line color in CaptionButtonStyle. -->
+            <StackPanel
+                HorizontalAlignment="Right"
+                VerticalAlignment="Stretch"
+                Orientation="Horizontal">
+                <Button
+                    x:Name="BellButton"
+                    Margin="0,0,6,0"
+                    VerticalAlignment="Center"
+                    Content="&#xEA8F;"
+                    Click="BellButton_Click"
+                    Style="{StaticResource BellButtonStyle}" />
+                <Button
+                    x:Name="MinimizeButton"
+                    Content="&#xE921;"
+                    Click="MinimizeButton_Click"
+                    Style="{StaticResource CaptionButtonStyle}"
+                    Tag="{StaticResource ConceptAccentBrush}" />
+                <Button
+                    x:Name="MaximizeButton"
+                    Content="&#xE922;"
+                    Click="MaximizeButton_Click"
+                    Style="{StaticResource CaptionButtonStyle}"
+                    Tag="{StaticResource ConceptAccentBrush}" />
+                <Button
+                    x:Name="CloseButton"
+                    Content="&#xE8BB;"
+                    Click="CloseButton_Click"
+                    Style="{StaticResource CaptionButtonStyle}"
+                    Tag="{StaticResource TelemetryErrorBrush}" />
+            </StackPanel>
+        </Grid>
 
         <ScrollViewer
             x:Name="PageHostScroll"
             Grid.Row="1"
-            Grid.Column="1"
             HorizontalScrollBarVisibility="Disabled"
             HorizontalScrollMode="Disabled"
             VerticalScrollBarVisibility="Auto"
@@ -265,7 +275,6 @@
         <local:ZoomOverlay
             x:Name="PageZoomOverlay"
             Grid.Row="1"
-            Grid.Column="1"
             Canvas.ZIndex="50"
             Visibility="Collapsed" />
     </Grid>
