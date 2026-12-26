@@ -25,13 +25,14 @@ public static class ActivityLog
         get { lock (Gate) { return _filePath; } }
     }
 
-    public static void Configure(string activeLogsDirectory, DispatcherQueue dispatcher)
+    public static void Configure(string activeLogsDirectory, string backupLogsDirectory, DispatcherQueue dispatcher)
     {
         lock (Gate)
         {
             try
             {
                 Directory.CreateDirectory(activeLogsDirectory);
+                ArchivePreviousSessionLog(activeLogsDirectory, backupLogsDirectory);
                 _filePath = Path.Combine(activeLogsDirectory, "launcher-activity.log");
             }
             catch
@@ -39,6 +40,38 @@ public static class ActivityLog
                 _filePath = null;
             }
             _dispatcher = dispatcher;
+        }
+    }
+
+    /// <summary>
+    /// Moves the previous session's launcher-activity.log into Backup_logs with
+    /// an incremental name (launcher-activity_0001.log, ...), so every new
+    /// session starts with a clean activity log and a clean dashboard feed.
+    /// Runs at startup (not exit) so the log is clean even after a kill or
+    /// crash. Never throws: a failed archive must not disable logging.
+    /// </summary>
+    private static void ArchivePreviousSessionLog(string activeLogsDirectory, string backupLogsDirectory)
+    {
+        try
+        {
+            var source = Path.Combine(activeLogsDirectory, "launcher-activity.log");
+            if (!File.Exists(source))
+            {
+                return;
+            }
+            Directory.CreateDirectory(backupLogsDirectory);
+            var index = 1;
+            string destination;
+            do
+            {
+                destination = Path.Combine(backupLogsDirectory, $"launcher-activity_{index:D4}.log");
+                index++;
+            }
+            while (File.Exists(destination));
+            File.Move(source, destination);
+        }
+        catch
+        {
         }
     }
 

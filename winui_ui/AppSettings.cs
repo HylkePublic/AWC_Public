@@ -81,6 +81,7 @@ public sealed class SettingsStore
     public string RootDirectory => _rootDirectory;
     public string LogsDirectory => Path.Combine(_rootDirectory, "Logs");
     public string ActiveLogsDirectory => Path.Combine(LogsDirectory, "Active_logs");
+    public string BackupLogsDirectory => Path.Combine(LogsDirectory, "Backup_logs");
 
     public AppSettings Load()
     {

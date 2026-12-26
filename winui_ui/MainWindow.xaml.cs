@@ -40,7 +40,7 @@ public sealed partial class MainWindow : Window
         AppWindow.SetPresenter(initialPresenter);
         _settings = _settingsStore.Load();
         SettingsPageView.Initialize(this, _settingsStore, _settings);
-        ActivityLog.Configure(_settingsStore.ActiveLogsDirectory, DispatcherQueue);
+        ActivityLog.Configure(_settingsStore.ActiveLogsDirectory, _settingsStore.BackupLogsDirectory, DispatcherQueue);
         _controller = new ServiceController(_settings, _settingsStore.ActiveLogsDirectory);
         _controller.ConfirmDestructive = ConfirmDestructiveAsync;
         var serviceKeys = new string[ServiceController.Specs.Length];
