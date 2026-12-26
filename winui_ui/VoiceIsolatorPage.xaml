@@ -26,7 +26,7 @@
                             Style="{StaticResource MutedTextStyle}"
                             FontSize="12"
                             TextWrapping="Wrap"
-                            Text="Drop a clip and clean it with ffmpeg: denoise removes hiss and background noise, the high-pass filter removes low rumble, and loudness normalization evens out the volume. Cleaned clips save as WAV in Voice_outputs\Cleaned. Note: this removes noise — it cannot separate music or other voices from the target voice." />
+                            Text="Drop a clip and clean it with ffmpeg: denoise removes hiss and background noise, the high-pass filter removes low rumble, and loudness normalization evens out the volume. Cleaned clips save as WAV in Voice_outputs\Cleaned. Enable 'Remove background music' to also separate songs from the voice with AI (slower — the model downloads on first run)." />
                     </StackPanel>
                     <TextBlock
                         Margin="10,0,0,0"
@@ -72,6 +72,32 @@
                         IsChecked="True"
                         Content="Normalize volume"
                         Foreground="{StaticResource ConceptTextBrush}" />
+                    <CheckBox
+                        x:Name="RemoveMusicCheckBox"
+                        Margin="10,0,0,0"
+                        Content="Remove background music (AI separation — slower, model downloads on first run)"
+                        Foreground="{StaticResource ConceptTextBrush}" />
+                    <Grid ColumnSpacing="10" Margin="10,0,0,0" HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource MutedTextStyle}"
+                            FontSize="12"
+                            Text="AI separation quality" />
+                        <ComboBox
+                            x:Name="SeparationQualityCombo"
+                            Grid.Column="1"
+                            Width="140"
+                            SelectedIndex="0">
+                            <ComboBoxItem Content="Fast" />
+                            <ComboBoxItem Content="Balanced" />
+                            <ComboBoxItem Content="High" />
+                        </ComboBox>
+                    </Grid>
                     <Button
                         x:Name="CleanButton"
                         Margin="10,0,0,0"

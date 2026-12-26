@@ -9,12 +9,17 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.10.3e (beta)";
+    public const string Version = "v0.10.4a (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.4a (beta)", new[]
+        {
+            "Voice Isolator gained optional AI background-music removal: Demucs source separation isolates the vocals before the ffmpeg cleanup chain, with a Fast/Balanced/High quality dropdown (fine-tuned model, shift averaging, chunk overlap) — runs on the GPU through the existing Python environment, no new card, Chatterbox TTS untouched",
+            "Fixed UnicodeEncodeError crashes when audio filenames contain characters outside the Windows console codepage (e.g. em-dashes) — the separation script, its subprocess and the app now all use UTF-8",
+        }),
         ("v0.10.3e (beta)", new[]
         {
             "Fixed self-contained publish: the app's .pri resource file is now copied into the publish output automatically (new csproj target), so published exes no longer crash at startup and no manual copy step is needed",

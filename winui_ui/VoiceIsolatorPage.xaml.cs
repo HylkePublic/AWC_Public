@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -15,8 +16,9 @@ namespace AIWorkflowCenter.WinUI;
 /// <summary>
 /// Voice Isolator tool: drop an audio clip and clean it with an ffmpeg
 /// filter chain (high-pass rumble removal, afftdn denoise, compression,
-/// optional loudness normalization). Cleaned clips save as WAV in
-/// Voice_outputs\Cleaned. Noise removal only — no source separation.
+/// optional loudness normalization). Optional AI music removal runs
+/// tools/separate_vocals.py (Demucs) first and feeds the vocal stem into
+/// the same filter chain. Cleaned clips save as WAV in Voice_outputs\Cleaned.
 /// </summary>
 public sealed partial class VoiceIsolatorPage : UserControl
 {
@@ -101,15 +103,38 @@ public sealed partial class VoiceIsolatorPage : UserControl
         _busy = true;
         CleanButton.IsEnabled = false;
         OutputText.Text = string.Empty;
+        string? tempVocals = null;
         try
         {
             Directory.CreateDirectory(OutputDir);
             var outputPath = Path.Combine(OutputDir, name + ".wav");
             var chain = BuildFilterChain();
+            var ffmpegInput = _inputPath;
+            if (RemoveMusicCheckBox.IsChecked == true)
+            {
+                var quality = SeparationQualityCombo.SelectedIndex switch
+                {
+                    1 => "balanced",
+                    2 => "high",
+                    _ => "fast",
+                };
+                AppendLine($"Separating vocals from background music (AI, {quality} quality — a model downloads on first use)...");
+                tempVocals = Path.Combine(Path.GetTempPath(), $"awc_vocals_{Guid.NewGuid():N}.wav");
+                var separation = await Task.Run(() => RunSeparation(_inputPath, tempVocals, quality));
+                if (!separation.Success)
+                {
+                    AppendLine("ERROR: music separation failed:");
+                    AppendLine(separation.Error);
+                    NoticeHub.Show(NoticeKind.Error, "Music removal failed — see the log for details.", force: true);
+                    return;
+                }
+                ffmpegInput = tempVocals;
+                AppendLine("Vocals isolated. Running cleanup filters...");
+            }
             AppendLine($"Cleaning {Path.GetFileName(_inputPath)}");
             AppendLine($"Filters: {chain}");
 
-            var result = await Task.Run(() => RunFfmpeg(_inputPath, outputPath, chain));
+            var result = await Task.Run(() => RunFfmpeg(ffmpegInput, outputPath, chain));
             if (!result.Success)
             {
                 AppendLine("ERROR: ffmpeg failed:");
@@ -126,6 +151,7 @@ public sealed partial class VoiceIsolatorPage : UserControl
         }
         finally
         {
+            TryDelete(tempVocals);
             _busy = false;
             CleanButton.IsEnabled = true;
         }
@@ -186,6 +212,58 @@ public sealed partial class VoiceIsolatorPage : UserControl
             return (false, tail);
         }
         return (true, string.Empty);
+    }
+
+    private (bool Success, string Error) RunSeparation(string input, string output, string quality)
+    {
+        var script = Path.Combine(_store!.RootDirectory, "tools", "separate_vocals.py");
+        var psi = new ProcessStartInfo
+        {
+            FileName = "py",
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        psi.ArgumentList.Add(script);
+        psi.ArgumentList.Add(input);
+        psi.ArgumentList.Add(output);
+        psi.ArgumentList.Add(quality);
+
+        using var process = Process.Start(psi);
+        if (process == null)
+        {
+            return (false, "could not start python");
+        }
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+        var errorTask = process.StandardError.ReadToEndAsync();
+        process.WaitForExit();
+        var stdOut = outputTask.Result;
+        var stdErr = errorTask.Result;
+        if (process.ExitCode != 0 || !File.Exists(output))
+        {
+            var tail = stdErr + stdOut;
+            tail = tail.Length > 800 ? tail.Substring(tail.Length - 800) : tail;
+            return (false, tail);
+        }
+        return (true, string.Empty);
+    }
+
+    private static void TryDelete(string? path)
+    {
+        try
+        {
+            if (path != null && File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine($"VoiceIsolator temp cleanup failed: {ex.Message}");
+        }
     }
 
     private void PlayOriginalButton_Click(object sender, RoutedEventArgs e)
