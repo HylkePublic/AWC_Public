@@ -25,4 +25,13 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260317003" />
     <PackageReference Include="System.Management" Version="10.0.0" />
   </ItemGroup>
+
+  <!-- Unpackaged WinUI: the generated .pri is a late build artifact and is not
+       collected by dotnet publish. Copy it into the publish output explicitly,
+       otherwise the published exe crashes at startup (0xc000027b). -->
+  <Target Name="CopyAppPriToPublishDir" AfterTargets="Publish">
+    <Copy SourceFiles="$(TargetDir)$(AssemblyName).pri"
+          DestinationFolder="$(PublishDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

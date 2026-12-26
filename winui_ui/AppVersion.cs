@@ -9,12 +9,16 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.10.3d (beta)";
+    public const string Version = "v0.10.3e (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.3e (beta)", new[]
+        {
+            "Fixed self-contained publish: the app's .pri resource file is now copied into the publish output automatically (new csproj target), so published exes no longer crash at startup and no manual copy step is needed",
+        }),
         ("v0.10.3d (beta)", new[]
         {
             "First-time setup can now be skipped: continuing with unset service paths remembers the skip (setup_skipped in User_config.txt) so the setup screen only appears on the first launch — paths can be filled in later via Settings",

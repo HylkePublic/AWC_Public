@@ -58,8 +58,6 @@ winapp run ./winui_ui/AIWorkflowCenter.WinUI.csproj --arch x64 --devtools off
 dotnet publish winui_ui/AIWorkflowCenter.WinUI.csproj -c Release -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o out
 ```
 
-Known packaging quirk: `dotnet publish` does not copy the app's own `AIWorkflowCenter.WinUI.pri` resource file — copy it from `winui_ui/bin/x64/Release/<tfm>/win-x64/` into the publish output, otherwise the exe crashes at startup.
-
 ## Versioning
 
 `v<release>.<largeFeature>.<smallerChanges><bugfixLetter>` — release `0` means beta; the trailing letter increments with each bug-fix build. The full changelog ships inside the app (Settings → Changelog) and in `winui_ui/AppVersion.cs`.
