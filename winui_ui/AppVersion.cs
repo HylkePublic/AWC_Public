@@ -9,12 +9,19 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.10.0a (beta)";
+    public const string Version = "v0.10.0b (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.0b (beta)", new[]
+        {
+            "Top bar hover fixes: the entire button area now registers hover instead of only the exact text/icon pixels (the template roots had no background, so empty space was not hit-testable), and the close button's hover now turns the X red like its underline instead of blue",
+            "Notification center (bell) redesigned as a floating glass card with margins from the top bar and the window's right edge — the default flyout presenter's solid gray frame is removed — and messages carry the same severity icons and colors as the notice banner",
+            "App name and version are now stacked in the top bar, both neatly centered vertically",
+            "Dark Glass background is about 33% less transparent (shell alpha 0x98 → 0xBA)",
+        }),
         ("v0.10.0a (beta)", new[]
         {
             "Layout redesign: the left sidebar is replaced by a thick top menu bar merged into the window title bar — app name and version on the left, Dashboard / Services / Tools / Settings tabs where the active tab is a seamless dark notch flowing into the page background (blue text, blue underline on hover), Tools opening a dropdown flyout on hover with the five tools, and square full-height window controls at the right",

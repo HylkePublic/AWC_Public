@@ -52,19 +52,17 @@
             </Grid.ColumnDefinitions>
             <StackPanel
                 Grid.Column="0"
-                Orientation="Horizontal"
-                Spacing="10"
+                Orientation="Vertical"
+                Spacing="1"
                 VerticalAlignment="Center">
                 <TextBlock
-                    VerticalAlignment="Center"
-                    FontSize="16"
+                    FontSize="15"
                     FontWeight="SemiBold"
                     Foreground="{StaticResource ConceptTextBrush}"
                     Text="AI Workflow Center" />
                 <TextBlock
                     x:Name="VersionText"
-                    VerticalAlignment="Center"
-                    FontSize="11"
+                    FontSize="10"
                     Foreground="{StaticResource ConceptMutedBrush}" />
             </StackPanel>
             <StackPanel

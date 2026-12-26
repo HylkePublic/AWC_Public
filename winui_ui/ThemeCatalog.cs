@@ -32,7 +32,7 @@ public static class ThemeCatalog
     {
         new ThemePreset(
             "dark_glass", "Dark Glass", true, false,
-            0x98040407, 0xFF040407, 0x08FFFFFF, 0xFFF3F6FB, 0xFFB0BAC8,
+            0xBA040407, 0xFF040407, 0x08FFFFFF, 0xFFF3F6FB, 0xFFB0BAC8,
             0xFF1598E6, 0x11FFFFFF, 0x32FFFFFF, 0x26FFFFFF, 0x0FFFFFFF, 0x07FFFFFF,
             0x21FFFFFF),
         Glass("light_glass", "Light Glass", true, 0xB7D2EF, 0xCFE1F8, 0x12233A, 0x4A6486, 0x2F66D0, 0x8AB1DC, 0x9FBFEA),

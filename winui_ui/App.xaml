@@ -14,7 +14,7 @@
             <SolidColorBrush x:Key="ConceptTextBrush" Color="#FFF3F6FB" />
             <SolidColorBrush x:Key="ConceptMutedBrush" Color="#FFB0BAC8" />
             <SolidColorBrush x:Key="ConceptAccentBrush" Color="#FF1598E6" />
-            <SolidColorBrush x:Key="ConceptShellBrush" Color="#98040407" />
+            <SolidColorBrush x:Key="ConceptShellBrush" Color="#BA040407" />
             <SolidColorBrush x:Key="ConceptSolidBrush" Color="#FF040407" />
             <SolidColorBrush x:Key="ConceptDiagnosticBrush" Color="#66173149" />
             <SolidColorBrush x:Key="ConceptPanelBrush" Color="#08FFFFFF" />
@@ -257,7 +257,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="TabRoot" UseLayoutRounding="False">
+                            <Grid x:Name="TabRoot" UseLayoutRounding="False" Background="Transparent">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
@@ -329,7 +329,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="TabRoot" UseLayoutRounding="False">
+                            <Grid x:Name="TabRoot" UseLayoutRounding="False" Background="Transparent">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
@@ -340,7 +340,7 @@
                                         </VisualState>
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="TabText.Foreground" Value="{StaticResource ConceptAccentBrush}" />
+                                                <Setter Target="TabText.Foreground" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
                                                 <Setter Target="HoverLine.Opacity" Value="1" />
                                             </VisualState.Setters>
                                         </VisualState>
@@ -392,7 +392,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="TabRoot" UseLayoutRounding="False">
+                            <Grid x:Name="TabRoot" UseLayoutRounding="False" Background="Transparent">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal">
@@ -435,6 +435,15 @@
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+            </Style>
+
+            <!-- Bell flyout presenter: fully transparent chrome so only the
+                 glass-card content border is visible (the default presenter
+                 paints a solid gray frame with padding around the content). -->
+            <Style x:Key="BellFlyoutPresenterStyle" TargetType="FlyoutPresenter">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="0" />
             </Style>
 
             <Style x:Key="CardStyle" TargetType="local:GlassCard">

@@ -6,6 +6,7 @@ using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Windowing;
@@ -27,6 +28,7 @@ public sealed partial class MainWindow : Window
     private bool _hoveringTools;
     private readonly Flyout _bellFlyout = new();
     private readonly StackPanel _bellList = new() { Spacing = 8 };
+    private Border _bellBorder = null!;
     private AppSettings _settings = new();
     private bool _useAcrylic = true;
     private bool _isLightTheme;
@@ -67,21 +69,36 @@ public sealed partial class MainWindow : Window
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = (Brush)Application.Current.Resources["ConceptTextBrush"],
+            Margin = new Thickness(0, 0, 0, 2),
         };
         var bellPanel = new StackPanel { Spacing = 6 };
         bellPanel.Children.Add(bellHeader);
         bellPanel.Children.Add(new ScrollViewer { MaxHeight = 360, Width = 340, Content = _bellList });
-        _bellFlyout.Content = new Border
+        // Glass-card container: shell-derived translucent fill + panel overlay +
+        // gradient glass border (same layer stack as the in-app cards), floating
+        // with a margin so it never touches the top bar or the window's right edge.
+        _bellBorder = new Border
         {
-            Padding = new Thickness(12),
-            Background = (Brush)Application.Current.Resources["ConceptSolidBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["ConceptBorderBrush"],
+            Margin = new Thickness(0, 8, 10, 0),
+            BorderBrush = (Brush)Application.Current.Resources["ConceptGlassBorderBrush"],
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
-            Child = bellPanel,
+            Child = new Border
+            {
+                Background = (Brush)Application.Current.Resources["ConceptPanelBrush"],
+                CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(14),
+                Child = bellPanel,
+            },
         };
-        _bellFlyout.Placement = FlyoutPlacementMode.Bottom;
-        _bellFlyout.Opened += (_, _) => RebuildBellList();
+        _bellFlyout.Content = _bellBorder;
+        _bellFlyout.FlyoutPresenterStyle = (Style)Application.Current.Resources["BellFlyoutPresenterStyle"];
+        _bellFlyout.Opened += (_, _) =>
+        {
+            ApplyBellFlyoutTheme();
+            RebuildBellList();
+        };
+        ApplyBellFlyoutTheme();
         RootGrid.KeyDown += RootGrid_KeyDown;
         RootGrid.Loaded += RootGrid_Loaded;
         RootGrid.Loaded += RootGrid_SetupLoaded;
@@ -558,39 +575,78 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            _bellFlyout.ShowAt(BellButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.Bottom });
+            // Anchor to the rightmost caption button so the card's right edge
+            // aligns with the window's right edge (minus its margin).
+            _bellFlyout.ShowAt(CloseButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
         }
     }
+
+    /// <summary>
+    /// Derives the bell flyout's fill from the current theme's shell brush with
+    /// a boosted alpha, so the popup reads as a dark glass card over the page.
+    /// Called on every open so theme switches are picked up.
+    /// </summary>
+    private void ApplyBellFlyoutTheme()
+    {
+        if (Application.Current.Resources["ConceptShellBrush"] is SolidColorBrush shell)
+        {
+            var c = shell.Color;
+            _bellBorder.Background = new SolidColorBrush(ColorHelper.FromArgb(235, c.R, c.G, c.B));
+        }
+    }
+
+    private static SolidColorBrush ToSolidBrush(uint argb) => new(ColorHelper.FromArgb(
+        (byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb));
 
     private void RebuildBellList()
     {
         _bellList.Children.Clear();
         var history = NoticeHub.History;
+        var muted = (Brush)Application.Current.Resources["ConceptMutedBrush"];
         if (history.Count == 0)
         {
             _bellList.Children.Add(new TextBlock
             {
                 Text = "No notifications yet.",
-                Foreground = (Brush)Application.Current.Resources["ConceptMutedBrush"],
+                Foreground = muted,
                 TextWrapping = TextWrapping.Wrap,
             });
             return;
         }
         foreach (var entry in history)
         {
-            var brush = (Brush)Application.Current.Resources[entry.Kind switch
+            // Same severity glyphs and colors as the notice banner.
+            var (glyph, argb) = entry.Kind switch
             {
-                NoticeKind.Error => "TelemetryErrorBrush",
-                NoticeKind.Success => "TelemetryGoodBrush",
-                _ => "ConceptAccentBrush",
-            }];
-            _bellList.Children.Add(new TextBlock
+                NoticeKind.Error => ("\uE7BA", 0xFFFF6B6Bu),
+                NoticeKind.Info => ("\uE82F", 0xFF8CC8FFu),
+                _ => ("\uE73E", 0xFF42D392u),
+            };
+            var brush = ToSolidBrush(argb);
+            var text = new TextBlock
             {
-                Text = $"{entry.Time:HH:mm:ss}  {entry.Message}",
-                Foreground = brush,
-                FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 316,
+                FontSize = 12,
+                MaxWidth = 300,
+            };
+            text.Inlines.Add(new Run { Text = $"{entry.Time:HH:mm:ss}  ", Foreground = muted });
+            text.Inlines.Add(new Run { Text = entry.Message, Foreground = brush });
+            _bellList.Children.Add(new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 8,
+                Children =
+                {
+                    new FontIcon
+                    {
+                        Glyph = glyph,
+                        Foreground = brush,
+                        FontSize = 12,
+                        VerticalAlignment = VerticalAlignment.Top,
+                        Margin = new Thickness(0, 2, 0, 0),
+                    },
+                    text,
+                },
             });
         }
     }
