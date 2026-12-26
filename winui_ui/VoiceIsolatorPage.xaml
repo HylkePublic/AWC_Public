@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="AIWorkflowCenter.WinUI.VoiceIsolatorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:AIWorkflowCenter.WinUI"
+    mc:Ignorable="d"
+    VerticalAlignment="Top"
+    AllowDrop="True"
+    DragOver="Root_DragOver"
+    Drop="Root_Drop">
+    <StackPanel Spacing="12" VerticalAlignment="Top">
+        <local:GlassCard Style="{StaticResource CardStyle}">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Spacing="10">
+                    <StackPanel Spacing="6">
+                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Voice Isolator — clean up audio clips" />
+                        <TextBlock
+                            Style="{StaticResource MutedTextStyle}"
+                            FontSize="12"
+                            TextWrapping="Wrap"
+                            Text="Drop a clip and clean it with ffmpeg: denoise removes hiss and background noise, the high-pass filter removes low rumble, and loudness normalization evens out the volume. Cleaned clips save as WAV in Voice_outputs\Cleaned. Note: this removes noise — it cannot separate music or other voices from the target voice." />
+                    </StackPanel>
+                    <TextBlock
+                        Style="{StaticResource MutedTextStyle}"
+                        FontSize="12"
+                        Text="Output name" />
+                    <TextBox
+                        x:Name="OutputNameBox"
+                        Width="360"
+                        HorizontalAlignment="Left"
+                        PlaceholderText="e.g. interview_clean" />
+                    <Grid ColumnSpacing="10" HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource MutedTextStyle}"
+                            FontSize="12"
+                            Text="Cleanup strength" />
+                        <ComboBox
+                            x:Name="StrengthCombo"
+                            Grid.Column="1"
+                            Width="140"
+                            SelectedIndex="1">
+                            <ComboBoxItem Content="Light" />
+                            <ComboBoxItem Content="Medium" />
+                            <ComboBoxItem Content="Strong" />
+                        </ComboBox>
+                    </Grid>
+                    <CheckBox
+                        x:Name="RumbleCheckBox"
+                        IsChecked="True"
+                        Content="Remove low rumble (80 Hz high-pass)"
+                        Foreground="{StaticResource ConceptTextBrush}" />
+                    <CheckBox
+                        x:Name="NormalizeCheckBox"
+                        IsChecked="True"
+                        Content="Normalize volume"
+                        Foreground="{StaticResource ConceptTextBrush}" />
+                    <Button
+                        x:Name="CleanButton"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource PillButtonStyle}"
+                        Content="Clean audio"
+                        Click="CleanButton_Click" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Spacing="8">
+                    <Grid
+                        Width="150"
+                        Height="150"
+                        AllowDrop="True"
+                        DragOver="Root_DragOver"
+                        DragEnter="DropZone_DragEnter"
+                        DragLeave="DropZone_DragLeave"
+                        Drop="Root_Drop">
+                        <Rectangle
+                            x:Name="DropZoneRect"
+                            Fill="Transparent"
+                            RadiusX="14"
+                            RadiusY="14"
+                            Stroke="{StaticResource ConceptMutedBrush}"
+                            StrokeDashArray="4,3"
+                            StrokeThickness="2" />
+                        <StackPanel
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="8">
+                            <FontIcon
+                                Glyph="&#xE8D6;"
+                                FontSize="36"
+                                HorizontalAlignment="Center"
+                                Foreground="{StaticResource ConceptMutedBrush}" />
+                            <TextBlock
+                                Style="{StaticResource MutedTextStyle}"
+                                FontSize="12"
+                                Text="Drop an audio clip"
+                                TextAlignment="Center"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock
+                        x:Name="InputLabel"
+                        MaxWidth="150"
+                        Style="{StaticResource MutedTextStyle}"
+                        FontSize="12"
+                        Text="No clip dropped"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </local:GlassCard>
+
+        <local:GlassCard Style="{StaticResource CardStyle}">
+            <StackPanel Spacing="10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="140">
+                    <TextBlock
+                        x:Name="OutputText"
+                        FontFamily="Consolas"
+                        FontSize="12"
+                        Foreground="{StaticResource ConceptMutedBrush}"
+                        TextWrapping="Wrap" />
+                </ScrollViewer>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button
+                        x:Name="PlayOriginalButton"
+                        Style="{StaticResource PillButtonStyle}"
+                        Content="Play original"
+                        Click="PlayOriginalButton_Click" />
+                    <Button
+                        x:Name="PlayCleanedButton"
+                        Style="{StaticResource PillButtonStyle}"
+                        Content="Play cleaned"
+                        Click="PlayCleanedButton_Click" />
+                </StackPanel>
+                <MediaPlayerElement
+                    x:Name="SamplePlayer"
+                    Height="120"
+                    AreTransportControlsEnabled="True"
+                    AutoPlay="True"
+                    Visibility="Collapsed" />
+            </StackPanel>
+        </local:GlassCard>
+    </StackPanel>
+</UserControl>

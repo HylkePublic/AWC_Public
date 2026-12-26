@@ -16,6 +16,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <local:GlassCard
             Grid.Row="0"
@@ -122,6 +123,33 @@
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
                     Text="Clone a voice from a reference clip for Chatterbox TTS."
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </local:GlassCard>
+
+        <local:GlassCard
+            Grid.Row="2"
+            Grid.Column="0"
+            Style="{StaticResource CardStyle}"
+            HoverBorderBrush="{StaticResource ConceptAccentBrush}"
+            Width="250"
+            Padding="16"
+            Tag="VoiceIsolator"
+            Tapped="ToolCard_Tapped">
+            <StackPanel Spacing="10">
+                <FontIcon
+                    Glyph="&#xE8D6;"
+                    FontSize="30"
+                    HorizontalAlignment="Left"
+                    Foreground="{StaticResource ConceptAccentBrush}" />
+                <TextBlock
+                    Style="{StaticResource CardTitleStyle}"
+                    FontSize="16"
+                    Text="Voice Isolator" />
+                <TextBlock
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    Text="Clean up audio clips: denoise, de-rumble and normalize."
                     TextWrapping="Wrap" />
             </StackPanel>
         </local:GlassCard>

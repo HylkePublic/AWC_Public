@@ -101,6 +101,12 @@
                             Tag="VoiceCloning"
                             Click="NavButton_Click"
                             Content="Voice Cloning" />
+                        <Button
+                            x:Name="VoiceIsolatorNavButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Tag="VoiceIsolator"
+                            Click="NavButton_Click"
+                            Content="Voice Isolator" />
                     </StackPanel>
                     <Button
                         x:Name="SettingsNavButton"
@@ -239,6 +245,10 @@
 
                 <local:VoiceCloningPage
                     x:Name="VoiceCloningPageView"
+                    Visibility="Collapsed" />
+
+                <local:VoiceIsolatorPage
+                    x:Name="VoiceIsolatorPageView"
                     Visibility="Collapsed" />
 
                 <local:GlassCard x:Name="PlaceholderPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">
