@@ -74,12 +74,14 @@
                     x:Name="DashboardNavButton"
                     Content="Dashboard"
                     Click="NavButton_Click"
+                    PointerEntered="NavTab_PointerEntered"
                     Style="{StaticResource TopNavTabStyle}"
                     Tag="Dashboard" />
                 <Button
                     x:Name="ServicesNavButton"
                     Content="Services"
                     Click="NavButton_Click"
+                    PointerEntered="NavTab_PointerEntered"
                     Style="{StaticResource TopNavTabStyle}"
                     Tag="Services" />
                 <Button
@@ -94,6 +96,7 @@
                     x:Name="SettingsNavButton"
                     Content="Settings"
                     Click="NavButton_Click"
+                    PointerEntered="NavTab_PointerEntered"
                     Style="{StaticResource TopNavTabStyle}"
                     Tag="Settings" />
             </StackPanel>
@@ -142,24 +145,33 @@
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
             <StackPanel x:Name="PageContent" Padding="10" Spacing="12">
-                <StackPanel x:Name="TitleBlock" Spacing="5" VerticalAlignment="Center">
-                    <TextBlock
-                        x:Name="PageTitleText"
-                        Foreground="{StaticResource ConceptTextBrush}"
-                        FontSize="32"
-                        FontWeight="SemiBold"
-                        Text="Dashboard" />
-                </StackPanel>
-
-                <!-- Always-reserved banner slot under the page title: empty unless a
-                     notice is showing, so banners never overlap or displace content.
-                     Negative margins absorb the StackPanel spacing above and below so
-                     the slot hugs the title and the content; the residual cost is
-                     compensated in the page MinHeight values below. -->
-                <Grid x:Name="BannerSlot" Height="32" Margin="0,-8,0,-8">
-                    <local:NoticeBanner
-                        x:Name="PageNoticeBanner"
-                        VerticalAlignment="Top" />
+                <!-- Title row: page title left, notice banner beside it in the
+                     empty space to its right. The row height is driven by the
+                     title, so a showing banner never displaces page content. -->
+                <Grid x:Name="TitleRow" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="TitleBlock" Grid.Column="0" Spacing="5" VerticalAlignment="Center">
+                        <TextBlock
+                            x:Name="PageTitleText"
+                            Foreground="{StaticResource ConceptTextBrush}"
+                            FontSize="32"
+                            FontWeight="SemiBold"
+                            Text="Dashboard" />
+                    </StackPanel>
+                    <Grid
+                        x:Name="BannerSlot"
+                        Grid.Column="1"
+                        Margin="28,0,0,0"
+                        MaxWidth="640"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center">
+                        <local:NoticeBanner
+                            x:Name="PageNoticeBanner"
+                            VerticalAlignment="Center" />
+                    </Grid>
                 </Grid>
 
                 <Grid x:Name="DashboardPage" RowSpacing="10" MinHeight="640" VerticalAlignment="Top">

@@ -9,9 +9,9 @@
     <Grid x:Name="ClipRoot" Visibility="Collapsed">
         <Border
             x:Name="BannerBorder"
-            Padding="12,5"
+            Padding="14,10"
             BorderThickness="1"
-            CornerRadius="10">
+            CornerRadius="8">
             <Border.RenderTransform>
                 <TranslateTransform x:Name="SlideTransform" Y="-120" />
             </Border.RenderTransform>

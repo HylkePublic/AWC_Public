@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
@@ -11,6 +12,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Windowing;
 using WinRT;
+using WinRT.Interop;
 
 namespace AIWorkflowCenter.WinUI;
 
@@ -24,6 +26,7 @@ public sealed partial class MainWindow : Window
     private Button? _activeNavButton;
     private readonly MenuFlyout _toolsFlyout = new();
     private readonly DispatcherTimer _toolsHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly DispatcherTimer _toolsPollTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private bool _toolsFlyoutOpen;
     private bool _hoveringTools;
     private readonly Flyout _bellFlyout = new();
@@ -53,8 +56,16 @@ public sealed partial class MainWindow : Window
             item.Click += ToolFlyoutItem_Click;
             _toolsFlyout.Items.Add(item);
         }
-        _toolsFlyout.Opened += (_, _) => _toolsFlyoutOpen = true;
-        _toolsFlyout.Closed += (_, _) => _toolsFlyoutOpen = false;
+        _toolsFlyout.Opened += (_, _) =>
+        {
+            _toolsFlyoutOpen = true;
+            _toolsPollTimer.Start();
+        };
+        _toolsFlyout.Closed += (_, _) =>
+        {
+            _toolsFlyoutOpen = false;
+            _toolsPollTimer.Stop();
+        };
         _toolsHoverTimer.Tick += (_, _) =>
         {
             _toolsHoverTimer.Stop();
@@ -63,6 +74,7 @@ public sealed partial class MainWindow : Window
                 _toolsFlyout.ShowAt(ToolsNavButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.Bottom });
             }
         };
+        _toolsPollTimer.Tick += (_, _) => ToolsPollTick();
         var bellHeader = new TextBlock
         {
             Text = "Notifications",
@@ -169,9 +181,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         var reserved = PageContent.Padding.Top + PageContent.Padding.Bottom
-            + TitleBlock.ActualHeight + PageContent.Spacing
-            + BannerSlot.ActualHeight + BannerSlot.Margin.Top + BannerSlot.Margin.Bottom
-            + PageContent.Spacing;
+            + TitleRow.ActualHeight + PageContent.Spacing;
         var height = Math.Max(0, viewport - reserved);
         if (double.IsNaN(DashboardPage.Height) || Math.Abs(DashboardPage.Height - height) > 0.5)
         {
@@ -682,12 +692,24 @@ public sealed partial class MainWindow : Window
 
     private void Window_Closed(object sender, WindowEventArgs args)
     {
-        if (_lastWindowX != int.MinValue && _lastWindowY != int.MinValue)
+        // Prefer the LIVE window rect: AppWindow.Changed can miss interactive
+        // title-bar drags, which left the tracked position stale and made the
+        // app reopen where it launched instead of where it was closed.
+        // Skip while maximized so maximized coordinates are never persisted.
+        var x = _lastWindowX;
+        var y = _lastWindowY;
+        var hwnd = WindowNative.GetWindowHandle(this);
+        if (hwnd != IntPtr.Zero && !IsZoomed(hwnd) && GetWindowRect(hwnd, out var rect))
+        {
+            x = rect.Left;
+            y = rect.Top;
+        }
+        if (x != int.MinValue && y != int.MinValue)
         {
             try
             {
-                _settings.WindowX = _lastWindowX;
-                _settings.WindowY = _lastWindowY;
+                _settings.WindowX = x;
+                _settings.WindowY = y;
                 _settingsStore.Save(_settings);
             }
             catch (IOException)
@@ -771,6 +793,68 @@ public sealed partial class MainWindow : Window
         _hoveringTools = false;
         _toolsHoverTimer.Stop();
     }
+
+    private void NavTab_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        // Moving onto a neighboring tab cancels the tools dropdown immediately
+        // so it never blocks the hover states of the buttons next to it.
+        if (_toolsFlyoutOpen)
+        {
+            _toolsFlyout.Hide();
+        }
+    }
+
+    /// <summary>
+    /// While the tools dropdown is open, poll the physical cursor position and
+    /// close the flyout once the cursor leaves the tab + dropdown zone. An open
+    /// popup swallows the underlying window's pointer events, so event-based
+    /// tracking alone cannot see the cursor moving across the top bar.
+    /// </summary>
+    private void ToolsPollTick()
+    {
+        if (!_toolsFlyoutOpen)
+        {
+            return;
+        }
+        var hwnd = WindowNative.GetWindowHandle(this);
+        if (hwnd == IntPtr.Zero || !GetCursorPos(out var cursor))
+        {
+            return;
+        }
+        var origin = new POINT { X = 0, Y = 0 };
+        if (!ClientToScreen(hwnd, ref origin))
+        {
+            return;
+        }
+        var scale = GetDpiForWindow(hwnd) / 96.0;
+        var pos = ToolsNavButton.TransformToVisual(RootGrid)
+            .TransformPoint(new Windows.Foundation.Point(0, 0));
+        var tabX = origin.X + pos.X * scale;
+        var tabY = origin.Y + pos.Y * scale;
+        var tabW = ToolsNavButton.ActualWidth * scale;
+        var tabH = ToolsNavButton.ActualHeight * scale;
+        var onTab = cursor.X >= tabX && cursor.X <= tabX + tabW &&
+            cursor.Y >= tabY && cursor.Y <= tabY + tabH;
+        // Generous zone below the tab covering the dropdown menu.
+        var inZone = cursor.X >= tabX - 12 * scale && cursor.X <= tabX + tabW + 260 * scale &&
+            cursor.Y >= tabY + tabH - 6 * scale && cursor.Y <= tabY + tabH + 380 * scale;
+        if (!onTab && !inZone)
+        {
+            _toolsFlyout.Hide();
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+
+    [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
 
     private static string ToolDisplayName(string page) => page switch
     {

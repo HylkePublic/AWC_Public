@@ -24,6 +24,7 @@ public sealed partial class ServicesPage : UserControl
     };
 
     private readonly DispatcherTimer _tailTimer;
+    private readonly DispatcherTimer _suggestHideTimer;
     private ServiceController? _controller;
     private SettingsStore? _store;
     private LogTail? _tail;
@@ -31,11 +32,41 @@ public sealed partial class ServicesPage : UserControl
     private bool _initializing;
     private string _currentSource = "llama server";
 
+    private static readonly string[] CommandSuggestions =
+    {
+        "status",
+        "clear",
+        "killall",
+        "start llama",
+        "start openwebui",
+        "start comfy",
+        "start chatterbox",
+        "start all",
+        "stop llama",
+        "stop openwebui",
+        "stop comfy",
+        "stop chatterbox",
+        "stop all",
+        "notify error",
+        "notify info",
+        "notify success",
+    };
+
     public ServicesPage()
     {
         InitializeComponent();
         _tailTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _tailTimer.Tick += (_, _) => PollTail();
+        _suggestHideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _suggestHideTimer.Tick += (_, _) => HideSuggestions();
+        CommandInput.TextChanged += CommandInput_TextChanged;
+        CommandInput.GotFocus += CommandInput_GotFocus;
+        CommandInput.LostFocus += CommandInput_LostFocus;
+        CommandSuggestList.GotFocus += (_, _) => _suggestHideTimer.Stop();
+        // Set in code-behind: IsItemClickEnabled in XAML crashes the pass-1
+        // XamlCompiler (silent exit 1) in WindowsAppSDK 1.8.260224000.
+        CommandSuggestList.IsItemClickEnabled = true;
+        CommandSuggestList.ItemClick += CommandSuggestList_ItemClick;
     }
 
     public void Initialize(Window owner, ServiceController controller, SettingsStore store, AppSettings settings)
@@ -147,10 +178,89 @@ public sealed partial class ServicesPage : UserControl
 
     private void CommandInput_KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        var panelOpen = CommandSuggestPanel.Visibility == Visibility.Visible &&
+            CommandSuggestList.Items.Count > 0;
         if (e.Key == VirtualKey.Enter)
         {
+            HideSuggestions();
             RunCommand();
         }
+        else if (e.Key == VirtualKey.Escape)
+        {
+            HideSuggestions();
+        }
+        else if (e.Key == VirtualKey.Tab && panelOpen)
+        {
+            e.Handled = true;
+            var index = CommandSuggestList.SelectedIndex >= 0 ? CommandSuggestList.SelectedIndex : 0;
+            CompleteSuggestion(CommandSuggestList.Items[index].ToString()!);
+        }
+        else if (e.Key == VirtualKey.Down && panelOpen)
+        {
+            e.Handled = true;
+            CommandSuggestList.SelectedIndex = Math.Min(CommandSuggestList.SelectedIndex + 1, CommandSuggestList.Items.Count - 1);
+        }
+        else if (e.Key == VirtualKey.Up && panelOpen)
+        {
+            e.Handled = true;
+            CommandSuggestList.SelectedIndex = Math.Max(CommandSuggestList.SelectedIndex - 1, 0);
+        }
+    }
+
+    private void CommandInput_TextChanged(object sender, TextChangedEventArgs e) => RefreshSuggestions();
+
+    private void CommandInput_GotFocus(object sender, RoutedEventArgs e) => RefreshSuggestions(showAllWhenEmpty: true);
+
+    private void CommandInput_LostFocus(object sender, RoutedEventArgs e) => _suggestHideTimer.Start();
+
+    private void CommandSuggestList_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is string suggestion)
+        {
+            CompleteSuggestion(suggestion);
+            HideSuggestions();
+        }
+    }
+
+    private void CompleteSuggestion(string suggestion)
+    {
+        CommandInput.Text = suggestion + " ";
+        CommandInput.Select(CommandInput.Text.Length, 0);
+        CommandInput.Focus(FocusState.Programmatic);
+        RefreshSuggestions();
+    }
+
+    private void RefreshSuggestions(bool showAllWhenEmpty = false)
+    {
+        var text = CommandInput.Text.TrimStart();
+        List<string> matches;
+        if (text.Length == 0)
+        {
+            matches = showAllWhenEmpty ? CommandSuggestions.ToList() : new List<string>();
+        }
+        else
+        {
+            matches = CommandSuggestions
+                .Where(s => s.StartsWith(text, StringComparison.OrdinalIgnoreCase) &&
+                            !s.Equals(text.TrimEnd(), StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+        CommandSuggestList.Items.Clear();
+        foreach (var m in matches)
+        {
+            CommandSuggestList.Items.Add(m);
+        }
+        CommandSuggestPanel.Visibility = matches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (matches.Count > 0)
+        {
+            CommandSuggestList.SelectedIndex = 0;
+        }
+    }
+
+    private void HideSuggestions()
+    {
+        _suggestHideTimer.Stop();
+        CommandSuggestPanel.Visibility = Visibility.Collapsed;
     }
 
     private void SendCommandButton_Click(object sender, RoutedEventArgs e)
@@ -189,7 +299,7 @@ public sealed partial class ServicesPage : UserControl
             case "stop":
                 if (parts.Length < 2)
                 {
-                    ActivityLog.Write("Usage: start/stop <llama|openwebui|comfy|all>");
+                    ActivityLog.Write("Usage: start/stop <llama|openwebui|comfy|chatterbox|all>");
                     break;
                 }
                 RunStartStop(verb, parts[1]);
@@ -202,7 +312,7 @@ public sealed partial class ServicesPage : UserControl
                 RunNotify(parts);
                 break;
             default:
-                ActivityLog.Write("Unknown command. Try: status, start/stop <llama|openwebui|comfy|all>, killall, notify <error|info|success>, clear");
+                ActivityLog.Write("Unknown command. Try: status, start/stop <llama|openwebui|comfy|chatterbox|all>, killall, notify <error|info|success>, clear");
                 break;
         }
     }
@@ -249,9 +359,9 @@ public sealed partial class ServicesPage : UserControl
             }
             return;
         }
-        if (target is not ("llama" or "openwebui" or "comfy"))
+        if (target is not ("llama" or "openwebui" or "comfy" or "chatterbox"))
         {
-            ActivityLog.Write($"Unknown target '{target}'. Use llama, openwebui, comfy or all.");
+            ActivityLog.Write($"Unknown target '{target}'. Use llama, openwebui, comfy, chatterbox or all.");
             return;
         }
         if (verb == "start")
