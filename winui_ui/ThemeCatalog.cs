@@ -35,8 +35,8 @@ public static class ThemeCatalog
             0xBA040407, 0xFF040407, 0x0CFFFFFF, 0xFFF3F6FB, 0xFFB0BAC8,
             0xFF1598E6, 0x11FFFFFF, 0x32FFFFFF, 0x26FFFFFF, 0x0FFFFFFF, 0x07FFFFFF,
             0x21FFFFFF),
-        Glass("medieval_glass", "Medieval Glass", false, 0x1A120B, 0x2A1D12, 0xF0E2CC, 0xA98F6F, 0xD08A3E, 0x4A3520, 0x54331A),
-        Glass("voilet_respawn_glass", "Violet Respawn Glass", false, 0x0E0918, 0x191029, 0xEAE3FA, 0x9C8CC4, 0xA06BFF, 0x382763, 0x33205E),
+        Glass("medieval_glass", "Medieval Glass", false, 0x1A120B, 0xF0E2CC, 0xA98F6F, 0xD08A3E, 0x4A3520, 0x54331A),
+        Glass("voilet_respawn_glass", "Violet Respawn Glass", false, 0x0E0918, 0xEAE3FA, 0x9C8CC4, 0xA06BFF, 0x382763, 0x33205E),
         Solid("dark", "Dark - solid", false, 0x14161B, 0x1C2027, 0xF2F4F8, 0x96A0B4, 0x8FA0C0, 0x2E3542, 0x2A303C)
     };
 
@@ -56,7 +56,6 @@ public static class ThemeCatalog
         string label,
         bool isLight,
         uint background,
-        uint panel,
         uint text,
         uint muted,
         uint accent,
@@ -70,7 +69,12 @@ public static class ThemeCatalog
             isLight,
             WithAlpha(background, 0x98),
             WithAlpha(background, 0xFF),
-            WithAlpha(panel, 0x90),
+            // Cards are a translucent white lift over the page — the same
+            // construction as Dark Glass — so they always read LIGHTER than
+            // the app background regardless of wallpaper brightness behind
+            // the acrylic (a dark panel color at 56% made cards darker than
+            // the page in Medieval Glass and Violet Respawn).
+            WithAlpha(0xFFFFFF, 0x0C),
             WithAlpha(text, 0xFF),
             WithAlpha(muted, 0xFF),
             WithAlpha(accent, 0xFF),

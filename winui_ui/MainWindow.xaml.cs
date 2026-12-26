@@ -87,6 +87,7 @@ public sealed partial class MainWindow : Window
         RootGrid.PointerPressed += RootGrid_PointerPressed;
         RootGrid.SizeChanged += (_, _) =>
         {
+            PositionNoticeBanner();
             if (_toolsOverlayOpen)
             {
                 PositionToolsOverlay();
@@ -184,6 +185,7 @@ public sealed partial class MainWindow : Window
     private void RootGrid_Loaded(object sender, RoutedEventArgs e)
     {
         RootGrid.Loaded -= RootGrid_Loaded;
+        PositionNoticeBanner();
         _controller.Start();
         _ = _controller.AdoptRunningServicesAsync();
         var dashboardVisibility = DashboardPage.Visibility;
@@ -592,6 +594,17 @@ public sealed partial class MainWindow : Window
     }
 
     private void CloseBellOverlay() => BellOverlay.Visibility = Visibility.Collapsed;
+
+    /// <summary>
+    /// Anchors the notice banner under the bell icon: right-aligned with a
+    /// 10px margin from the window's right edge, 8px below the top bar
+    /// (the overlay canvas origin is the bar's bottom edge).
+    /// </summary>
+    private void PositionNoticeBanner()
+    {
+        Canvas.SetLeft(PageNoticeBanner, Math.Max(0, RootGrid.ActualWidth - PageNoticeBanner.Width - 10));
+        Canvas.SetTop(PageNoticeBanner, 8);
+    }
 
     private void PositionBellOverlay()
     {

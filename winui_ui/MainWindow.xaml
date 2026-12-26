@@ -147,15 +147,11 @@
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
             <StackPanel x:Name="PageContent" Padding="10" Spacing="12">
-                <!-- Title row: page title left, notice banner beside it in the
-                     empty space to its right. The row height is driven by the
-                     title, so a showing banner never displaces page content. -->
+                <!-- Title row: page title only. The notice banner lives in the
+                     OverlayCanvas below, sliding down under the bell icon, so
+                     it never displaces page content. -->
                 <Grid x:Name="TitleRow" VerticalAlignment="Center">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel x:Name="TitleBlock" Grid.Column="0" Spacing="5" VerticalAlignment="Center">
+                    <StackPanel x:Name="TitleBlock" Spacing="5" VerticalAlignment="Center">
                         <TextBlock
                             x:Name="PageTitleText"
                             Foreground="{StaticResource ConceptTextBrush}"
@@ -163,17 +159,6 @@
                             FontWeight="SemiBold"
                             Text="Dashboard" />
                     </StackPanel>
-                    <Grid
-                        x:Name="BannerSlot"
-                        Grid.Column="1"
-                        Margin="28,0,0,0"
-                        MaxWidth="640"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Center">
-                        <local:NoticeBanner
-                            x:Name="PageNoticeBanner"
-                            VerticalAlignment="Center" />
-                    </Grid>
                 </Grid>
 
                 <Grid x:Name="DashboardPage" RowSpacing="10" MinHeight="640" VerticalAlignment="Top">
@@ -291,6 +276,13 @@
              background itself, so clicks pass through to the page except on the
              overlay cards. Positioned from code-behind (Canvas.Left/Top). -->
         <Canvas x:Name="OverlayCanvas" Grid.Row="1">
+            <!-- Notice banner: slides down under the bell icon (top-right,
+                 below the top bar) when a notice arrives. ZIndex below the
+                 bell/tools overlays so the notification center covers it. -->
+            <local:NoticeBanner
+                x:Name="PageNoticeBanner"
+                Width="420"
+                Canvas.ZIndex="30" />
             <local:GlassCard
                 x:Name="ToolsOverlay"
                 Padding="8"
