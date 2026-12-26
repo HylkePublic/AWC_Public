@@ -19,7 +19,8 @@ namespace AIWorkflowCenter.WinUI;
 /// Image Extractor tool: EXR folder → 16-bit sRGB PNGs. The extraction engine
 /// runs through the local Python CLI (tools/extract_exr.py, OpenEXR + numpy —
 /// the same engine the PySide6 app uses); this page drives it via subprocess
-/// and shows progress, the output log and a preview grid of the results.
+/// and shows progress in the main card, a live feed of the run and a preview
+/// grid that fills with images one by one as they are extracted.
 /// </summary>
 public sealed partial class ExtractorPage : UserControl
 {
@@ -111,25 +112,32 @@ public sealed partial class ExtractorPage : UserControl
         if (_running) return;
         if (string.IsNullOrEmpty(_folder))
         {
-            OutputText.Text = "No folder selected.";
+            FeedView.Clear();
+            FeedView.AppendLine("No folder selected.", LogSeverity.Warning);
             return;
         }
 
         if (!File.Exists(ScriptPath))
         {
-            OutputText.Text = $"Extraction script not found: {ScriptPath}";
+            FeedView.Clear();
+            FeedView.AppendLine($"Extraction script not found: {ScriptPath}", LogSeverity.Error);
             NoticeHub.Show(NoticeKind.Error, "Extraction script not found.", force: true);
             return;
         }
 
         _running = true;
         ExtractButton.IsEnabled = false;
-        OutputText.Text = "Extracting…";
+        FeedView.Clear();
+        FeedView.AppendLine("Extracting…");
         GridLabel.Visibility = Visibility.Collapsed;
         GridBorder.Visibility = Visibility.Collapsed;
+        GridEmptyText.Visibility = Visibility.Visible;
         PreviewGrid.Children.Clear();
         _previewPaths.Clear();
         _batchDir = null;
+        ProgressPanel.Visibility = Visibility.Visible;
+        ExtractProgress.Value = 0;
+        ProgressText.Text = "Preparing…";
 
         try
         {
@@ -137,16 +145,12 @@ public sealed partial class ExtractorPage : UserControl
         }
         catch (Exception ex)
         {
-            AppendLine($"ERROR: {ex.Message}");
+            AppendLine($"ERROR: {ex.Message}", LogSeverity.Error);
         }
         finally
         {
             _running = false;
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                ExtractButton.IsEnabled = true;
-                ExtractButton.Content = "Extract";
-            });
+            DispatcherQueue.TryEnqueue(() => ExtractButton.IsEnabled = true);
         }
     }
 
@@ -165,7 +169,7 @@ public sealed partial class ExtractorPage : UserControl
         using var process = Process.Start(psi);
         if (process == null)
         {
-            AppendLine("ERROR: could not start the Python launcher (py).");
+            AppendLine("ERROR: could not start the Python launcher (py).", LogSeverity.Error);
             NoticeHub.Show(NoticeKind.Error, "Could not start the Python launcher (py).", force: true);
             return;
         }
@@ -180,7 +184,7 @@ public sealed partial class ExtractorPage : UserControl
         process.WaitForExit();
         if (!string.IsNullOrWhiteSpace(error))
         {
-            AppendLine($"STDERR: {error.Trim()}");
+            AppendLine($"STDERR: {error.Trim()}", LogSeverity.Warning);
         }
     }
 
@@ -194,29 +198,51 @@ public sealed partial class ExtractorPage : UserControl
         else if (line.StartsWith("PROGRESS "))
         {
             var rest = line.Substring("PROGRESS ".Length);
-            DispatcherQueue.TryEnqueue(() => ExtractButton.Content = $"Extracting {rest}…");
+            var slash = rest.IndexOf('/');
+            var space = rest.IndexOf(' ');
+            if (slash > 0
+                && space > slash
+                && int.TryParse(rest.Substring(0, slash), out var done)
+                && int.TryParse(rest.Substring(slash + 1, space - slash - 1), out var total)
+                && total > 0)
+            {
+                var name = rest.Substring(space + 1);
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    ExtractProgress.Value = done * 100.0 / total;
+                    ProgressText.Text = $"Extracting {done}/{total} — {name}";
+                });
+            }
         }
         else if (line.StartsWith("OK "))
         {
-            AppendLine($"[OK] {line.Substring(3)}");
+            var name = line.Substring(3);
+            AppendLine($"[OK] {name}", LogSeverity.Success);
+            if (_batchDir != null)
+            {
+                // The script reports the source .exr name but writes <stem>.png.
+                var pngName = Path.GetFileNameWithoutExtension(name) + ".png";
+                var path = Path.Combine(_batchDir, pngName);
+                DispatcherQueue.TryEnqueue(() => AddPreviewImage(path));
+            }
         }
         else if (line.StartsWith("FAILED "))
         {
-            AppendLine($"[FAILED] {line.Substring(7)}");
+            AppendLine($"[FAILED] {line.Substring(7)}", LogSeverity.Error);
         }
         else if (line == "NOFILES")
         {
-            AppendLine("No .exr files found in the selected folder.");
-            NoticeHub.Show(NoticeKind.Info, "No .exr files found in the selected folder.", force: true);
+            AppendLine("No .exr files found in the selected folder.", LogSeverity.Warning);
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                ProgressText.Text = "Done — no images";
+                NoticeHub.Show(NoticeKind.Info, "No .exr files found in the selected folder.", force: true);
+            });
         }
         else if (line == "DONE")
         {
-            AppendLine("Done.");
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                ExtractButton.Content = "Extract";
-                LoadPreviewGrid();
-            });
+            AppendLine("Done.", LogSeverity.Success);
+            DispatcherQueue.TryEnqueue(FinalizeExtraction);
         }
         else
         {
@@ -224,14 +250,61 @@ public sealed partial class ExtractorPage : UserControl
         }
     }
 
-    private void AppendLine(string text)
+    private void AppendLine(string text, LogSeverity severity = LogSeverity.Neutral)
     {
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            OutputText.Text += (OutputText.Text.Length > 0 ? "\n" : "") + text;
-        });
+        DispatcherQueue.TryEnqueue(() => FeedView.AppendLine(text, severity));
     }
 
+    /// <summary>Adds one extracted image to the grid as soon as its OK line arrives.</summary>
+    private void AddPreviewImage(string path)
+    {
+        if (_previewPaths.Contains(path) || !File.Exists(path))
+        {
+            return;
+        }
+        _previewPaths.Add(path);
+        var image = new Image
+        {
+            Width = 150,
+            Height = 150,
+            Margin = new Thickness(4),
+            Stretch = Stretch.UniformToFill,
+            Tag = path
+        };
+        var bitmap = new BitmapImage();
+        bitmap.UriSource = new Uri(path);
+        bitmap.DecodePixelWidth = 300;
+        image.Source = bitmap;
+        image.Tapped += (_, _) => ZoomOverlay.Instance?.Show(_previewPaths, _previewPaths.IndexOf(path));
+        PreviewGrid.Children.Add(image);
+        GridLabel.Visibility = Visibility.Visible;
+        GridBorder.Visibility = Visibility.Visible;
+        GridEmptyText.Visibility = Visibility.Collapsed;
+        DispatcherQueue.TryEnqueue(() => GridScroll.ChangeView(null, GridScroll.ScrollableHeight, null));
+    }
+
+    /// <summary>Runs on the UI thread when the DONE line arrives.</summary>
+    private void FinalizeExtraction()
+    {
+        if (_previewPaths.Count == 0)
+        {
+            LoadPreviewGrid();
+        }
+        var count = _previewPaths.Count;
+        ExtractProgress.Value = 100;
+        ProgressText.Text = count > 0 ? $"Done — {count} image(s)" : "Done — no images";
+        GridEmptyText.Visibility = count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (_batchDir != null)
+        {
+            ActivityLog.Write($"Image Extractor: extracted {count} PNG(s) to {_batchDir}.");
+        }
+        NoticeHub.Show(
+            count > 0 ? NoticeKind.Success : NoticeKind.Info,
+            count > 0 ? $"Extracted {count} image(s)." : "Extraction finished with no images.",
+            force: true);
+    }
+
+    /// <summary>Fallback population path: scans the batch directory for PNGs.</summary>
     private void LoadPreviewGrid()
     {
         if (_batchDir == null || !Directory.Exists(_batchDir))
@@ -242,38 +315,9 @@ public sealed partial class ExtractorPage : UserControl
         var paths = Directory.GetFiles(_batchDir, "*.png")
             .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        _previewPaths.Clear();
-        _previewPaths.AddRange(paths);
-        PreviewGrid.Children.Clear();
-
         foreach (var path in paths)
         {
-            var image = new Image
-            {
-                Width = 150,
-                Height = 150,
-                Margin = new Thickness(4),
-                Stretch = Stretch.UniformToFill,
-                Tag = path
-            };
-            var bitmap = new BitmapImage();
-            bitmap.UriSource = new Uri(path);
-            bitmap.DecodePixelWidth = 300;
-            image.Source = bitmap;
-            image.Tapped += (_, _) => ZoomOverlay.Instance?.Show(_previewPaths, _previewPaths.IndexOf(path));
-            PreviewGrid.Children.Add(image);
-        }
-
-        GridLabel.Visibility = paths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        GridBorder.Visibility = paths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ActivityLog.Write($"Image Extractor: extracted {paths.Count} PNG(s) to {_batchDir}.");
-        if (paths.Count > 0)
-        {
-            NoticeHub.Show(NoticeKind.Success, $"Extracted {paths.Count} image(s).", force: true);
-        }
-        else
-        {
-            NoticeHub.Show(NoticeKind.Info, "Extraction finished with no images.", force: true);
+            AddPreviewImage(path);
         }
     }
 }

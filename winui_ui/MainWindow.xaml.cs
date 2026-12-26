@@ -106,6 +106,10 @@ public sealed partial class MainWindow : Window
         {
             ServicesPageView.Height = height;
         }
+        if (double.IsNaN(ExtractorPageView.Height) || Math.Abs(ExtractorPageView.Height - height) > 0.5)
+        {
+            ExtractorPageView.Height = height;
+        }
     }
 
     private void RootGrid_Loaded(object sender, RoutedEventArgs e)
@@ -217,6 +221,7 @@ public sealed partial class MainWindow : Window
         PlaceholderPage.Visibility = Visibility.Collapsed;
         DashboardPage.Height = double.NaN;
         ServicesPageView.Height = double.NaN;
+        ExtractorPageView.Height = double.NaN;
         PreviewCard.Visibility = Visibility.Collapsed;
         DashboardActivityCard.Visibility = Visibility.Collapsed;
         page.Visibility = Visibility.Visible;
@@ -519,7 +524,7 @@ public sealed partial class MainWindow : Window
         PlaceholderPage.Visibility = Visibility.Collapsed;
         PageTitleText.Text = isDataViewer || isExtractor || isDiagnostics || isVoiceCloning || isVoiceIsolator ? ToolDisplayName(page) : page;
 
-        if (isDashboard || isServices)
+        if (isDashboard || isServices || isExtractor)
         {
             UpdatePageHeights();
         }

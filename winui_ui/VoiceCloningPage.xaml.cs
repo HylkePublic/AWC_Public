@@ -117,6 +117,7 @@ public sealed partial class VoiceCloningPage : UserControl
 
         _busy = true;
         CloneButton.IsEnabled = false;
+        OutputText.Text = string.Empty;
         try
         {
             Directory.CreateDirectory(VoicesDir);

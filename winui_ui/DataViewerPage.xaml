@@ -120,5 +120,24 @@
                 </Border>
             </Grid>
         </local:GlassCard>
+
+        <local:GlassCard Style="{StaticResource CardStyle}" Padding="12">
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Recent images" />
+                <TextBlock
+                    x:Name="RecentEmptyText"
+                    Margin="10,0,0,0"
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    Text="No recent images yet — load one above." />
+                <ScrollViewer
+                    HorizontalScrollBarVisibility="Auto"
+                    HorizontalScrollMode="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    VerticalScrollMode="Disabled">
+                    <StackPanel x:Name="RecentPanel" Orientation="Horizontal" Spacing="8" Margin="10,0,0,0" />
+                </ScrollViewer>
+            </StackPanel>
+        </local:GlassCard>
     </StackPanel>
 </UserControl>

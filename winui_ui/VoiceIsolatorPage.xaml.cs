@@ -100,6 +100,7 @@ public sealed partial class VoiceIsolatorPage : UserControl
 
         _busy = true;
         CleanButton.IsEnabled = false;
+        OutputText.Text = string.Empty;
         try
         {
             Directory.CreateDirectory(OutputDir);

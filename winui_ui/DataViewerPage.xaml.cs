@@ -22,9 +22,16 @@ public sealed partial class DataViewerPage : UserControl
 {
     private static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp" };
 
+    private const int MaxRecent = 10;
+
     private Window? _owner;
     private readonly List<string> _mediaPaths = new();
+    private readonly List<string> _recentPaths = new();
     private bool _updatingCombo;
+
+    private string RecentFilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "AIWorkflowCenter", "data_viewer_recent.txt");
 
     public DataViewerPage()
     {
@@ -34,6 +41,7 @@ public sealed partial class DataViewerPage : UserControl
     public void Initialize(Window owner)
     {
         _owner = owner;
+        LoadRecent();
     }
 
     private async void BrowseButton_Click(object sender, RoutedEventArgs e)
@@ -133,14 +141,105 @@ public sealed partial class DataViewerPage : UserControl
         }
 
         ActivityLog.Write($"Data Viewer: loaded {Path.GetFileName(path)}.");
+        AddRecent(path);
+    }
+
+    private void AddRecent(string path)
+    {
+        _recentPaths.Remove(path);
+        _recentPaths.Insert(0, path);
+        if (_recentPaths.Count > MaxRecent)
+        {
+            _recentPaths.RemoveRange(MaxRecent, _recentPaths.Count - MaxRecent);
+        }
+        SaveRecent();
+        RefreshRecentUI();
+    }
+
+    private void LoadRecent()
+    {
+        try
+        {
+            if (File.Exists(RecentFilePath))
+            {
+                foreach (var line in File.ReadAllLines(RecentFilePath))
+                {
+                    var path = line.Trim();
+                    if (path.Length > 0 && IsSupported(path) && File.Exists(path) && !_recentPaths.Contains(path))
+                    {
+                        _recentPaths.Add(path);
+                    }
+                    if (_recentPaths.Count >= MaxRecent)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+        catch (IOException)
+        {
+        }
+        RefreshRecentUI();
+    }
+
+    private void SaveRecent()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(RecentFilePath)!);
+            File.WriteAllLines(RecentFilePath, _recentPaths);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    private void RefreshRecentUI()
+    {
+        RecentPanel.Children.Clear();
+        foreach (var path in _recentPaths)
+        {
+            var image = new Image
+            {
+                Width = 96,
+                Height = 96,
+                Stretch = Stretch.UniformToFill,
+                Tag = path
+            };
+            var bitmap = new BitmapImage();
+            bitmap.UriSource = new Uri(path);
+            bitmap.DecodePixelWidth = 200;
+            image.Source = bitmap;
+            image.Tapped += (_, _) =>
+            {
+                if (File.Exists(path))
+                {
+                    ShowMedia(path);
+                }
+                else
+                {
+                    _recentPaths.Remove(path);
+                    SaveRecent();
+                    RefreshRecentUI();
+                }
+            };
+            RecentPanel.Children.Add(image);
+        }
+        RecentEmptyText.Visibility = _recentPaths.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void PreviewBorder_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
     {
-        if (_mediaPaths.Count > 0 && PreviewImage.Source != null)
+        if (PreviewImage.Source == null)
         {
-            var index = MediaCombo.SelectedIndex >= 0 ? MediaCombo.SelectedIndex : 0;
-            ZoomOverlay.Instance?.Show(_mediaPaths, index);
+            return;
         }
+        var paths = _recentPaths.Where(File.Exists).ToList();
+        if (paths.Count == 0)
+        {
+            return;
+        }
+        var index = paths.IndexOf(FileLabel.Text);
+        ZoomOverlay.Instance?.Show(paths, index >= 0 ? index : 0);
     }
 }
