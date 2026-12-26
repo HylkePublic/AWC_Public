@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
@@ -61,10 +62,21 @@ public sealed partial class DataViewerPage : UserControl
         }
     }
 
+    private void DropZone_DragEnter(object sender, DragEventArgs e)
+    {
+        DropZoneRect.Stroke = (Brush)Application.Current.Resources["ConceptAccentBrush"];
+    }
+
+    private void DropZone_DragLeave(object sender, DragEventArgs e)
+    {
+        DropZoneRect.Stroke = (Brush)Application.Current.Resources["ConceptMutedBrush"];
+    }
+
     private async void Root_Drop(object sender, DragEventArgs e)
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         e.Handled = true;
+        DropZoneRect.Stroke = (Brush)Application.Current.Resources["ConceptMutedBrush"];
         var items = await e.DataView.GetStorageItemsAsync();
         foreach (var item in items)
         {

@@ -52,6 +52,7 @@ public sealed partial class MainWindow : Window
             ShowPage("Settings");
             SetActiveNavButton(SettingsNavButton);
         });
+        VoiceCloningPageView.Initialize(this, _settingsStore);
         DashboardTileColumn.Initialize(_controller);
         DashboardActivityFeed.Initialize();
         SettingsPageView.ThemeChanged += ApplyTheme;
@@ -109,6 +110,7 @@ public sealed partial class MainWindow : Window
         var dataViewerVisibility = DataViewerPageView.Visibility;
         var extractorVisibility = ExtractorPageView.Visibility;
         var diagnosticsVisibility = DiagnosticsPageView.Visibility;
+        var voiceCloningVisibility = VoiceCloningPageView.Visibility;
         var placeholderVisibility = PlaceholderPage.Visibility;
         var currentTitle = PageTitleText.Text;
         var currentPlaceholder = PlaceholderText.Text;
@@ -139,6 +141,7 @@ public sealed partial class MainWindow : Window
             DataViewerPageView.Visibility = dataViewerVisibility;
             ExtractorPageView.Visibility = extractorVisibility;
             DiagnosticsPageView.Visibility = diagnosticsVisibility;
+            VoiceCloningPageView.Visibility = voiceCloningVisibility;
             PlaceholderPage.Visibility = placeholderVisibility;
             PreviewCard.Visibility = Visibility.Visible;
             DashboardActivityCard.Visibility = Visibility.Visible;
@@ -197,6 +200,7 @@ public sealed partial class MainWindow : Window
         DataViewerPageView.Visibility = Visibility.Collapsed;
         ExtractorPageView.Visibility = Visibility.Collapsed;
         DiagnosticsPageView.Visibility = Visibility.Collapsed;
+        VoiceCloningPageView.Visibility = Visibility.Collapsed;
         PlaceholderPage.Visibility = Visibility.Collapsed;
         DashboardPage.Height = double.NaN;
         ServicesPageView.Height = double.NaN;
@@ -443,6 +447,7 @@ public sealed partial class MainWindow : Window
             "DataViewer" => DataViewerNavButton,
             "ImageExtractor" => ImageExtractorNavButton,
             "Diagnostics" => DiagnosticsNavButton,
+            "VoiceCloning" => VoiceCloningNavButton,
             _ => ToolsNavButton
         };
         SetActiveNavButton(button);
@@ -464,6 +469,7 @@ public sealed partial class MainWindow : Window
         "DataViewer" => "Data Viewer",
         "ImageExtractor" => "Image Extractor",
         "Diagnostics" => "Diagnostics",
+        "VoiceCloning" => "Voice Cloning",
         _ => page
     };
 
@@ -476,6 +482,7 @@ public sealed partial class MainWindow : Window
         var isDataViewer = page == "DataViewer";
         var isExtractor = page == "ImageExtractor";
         var isDiagnostics = page == "Diagnostics";
+        var isVoiceCloning = page == "VoiceCloning";
 
         DashboardPage.Visibility = isDashboard ? Visibility.Visible : Visibility.Collapsed;
         SettingsPageView.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
@@ -484,8 +491,9 @@ public sealed partial class MainWindow : Window
         DataViewerPageView.Visibility = isDataViewer ? Visibility.Visible : Visibility.Collapsed;
         ExtractorPageView.Visibility = isExtractor ? Visibility.Visible : Visibility.Collapsed;
         DiagnosticsPageView.Visibility = isDiagnostics ? Visibility.Visible : Visibility.Collapsed;
+        VoiceCloningPageView.Visibility = isVoiceCloning ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderPage.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = isDataViewer || isExtractor || isDiagnostics ? ToolDisplayName(page) : page;
+        PageTitleText.Text = isDataViewer || isExtractor || isDiagnostics || isVoiceCloning ? ToolDisplayName(page) : page;
 
         if (isDashboard || isServices)
         {

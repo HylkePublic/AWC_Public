@@ -7,44 +7,87 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:AIWorkflowCenter.WinUI"
     mc:Ignorable="d"
-    VerticalAlignment="Top">
+    VerticalAlignment="Top"
+    AllowDrop="True"
+    DragOver="Root_DragOver"
+    Drop="Root_Drop">
     <StackPanel Spacing="12" VerticalAlignment="Top">
         <local:GlassCard Style="{StaticResource CardStyle}">
-            <StackPanel Spacing="10">
-                <StackPanel Spacing="6">
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="Image Extractor — EXR → PNG" />
-                    <TextBlock
-                        Style="{StaticResource MutedTextStyle}"
-                        FontSize="12"
-                        TextWrapping="Wrap"
-                        Text="Works with CorridorKey Straight FG exports (RGBA, straight alpha). Output: 16-bit sRGB PNGs with alpha preserved. Extraction runs through the local Python engine (OpenEXR + numpy)." />
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Spacing="10">
+                    <StackPanel Spacing="6">
+                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Image Extractor — EXR → PNG" />
+                        <TextBlock
+                            Style="{StaticResource MutedTextStyle}"
+                            FontSize="12"
+                            TextWrapping="Wrap"
+                            Text="Works with CorridorKey Straight FG exports (RGBA, straight alpha). Output: 16-bit sRGB PNGs with alpha preserved. Extraction runs through the local Python engine (OpenEXR + numpy)." />
+                    </StackPanel>
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            x:Name="FolderLabel"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource MutedTextStyle}"
+                            Text="No folder selected"
+                            TextTrimming="CharacterEllipsis" />
+                        <Button
+                            Grid.Column="1"
+                            Style="{StaticResource PillButtonStyle}"
+                            Content="Browse…"
+                            Click="BrowseButton_Click" />
+                        <Button
+                            x:Name="ExtractButton"
+                            Grid.Column="2"
+                            Style="{StaticResource PillButtonStyle}"
+                            Content="Extract"
+                            Click="ExtractButton_Click" />
+                    </Grid>
                 </StackPanel>
-                <Grid ColumnSpacing="10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock
-                        x:Name="FolderLabel"
-                        Grid.Column="0"
+                <Grid
+                    Grid.Column="1"
+                    Width="150"
+                    Height="150"
+                    VerticalAlignment="Center"
+                    AllowDrop="True"
+                    DragOver="Root_DragOver"
+                    DragEnter="DropZone_DragEnter"
+                    DragLeave="DropZone_DragLeave"
+                    Drop="Root_Drop">
+                    <Rectangle
+                        x:Name="DropZoneRect"
+                        Fill="Transparent"
+                        RadiusX="14"
+                        RadiusY="14"
+                        Stroke="{StaticResource ConceptMutedBrush}"
+                        StrokeDashArray="4,3"
+                        StrokeThickness="2" />
+                    <StackPanel
+                        HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        Style="{StaticResource MutedTextStyle}"
-                        Text="No folder selected"
-                        TextTrimming="CharacterEllipsis" />
-                    <Button
-                        Grid.Column="1"
-                        Style="{StaticResource PillButtonStyle}"
-                        Content="Browse…"
-                        Click="BrowseButton_Click" />
-                    <Button
-                        x:Name="ExtractButton"
-                        Grid.Column="2"
-                        Style="{StaticResource PillButtonStyle}"
-                        Content="Extract"
-                        Click="ExtractButton_Click" />
+                        Spacing="8">
+                        <FontIcon
+                            Glyph="&#xE8B7;"
+                            FontSize="36"
+                            HorizontalAlignment="Center"
+                            Foreground="{StaticResource ConceptMutedBrush}" />
+                        <TextBlock
+                            Style="{StaticResource MutedTextStyle}"
+                            FontSize="12"
+                            Text="Drop a folder here"
+                            TextAlignment="Center" />
+                    </StackPanel>
                 </Grid>
-            </StackPanel>
+            </Grid>
         </local:GlassCard>
 
         <local:GlassCard Style="{StaticResource CardStyle}">

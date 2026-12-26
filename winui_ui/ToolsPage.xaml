@@ -8,8 +8,18 @@
     xmlns:local="using:AIWorkflowCenter.WinUI"
     mc:Ignorable="d"
     VerticalAlignment="Top">
-    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Top">
+    <Grid ColumnSpacing="16" RowSpacing="16" VerticalAlignment="Top">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
         <local:GlassCard
+            Grid.Row="0"
+            Grid.Column="0"
             Style="{StaticResource CardStyle}"
             Width="250"
             Padding="16"
@@ -34,6 +44,8 @@
         </local:GlassCard>
 
         <local:GlassCard
+            Grid.Row="0"
+            Grid.Column="1"
             Style="{StaticResource CardStyle}"
             Width="250"
             Padding="16"
@@ -59,6 +71,8 @@
         </local:GlassCard>
 
         <local:GlassCard
+            Grid.Row="1"
+            Grid.Column="0"
             Style="{StaticResource CardStyle}"
             Width="250"
             Padding="16"
@@ -81,5 +95,31 @@
                     TextWrapping="Wrap" />
             </StackPanel>
         </local:GlassCard>
-    </StackPanel>
+
+        <local:GlassCard
+            Grid.Row="1"
+            Grid.Column="1"
+            Style="{StaticResource CardStyle}"
+            Width="250"
+            Padding="16"
+            Tag="VoiceCloning"
+            Tapped="ToolCard_Tapped">
+            <StackPanel Spacing="10">
+                <FontIcon
+                    Glyph="&#xE720;"
+                    FontSize="30"
+                    HorizontalAlignment="Left"
+                    Foreground="{StaticResource ConceptAccentBrush}" />
+                <TextBlock
+                    Style="{StaticResource CardTitleStyle}"
+                    FontSize="16"
+                    Text="Voice Cloning" />
+                <TextBlock
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    Text="Clone a voice from a reference clip for Chatterbox TTS."
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </local:GlassCard>
+    </Grid>
 </UserControl>

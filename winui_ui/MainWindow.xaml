@@ -95,6 +95,12 @@
                             Tag="Diagnostics"
                             Click="NavButton_Click"
                             Content="Diagnostics" />
+                        <Button
+                            x:Name="VoiceCloningNavButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Tag="VoiceCloning"
+                            Click="NavButton_Click"
+                            Content="Voice Cloning" />
                     </StackPanel>
                     <Button
                         x:Name="SettingsNavButton"
@@ -229,6 +235,10 @@
 
                 <local:DiagnosticsPage
                     x:Name="DiagnosticsPageView"
+                    Visibility="Collapsed" />
+
+                <local:VoiceCloningPage
+                    x:Name="VoiceCloningPageView"
                     Visibility="Collapsed" />
 
                 <local:GlassCard x:Name="PlaceholderPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">

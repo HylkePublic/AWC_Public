@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
 
@@ -52,8 +54,55 @@ public sealed partial class ExtractorPage : UserControl
         var folder = await picker.PickSingleFolderAsync();
         if (folder != null)
         {
-            _folder = folder.Path;
-            FolderLabel.Text = _folder;
+            SetFolder(folder.Path);
+        }
+    }
+
+    private void SetFolder(string path)
+    {
+        _folder = path;
+        FolderLabel.Text = path;
+    }
+
+    private void Root_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            e.Handled = true;
+        }
+    }
+
+    private void DropZone_DragEnter(object sender, DragEventArgs e)
+    {
+        DropZoneRect.Stroke = (Brush)Application.Current.Resources["ConceptAccentBrush"];
+    }
+
+    private void DropZone_DragLeave(object sender, DragEventArgs e)
+    {
+        DropZoneRect.Stroke = (Brush)Application.Current.Resources["ConceptMutedBrush"];
+    }
+
+    private async void Root_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+        e.Handled = true;
+        DropZoneRect.Stroke = (Brush)Application.Current.Resources["ConceptMutedBrush"];
+        var items = await e.DataView.GetStorageItemsAsync();
+        foreach (var item in items)
+        {
+            if (item is StorageFolder folder)
+            {
+                SetFolder(folder.Path);
+                NoticeHub.Show(NoticeKind.Info, $"Folder: {Path.GetFileName(folder.Path)}");
+                break;
+            }
+            if (item is StorageFile file)
+            {
+                SetFolder(Path.GetDirectoryName(file.Path) ?? file.Path);
+                NoticeHub.Show(NoticeKind.Info, $"Folder: {Path.GetFileName(Path.GetDirectoryName(file.Path))}");
+                break;
+            }
         }
     }
 
