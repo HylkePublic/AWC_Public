@@ -7,8 +7,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:AIWorkflowCenter.WinUI"
     mc:Ignorable="d"
-    MinHeight="700">
-    <Grid RowSpacing="18" MinHeight="700">
+    MinHeight="640">
+    <Grid RowSpacing="10" MinHeight="640">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="280*" />
@@ -26,7 +26,7 @@
                 HorizontalScrollMode="Auto"
                 VerticalScrollBarVisibility="Disabled"
                 VerticalScrollMode="Disabled">
-                <StackPanel x:Name="ServiceCardRow" Orientation="Horizontal" Spacing="16">
+                <StackPanel x:Name="ServiceCardRow" Orientation="Horizontal" Spacing="10">
                     <local:ServiceCard x:Name="LlamaCard" ServiceName="llama.cpp" />
                     <local:ServiceCard x:Name="OpenWebUiCard" ServiceName="OpenWebUI" />
                     <local:ServiceCard x:Name="ComfyUiCard" ServiceName="ComfyUI" />
@@ -36,25 +36,25 @@
             <local:LaunchTileColumn
                 x:Name="TileColumn"
                 Grid.Column="1"
-                Margin="16,0,0,0" />
+                Margin="10,0,0,0" />
         </Grid>
 
         <local:GlassCard
             Grid.Row="1"
             Style="{StaticResource CardStyle}"
-            Padding="16"
-            MinWidth="782"
-            MinHeight="220">
+            Padding="12"
+            MinWidth="700"
+            MinHeight="170">
             <local:TelemetryGraph x:Name="ServicesTelemetryGraph" />
         </local:GlassCard>
 
         <local:GlassCard
             Grid.Row="2"
             Style="{StaticResource CardStyle}"
-            Padding="16"
-            MinWidth="782"
-            MinHeight="220">
-            <Grid RowSpacing="10">
+            Padding="12"
+            MinWidth="700"
+            MinHeight="170">
+            <Grid RowSpacing="8">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />

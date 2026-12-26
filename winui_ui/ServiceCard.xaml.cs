@@ -78,21 +78,24 @@ public sealed partial class ServiceCard : UserControl
 
         GaugeGrid.Children.Clear();
         GaugeGrid.ColumnDefinitions.Clear();
-        var gaugeCount = includeGpu ? 3 : 2;
-        for (var i = 0; i < gaugeCount; i++)
+        for (var i = 0; i < 3; i++)
         {
             GaugeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         }
 
         _cpuGauge = CreateGauge("CPU", "load", 0);
         _ramGauge = CreateGauge("RAM", "0.0 GB", 1);
+        _gpuGauge = CreateGauge("GPU", "n/a", 2);
         GaugeGrid.Children.Add(_cpuGauge);
         GaugeGrid.Children.Add(_ramGauge);
+        GaugeGrid.Children.Add(_gpuGauge);
 
-        if (includeGpu)
+        // Non-GPU services keep an invisible GPU slot so the CPU/RAM gauges
+        // sit at identical positions on every card.
+        if (!includeGpu)
         {
-            _gpuGauge = CreateGauge("GPU", "n/a", 2);
-            GaugeGrid.Children.Add(_gpuGauge);
+            _gpuGauge.Opacity = 0;
+            _gpuGauge.IsHitTestVisible = false;
         }
     }
 

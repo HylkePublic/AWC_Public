@@ -6,10 +6,10 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:AIWorkflowCenter.WinUI"
-    Width="208"
-    Height="208"
+    Width="192"
+    Height="192"
     mc:Ignorable="d">
-    <local:GlassCard Style="{StaticResource CardStyle}" Padding="12">
+    <local:GlassCard Style="{StaticResource CardStyle}" Padding="10">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -79,7 +79,7 @@
                 </StackPanel>
             </Grid>
 
-            <Grid Grid.Row="1" Margin="0,8,0,0">
+            <Grid Grid.Row="1" Margin="0,6,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -112,8 +112,8 @@
             <Grid
                 x:Name="GaugeGrid"
                 Grid.Row="2"
-                Height="88"
-                Margin="0,5,0,0"
+                Height="80"
+                Margin="0,4,0,0"
                 VerticalAlignment="Center" />
         </Grid>
     </local:GlassCard>

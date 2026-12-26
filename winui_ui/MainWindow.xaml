@@ -133,7 +133,7 @@
             HorizontalScrollMode="Disabled"
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
-            <StackPanel x:Name="PageContent" Padding="14" Spacing="18">
+            <StackPanel x:Name="PageContent" Padding="10" Spacing="12">
                 <StackPanel x:Name="TitleBlock" Spacing="5" VerticalAlignment="Center">
                     <TextBlock
                         x:Name="PageTitleText"
@@ -148,13 +148,13 @@
                      Negative margins absorb the StackPanel spacing above and below so
                      the slot hugs the title and the content; the residual cost is
                      compensated in the page MinHeight values below. -->
-                <Grid x:Name="BannerSlot" Height="32" Margin="0,-12,0,-12">
+                <Grid x:Name="BannerSlot" Height="32" Margin="0,-8,0,-8">
                     <local:NoticeBanner
                         x:Name="PageNoticeBanner"
                         VerticalAlignment="Top" />
                 </Grid>
 
-                <Grid x:Name="DashboardPage" RowSpacing="18" MinHeight="700" VerticalAlignment="Top">
+                <Grid x:Name="DashboardPage" RowSpacing="10" MinHeight="640" VerticalAlignment="Top">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="280*" />
@@ -172,7 +172,7 @@
                             HorizontalScrollMode="Auto"
                             VerticalScrollBarVisibility="Disabled"
                             VerticalScrollMode="Disabled">
-                            <StackPanel x:Name="ServiceCardRow" Orientation="Horizontal" Spacing="16">
+                            <StackPanel x:Name="ServiceCardRow" Orientation="Horizontal" Spacing="10">
                                 <local:ServiceCard x:Name="LlamaCard" ServiceName="llama.cpp" />
                                 <local:ServiceCard x:Name="OpenWebUiCard" ServiceName="OpenWebUI" />
                                 <local:ServiceCard x:Name="ComfyUiCard" ServiceName="ComfyUI" />
@@ -182,16 +182,16 @@
                         <local:LaunchTileColumn
                             x:Name="DashboardTileColumn"
                             Grid.Column="1"
-                            Margin="16,0,0,0" />
+                            Margin="10,0,0,0" />
                     </Grid>
 
                     <local:GlassCard
                         x:Name="PreviewCard"
                         Grid.Row="1"
                         Style="{StaticResource CardStyle}"
-                        Padding="16"
-                        MinWidth="782"
-                        MinHeight="220">
+                        Padding="12"
+                        MinWidth="700"
+                        MinHeight="170">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -204,7 +204,7 @@
                             <Grid
                                 x:Name="PreviewContent"
                                 Grid.Row="1"
-                                Margin="0,8,0,0" />
+                                Margin="0,6,0,0" />
                         </Grid>
                     </local:GlassCard>
 
@@ -212,9 +212,9 @@
                         x:Name="DashboardActivityCard"
                         Grid.Row="2"
                         Style="{StaticResource CardStyle}"
-                        Padding="16"
-                        MinWidth="782"
-                        MinHeight="220">
+                        Padding="12"
+                        MinWidth="700"
+                        MinHeight="170">
                         <local:ActivityFeed x:Name="DashboardActivityFeed" />
                     </local:GlassCard>
                 </Grid>

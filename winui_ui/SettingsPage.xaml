@@ -9,11 +9,11 @@
     mc:Ignorable="d"
     VerticalAlignment="Top">
     <Grid
-        MaxWidth="1050"
+        MaxWidth="980"
         HorizontalAlignment="Center"
         VerticalAlignment="Top"
-        ColumnSpacing="14"
-        RowSpacing="14">
+        ColumnSpacing="10"
+        RowSpacing="10">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="3*" />
             <ColumnDefinition Width="2*" />
@@ -28,9 +28,9 @@
             Grid.Row="0"
             Grid.Column="0"
             Style="{StaticResource CardStyle}"
-            Padding="16"
+            Padding="12"
             VerticalAlignment="Top">
-            <StackPanel Spacing="12">
+            <StackPanel Spacing="8">
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Appearance" />
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -80,9 +80,9 @@
             Grid.Row="0"
             Grid.Column="1"
             Style="{StaticResource CardStyle}"
-            Padding="16"
+            Padding="12"
             VerticalAlignment="Top">
-            <StackPanel Spacing="8">
+            <StackPanel Spacing="6">
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Hotkeys" />
                 <TextBlock
                     Foreground="{StaticResource ConceptTextBrush}"
@@ -94,9 +94,8 @@
             Grid.Row="1"
             Grid.Column="0"
             Style="{StaticResource CardStyle}"
-            Padding="16"
-            VerticalAlignment="Top">
-            <StackPanel Spacing="12">
+            Padding="12">
+            <StackPanel Spacing="6" VerticalAlignment="Top">
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Service Paths" />
                 <local:ServicePathRow
                     x:Name="LlamaPathRow"
@@ -117,18 +116,22 @@
             </StackPanel>
         </local:GlassCard>
 
-        <StackPanel
+        <Grid
             Grid.Row="1"
             Grid.Column="1"
-            Spacing="14"
-            VerticalAlignment="Top">
+            RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
             <local:GlassCard
+                Grid.Row="0"
                 Style="{StaticResource CardStyle}"
-                Padding="16"
+                Padding="10"
                 VerticalAlignment="Top">
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="6">
                     <TextBlock Style="{StaticResource CardTitleStyle}" Text="Actions" />
-                    <StackPanel Spacing="8">
+                    <StackPanel Spacing="4">
                         <Button
                             HorizontalAlignment="Left"
                             Style="{StaticResource PillButtonStyle}"
@@ -149,12 +152,13 @@
             </local:GlassCard>
 
             <local:GlassCard
+                Grid.Row="1"
                 Style="{StaticResource CardStyle}"
-                Padding="12"
-                VerticalAlignment="Top">
-                <StackPanel Spacing="8">
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="GPU Clock Lock" />
-                    <Grid RowSpacing="6">
+                Padding="6"
+                VerticalAlignment="Stretch">
+                <StackPanel Spacing="2" VerticalAlignment="Top">
+                    <TextBlock Style="{StaticResource CardTitleStyle}" FontSize="14" Text="GPU Clock Lock" />
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -167,12 +171,14 @@
                             Grid.Row="0"
                             Grid.Column="0"
                             VerticalAlignment="Center"
+                            FontSize="12"
                             Foreground="{StaticResource ConceptTextBrush}"
                             Text="Graphics (20-series+)" />
                         <ToggleSwitch
                             x:Name="GpuLockGraphicsToggle"
                             Grid.Row="0"
                             Grid.Column="1"
+                            Margin="0,-8,0,-8"
                             OnContent=""
                             OffContent=""
                             Toggled="GpuLockToggle_Toggled" />
@@ -180,12 +186,14 @@
                             Grid.Row="1"
                             Grid.Column="0"
                             VerticalAlignment="Center"
+                            FontSize="12"
                             Foreground="{StaticResource ConceptTextBrush}"
                             Text="Memory (30-series+)" />
                         <ToggleSwitch
                             x:Name="GpuLockMemoryToggle"
                             Grid.Row="1"
                             Grid.Column="1"
+                            Margin="0,-8,0,-8"
                             OnContent=""
                             OffContent=""
                             Toggled="GpuLockToggle_Toggled" />
@@ -197,15 +205,15 @@
                         TextWrapping="Wrap" />
                 </StackPanel>
             </local:GlassCard>
-        </StackPanel>
+        </Grid>
 
         <local:GlassCard
             Grid.Row="2"
             Grid.ColumnSpan="2"
             Style="{StaticResource CardStyle}"
-            Padding="16"
+            Padding="12"
             VerticalAlignment="Top">
-            <StackPanel Spacing="8">
+            <StackPanel Spacing="6">
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Changelog" />
                 <ScrollViewer
                     MaxHeight="266"
