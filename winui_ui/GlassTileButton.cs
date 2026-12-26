@@ -10,7 +10,7 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public sealed class GlassTileButton : Button
 {
-    private const double TileCornerRadius = 14;
+    private const double TileCornerRadius = 8;
     private Path? _shadowPath;
 
     protected override void OnApplyTemplate()

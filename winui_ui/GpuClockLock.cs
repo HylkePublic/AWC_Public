@@ -63,6 +63,36 @@ public sealed class GpuClockLock
         }
     }
 
+    /// <summary>Queries the GPU's maximum graphics/memory clocks via nvidia-smi.</summary>
+    public static (int Graphics, int Memory)? QueryMaxClocks()
+    {
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo
+            {
+                FileName = "nvidia-smi",
+                Arguments = "--query-gpu=clocks.max.gr,clocks.max.mem --format=csv,noheader,nounits",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            })!;
+            var output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit(5000);
+            var parts = output.Split('\n')[0].Trim().Split(',');
+            if (parts.Length >= 2 &&
+                int.TryParse(parts[0].Trim(), out var graphics) &&
+                int.TryParse(parts[1].Trim(), out var memory))
+            {
+                return (graphics, memory);
+            }
+        }
+        catch
+        {
+        }
+        return null;
+    }
+
     private bool AnyServiceActive()
     {
         foreach (var key in _serviceKeys)

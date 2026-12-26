@@ -79,6 +79,9 @@ public sealed partial class SettingsPage : UserControl
             ? string.Empty
             : "Helper missing: run tools\\InstallGpuClockTask.ps1 as admin once.";
         GpuLockStatusText.Visibility = helperInstalled ? Visibility.Collapsed : Visibility.Visible;
+        var maxClocks = GpuClockLock.QueryMaxClocks();
+        GpuMaxGraphicsText.Text = maxClocks.HasValue ? $"max {maxClocks.Value.Graphics} MHz" : "max n/a";
+        GpuMaxMemoryText.Text = maxClocks.HasValue ? $"max {maxClocks.Value.Memory} MHz" : "max n/a";
         _initializing = false;
     }
 

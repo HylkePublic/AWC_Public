@@ -22,21 +22,24 @@
                     <StackPanel Spacing="6">
                         <TextBlock Style="{StaticResource CardTitleStyle}" Text="Voice Cloning — Chatterbox TTS" />
                         <TextBlock
+                            Margin="10,0,0,0"
                             Style="{StaticResource MutedTextStyle}"
                             FontSize="12"
                             TextWrapping="Wrap"
                             Text="Drop a reference clip, name the voice and clone it. The clip is converted to 24 kHz mono WAV and saved in Voice_outputs, where the Chatterbox server picks it up as voice = name. A test line generates a sample through the running Chatterbox service." />
                     </StackPanel>
                     <TextBlock
+                        Margin="10,0,0,0"
                         Style="{StaticResource MutedTextStyle}"
                         FontSize="12"
                         Text="Voice name" />
                     <TextBox
                         x:Name="VoiceNameBox"
+                        Margin="10,0,0,0"
                         Width="360"
                         HorizontalAlignment="Left"
                         PlaceholderText="e.g. happy_mood" />
-                    <Grid ColumnSpacing="10" MaxWidth="520" HorizontalAlignment="Left">
+                    <Grid ColumnSpacing="10" Margin="10,0,0,0" MaxWidth="520" HorizontalAlignment="Left">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -65,7 +68,7 @@
                             FontSize="12"
                             Text="0.50" />
                     </Grid>
-                    <Grid ColumnSpacing="10" MaxWidth="520" HorizontalAlignment="Left">
+                    <Grid ColumnSpacing="10" Margin="10,0,0,0" MaxWidth="520" HorizontalAlignment="Left">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -95,16 +98,19 @@
                             Text="0.50" />
                     </Grid>
                     <TextBlock
+                        Margin="10,0,0,0"
                         Style="{StaticResource MutedTextStyle}"
                         FontSize="12"
                         Text="Test line (optional)" />
                     <TextBox
                         x:Name="TestLineBox"
+                        Margin="10,0,0,0"
                         Width="360"
                         HorizontalAlignment="Left"
                         PlaceholderText="Text to speak with the cloned voice" />
                     <Button
                         x:Name="CloneButton"
+                        Margin="10,0,0,0"
                         HorizontalAlignment="Left"
                         Style="{StaticResource PillButtonStyle}"
                         Content="Clone voice"
@@ -125,8 +131,8 @@
                         <Rectangle
                             x:Name="DropZoneRect"
                             Fill="Transparent"
-                            RadiusX="14"
-                            RadiusY="14"
+                            RadiusX="8"
+                            RadiusY="8"
                             Stroke="{StaticResource ConceptMutedBrush}"
                             StrokeDashArray="4,3"
                             StrokeThickness="2" />

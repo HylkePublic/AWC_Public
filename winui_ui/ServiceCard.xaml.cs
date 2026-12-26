@@ -78,10 +78,9 @@ public sealed partial class ServiceCard : UserControl
 
         GaugeGrid.Children.Clear();
         GaugeGrid.ColumnDefinitions.Clear();
-        for (var i = 0; i < 3; i++)
-        {
-            GaugeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        }
+        GaugeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(GaugeSlotWidth) });
+        GaugeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        GaugeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(GaugeSlotWidth) });
 
         _cpuGauge = CreateGauge("CPU", "load", 0);
         _ramGauge = CreateGauge("RAM", "0.0 GB", 1);
@@ -99,6 +98,8 @@ public sealed partial class ServiceCard : UserControl
         }
     }
 
+    private const double GaugeSlotWidth = 50;
+
     private TelemetryGauge CreateGauge(string label, string subtitle, int column)
     {
         var gauge = new TelemetryGauge
@@ -106,8 +107,9 @@ public sealed partial class ServiceCard : UserControl
             Label = label,
             Value = 0,
             Subtitle = subtitle,
+            Width = GaugeSlotWidth,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin = new Thickness(2, 0, 2, 0)
+            Margin = new Thickness(0)
         };
         Grid.SetColumn(gauge, column);
         return gauge;

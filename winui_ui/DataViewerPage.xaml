@@ -22,12 +22,13 @@
                     <StackPanel Spacing="6">
                         <TextBlock Style="{StaticResource CardTitleStyle}" Text="Data Viewer — AI metadata from images" />
                         <TextBlock
+                            Margin="10,0,0,0"
                             Style="{StaticResource MutedTextStyle}"
                             FontSize="12"
                             TextWrapping="Wrap"
                             Text="Drag &amp; drop image files here, or browse. Drop multiple files to build a list you can cycle through. PNG metadata (Automatic1111 and ComfyUI) is fully parsed." />
                     </StackPanel>
-                    <Grid ColumnSpacing="10">
+                    <Grid ColumnSpacing="10" Margin="10,0,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -46,6 +47,7 @@
                     </Grid>
                     <TextBlock
                         x:Name="FileLabel"
+                        Margin="10,0,0,0"
                         Style="{StaticResource MutedTextStyle}"
                         FontSize="12"
                         Text="No file selected"
@@ -64,8 +66,8 @@
                     <Rectangle
                         x:Name="DropZoneRect"
                         Fill="Transparent"
-                        RadiusX="14"
-                        RadiusY="14"
+                        RadiusX="8"
+                        RadiusY="8"
                         Stroke="{StaticResource ConceptMutedBrush}"
                         StrokeDashArray="4,3"
                         StrokeThickness="2" />

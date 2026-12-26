@@ -204,7 +204,7 @@
                             <Grid
                                 x:Name="PreviewContent"
                                 Grid.Row="1"
-                                Margin="0,6,0,0" />
+                                Margin="10,6,0,0" />
                         </Grid>
                     </local:GlassCard>
 

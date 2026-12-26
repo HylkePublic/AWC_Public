@@ -346,6 +346,7 @@ public sealed partial class DiagnosticsPage : UserControl
                 row.Children.Add(button);
             }
 
+            row.Margin = new Thickness(10, 0, 0, 0);
             ResultsPanel.Children.Add(row);
         }
     }

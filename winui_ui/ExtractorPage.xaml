@@ -22,12 +22,13 @@
                     <StackPanel Spacing="6">
                         <TextBlock Style="{StaticResource CardTitleStyle}" Text="Image Extractor — EXR → PNG" />
                         <TextBlock
+                            Margin="10,0,0,0"
                             Style="{StaticResource MutedTextStyle}"
                             FontSize="12"
                             TextWrapping="Wrap"
                             Text="Works with CorridorKey Straight FG exports (RGBA, straight alpha). Output: 16-bit sRGB PNGs with alpha preserved. Extraction runs through the local Python engine (OpenEXR + numpy)." />
                     </StackPanel>
-                    <Grid ColumnSpacing="10">
+                    <Grid ColumnSpacing="10" Margin="10,0,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -66,8 +67,8 @@
                     <Rectangle
                         x:Name="DropZoneRect"
                         Fill="Transparent"
-                        RadiusX="14"
-                        RadiusY="14"
+                        RadiusX="8"
+                        RadiusY="8"
                         Stroke="{StaticResource ConceptMutedBrush}"
                         StrokeDashArray="4,3"
                         StrokeThickness="2" />

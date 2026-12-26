@@ -38,6 +38,7 @@
                     FontSize="16"
                     Text="Data Viewer" />
                 <TextBlock
+                    Margin="10,0,0,0"
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
                     Text="Browse, zoom and cycle through extracted images."
@@ -66,6 +67,7 @@
                     FontSize="16"
                     Text="Image Extractor" />
                 <TextBlock
+                    Margin="10,0,0,0"
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
                     Text="Extract 16-bit PNGs from CorridorKey EXR exports."
@@ -93,6 +95,7 @@
                     FontSize="16"
                     Text="Diagnostics" />
                 <TextBlock
+                    Margin="10,0,0,0"
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
                     Text="Local setup checks and non-destructive repairs."
@@ -120,6 +123,7 @@
                     FontSize="16"
                     Text="Voice Cloning" />
                 <TextBlock
+                    Margin="10,0,0,0"
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
                     Text="Clone a voice from a reference clip for Chatterbox TTS."
@@ -147,6 +151,7 @@
                     FontSize="16"
                     Text="Voice Isolator" />
                 <TextBlock
+                    Margin="10,0,0,0"
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
                     Text="Clean up audio clips: denoise, de-rumble and normalize."

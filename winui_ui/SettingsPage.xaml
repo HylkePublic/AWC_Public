@@ -28,11 +28,10 @@
             Grid.Row="0"
             Grid.Column="0"
             Style="{StaticResource CardStyle}"
-            Padding="12"
-            VerticalAlignment="Top">
-            <StackPanel Spacing="8">
+            Padding="12">
+            <StackPanel Spacing="8" VerticalAlignment="Top">
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Appearance" />
-                <Grid>
+                <Grid Margin="10,0,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="150" />
                         <ColumnDefinition Width="*" />
@@ -48,7 +47,7 @@
                         HorizontalAlignment="Left"
                         SelectionChanged="ThemeSelector_SelectionChanged" />
                 </Grid>
-                <Grid>
+                <Grid Margin="10,0,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="150" />
                         <ColumnDefinition Width="*" />
@@ -69,6 +68,7 @@
                 </Grid>
                 <TextBlock
                     x:Name="SettingsStatusText"
+                    Margin="10,0,0,0"
                     Style="{StaticResource MutedTextStyle}"
                     FontSize="12"
                     MinHeight="16"
@@ -80,11 +80,11 @@
             Grid.Row="0"
             Grid.Column="1"
             Style="{StaticResource CardStyle}"
-            Padding="12"
-            VerticalAlignment="Top">
-            <StackPanel Spacing="6">
+            Padding="12">
+            <StackPanel Spacing="6" VerticalAlignment="Top">
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Hotkeys" />
                 <TextBlock
+                    Margin="10,0,0,0"
                     Foreground="{StaticResource ConceptTextBrush}"
                     Text="F1  llama server on/off&#x0a;F2  OpenWebUI on/off&#x0a;F3  LLM stack on/off&#x0a;F4  ComfyUI on/off&#x0a;F5  everything on/off&#x0a;F6  restart launcher" />
             </StackPanel>
@@ -100,19 +100,19 @@
                 <local:ServicePathRow
                     x:Name="LlamaPathRow"
                     ServiceName="llama server"
-                    PathKey="llama_bat" />
+                    PathKey="llama_bat" Margin="10,0,0,0" />
                 <local:ServicePathRow
                     x:Name="OpenWebUiPathRow"
                     ServiceName="OpenWebUI"
-                    PathKey="openwebui_bat" />
+                    PathKey="openwebui_bat" Margin="10,0,0,0" />
                 <local:ServicePathRow
                     x:Name="ComfyPathRow"
                     ServiceName="ComfyUI"
-                    PathKey="comfy_bat" />
+                    PathKey="comfy_bat" Margin="10,0,0,0" />
                 <local:ServicePathRow
                     x:Name="ChatterboxPathRow"
                     ServiceName="Chatterbox"
-                    PathKey="chatterbox_bat" />
+                    PathKey="chatterbox_bat" Margin="10,0,0,0" />
             </StackPanel>
         </local:GlassCard>
 
@@ -131,7 +131,7 @@
                 VerticalAlignment="Top">
                 <StackPanel Spacing="6">
                     <TextBlock Style="{StaticResource CardTitleStyle}" Text="Actions" />
-                    <StackPanel Spacing="4">
+                    <StackPanel Spacing="4" Margin="10,0,0,0">
                         <Button
                             HorizontalAlignment="Left"
                             Style="{StaticResource PillButtonStyle}"
@@ -158,9 +158,10 @@
                 VerticalAlignment="Stretch">
                 <StackPanel Spacing="2" VerticalAlignment="Top">
                     <TextBlock Style="{StaticResource CardTitleStyle}" FontSize="14" Text="GPU Clock Lock" />
-                    <Grid>
+                    <Grid Margin="10,0,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -179,9 +180,19 @@
                             Grid.Row="0"
                             Grid.Column="1"
                             Margin="0,-8,0,-8"
+                            MinWidth="0"
+                            Width="44"
                             OnContent=""
                             OffContent=""
                             Toggled="GpuLockToggle_Toggled" />
+                        <TextBlock
+                            x:Name="GpuMaxGraphicsText"
+                            Grid.Row="0"
+                            Grid.Column="2"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource MutedTextStyle}"
+                            FontSize="11" />
                         <TextBlock
                             Grid.Row="1"
                             Grid.Column="0"
@@ -194,12 +205,23 @@
                             Grid.Row="1"
                             Grid.Column="1"
                             Margin="0,-8,0,-8"
+                            MinWidth="0"
+                            Width="44"
                             OnContent=""
                             OffContent=""
                             Toggled="GpuLockToggle_Toggled" />
+                        <TextBlock
+                            x:Name="GpuMaxMemoryText"
+                            Grid.Row="1"
+                            Grid.Column="2"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource MutedTextStyle}"
+                            FontSize="11" />
                     </Grid>
                     <TextBlock
                         x:Name="GpuLockStatusText"
+                        Margin="10,0,0,0"
                         Style="{StaticResource MutedTextStyle}"
                         FontSize="12"
                         TextWrapping="Wrap" />
@@ -219,7 +241,7 @@
                     MaxHeight="266"
                     VerticalScrollBarVisibility="Auto"
                     VerticalScrollMode="Auto">
-                    <StackPanel x:Name="ChangelogList" Spacing="4" />
+                    <StackPanel x:Name="ChangelogList" Spacing="4" Margin="10,0,0,0" />
                 </ScrollViewer>
             </StackPanel>
         </local:GlassCard>
