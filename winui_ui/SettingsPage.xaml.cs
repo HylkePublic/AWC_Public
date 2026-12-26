@@ -74,9 +74,11 @@ public sealed partial class SettingsPage : UserControl
         InitializePathRow(ChatterboxPathRow, owner, store, settings);
         GpuLockGraphicsToggle.IsOn = settings.GpuLockGraphics;
         GpuLockMemoryToggle.IsOn = settings.GpuLockMemory;
-        GpuLockStatusText.Text = GpuClockLock.IsTaskInstalled()
-            ? "Helper task installed — locks follow the services automatically."
-            : "Helper task NOT installed: run tools\\InstallGpuClockTask.ps1 as administrator once and approve the UAC prompt.";
+        var helperInstalled = GpuClockLock.IsTaskInstalled();
+        GpuLockStatusText.Text = helperInstalled
+            ? string.Empty
+            : "Helper missing: run tools\\InstallGpuClockTask.ps1 as admin once.";
+        GpuLockStatusText.Visibility = helperInstalled ? Visibility.Collapsed : Visibility.Visible;
         _initializing = false;
     }
 
