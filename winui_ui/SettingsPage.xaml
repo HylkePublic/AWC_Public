@@ -22,6 +22,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <local:GlassCard
@@ -159,6 +160,37 @@
                     VerticalScrollMode="Auto">
                     <StackPanel x:Name="ChangelogList" Spacing="4" />
                 </ScrollViewer>
+            </StackPanel>
+        </local:GlassCard>
+
+        <local:GlassCard
+            Grid.Row="3"
+            Grid.ColumnSpan="2"
+            Style="{StaticResource CardStyle}"
+            Padding="16"
+            VerticalAlignment="Top">
+            <StackPanel Spacing="10">
+                <TextBlock Style="{StaticResource CardTitleStyle}" Text="GPU Clock Lock" />
+                <TextBlock
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    TextWrapping="Wrap"
+                    Text="Pins the GPU clocks to maximum while any service is running and reverts them when the last service stops. Requires the one-time admin helper task." />
+                <StackPanel Orientation="Horizontal" Spacing="24">
+                    <ToggleSwitch
+                        x:Name="GpuLockGraphicsToggle"
+                        Header="Graphics clock (20-series+)"
+                        Toggled="GpuLockToggle_Toggled" />
+                    <ToggleSwitch
+                        x:Name="GpuLockMemoryToggle"
+                        Header="Memory clock (30-series+)"
+                        Toggled="GpuLockToggle_Toggled" />
+                </StackPanel>
+                <TextBlock
+                    x:Name="GpuLockStatusText"
+                    Style="{StaticResource MutedTextStyle}"
+                    FontSize="12"
+                    TextWrapping="Wrap" />
             </StackPanel>
         </local:GlassCard>
     </Grid>

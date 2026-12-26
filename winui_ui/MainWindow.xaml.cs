@@ -14,6 +14,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly SettingsStore _settingsStore = new();
     private ServiceController _controller = null!;
+    private GpuClockLock _gpuClockLock = null!;
     private DesktopAcrylicController? _acrylicController;
     private SystemBackdropConfiguration? _configurationSource;
     private Button? _activeNavButton;
@@ -39,6 +40,13 @@ public sealed partial class MainWindow : Window
         ActivityLog.Configure(_settingsStore.ActiveLogsDirectory, DispatcherQueue);
         _controller = new ServiceController(_settings, _settingsStore.ActiveLogsDirectory);
         _controller.ConfirmDestructive = ConfirmDestructiveAsync;
+        var serviceKeys = new string[ServiceController.Specs.Length];
+        for (var i = 0; i < ServiceController.Specs.Length; i++)
+        {
+            serviceKeys[i] = ServiceController.Specs[i].Key;
+        }
+        _gpuClockLock = new GpuClockLock(_settings, key => _controller.GetStatus(key), serviceKeys);
+        _controller.StatusChanged += OnServiceStatusChanged;
         LlamaCard.Initialize(_controller, "llama");
         OpenWebUiCard.Initialize(_controller, "openwebui");
         ComfyUiCard.Initialize(_controller, "comfy");
@@ -60,6 +68,7 @@ public sealed partial class MainWindow : Window
         SettingsPageView.TileModeChanged += ApplyTileMode;
         SettingsPageView.RestartRequested += RestartApplication;
         SettingsPageView.ExitRequested += CloseApplication;
+        SettingsPageView.GpuLockChanged += OnGpuLockChanged;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         SetActiveNavButton(DashboardNavButton);
@@ -396,15 +405,22 @@ public sealed partial class MainWindow : Window
         Close();
     }
 
+    private void OnServiceStatusChanged(string key, string state) => _ = _gpuClockLock.EvaluateAsync();
+
+    private void OnGpuLockChanged() => _ = _gpuClockLock.EvaluateAsync();
+
     private void Window_Closed(object sender, WindowEventArgs args)
     {
         RootGrid.Loaded -= RootGrid_Loaded;
         RootGrid.Loaded -= RootGrid_SetupLoaded;
+        _gpuClockLock.RevertOnExit();
+        _controller.StatusChanged -= OnServiceStatusChanged;
         _controller.Dispose();
         SettingsPageView.ThemeChanged -= ApplyTheme;
         SettingsPageView.TileModeChanged -= ApplyTileMode;
         SettingsPageView.RestartRequested -= RestartApplication;
         SettingsPageView.ExitRequested -= CloseApplication;
+        SettingsPageView.GpuLockChanged -= OnGpuLockChanged;
         RemoveAcrylicBackdrop();
         Closed -= Window_Closed;
     }

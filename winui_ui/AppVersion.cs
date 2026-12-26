@@ -9,12 +9,17 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.9.0a (beta)";
+    public const string Version = "v0.9.1a (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.9.1a (beta)", new[]
+        {
+            "GPU clock lock: Settings toggles for graphics and memory clocks (remembered across restarts) pin the GPU to its maximum clocks while any service runs and revert when the last service stops",
+            "Clock locking runs through a one-time administrator scheduled task (tools\\InstallGpuClockTask.ps1 + tools\\GpuClockLock.ps1), so the app itself never runs elevated and drag-and-drop keeps working",
+        }),
         ("v0.9.0a (beta)", new[]
         {
             "WinUI 3 rewrite: the launcher is now a native Windows App SDK app — the dashboard, Services page and Settings are ported from the PySide6/Qt version",

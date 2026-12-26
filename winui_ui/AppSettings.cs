@@ -16,6 +16,8 @@ public sealed class AppSettings
     public string DetectedOpenWebUiBat { get; set; } = string.Empty;
     public string DetectedComfyBat { get; set; } = string.Empty;
     public string DetectedChatterboxBat { get; set; } = string.Empty;
+    public bool GpuLockGraphics { get; set; }
+    public bool GpuLockMemory { get; set; }
 
     public bool RequiresSetup =>
         !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("llama_bat")) ||
@@ -85,7 +87,9 @@ public sealed class SettingsStore
             ["llama_bat"] = string.Empty,
             ["openwebui_bat"] = string.Empty,
             ["comfy_bat"] = string.Empty,
-            ["chatterbox_bat"] = string.Empty
+            ["chatterbox_bat"] = string.Empty,
+            ["gpu_lock_graphics"] = "false",
+            ["gpu_lock_memory"] = "false"
         };
         Merge(values, ReadValues(SystemConfigPath));
         Merge(values, ReadValues(ConfigPath));
@@ -102,7 +106,9 @@ public sealed class SettingsStore
             DetectedLlamaBat = detected.LlamaBat,
             DetectedOpenWebUiBat = detected.OpenWebUiBat,
             DetectedComfyBat = detected.ComfyBat,
-            DetectedChatterboxBat = detected.ChatterboxBat
+            DetectedChatterboxBat = detected.ChatterboxBat,
+            GpuLockGraphics = GetValue(values, "gpu_lock_graphics", "false") == "true",
+            GpuLockMemory = GetValue(values, "gpu_lock_memory", "false") == "true"
         };
     }
 
@@ -117,6 +123,8 @@ public sealed class SettingsStore
         Upsert(lines, "openwebui_bat", settings.OpenWebUiBat);
         Upsert(lines, "comfy_bat", settings.ComfyBat);
         Upsert(lines, "chatterbox_bat", settings.ChatterboxBat);
+        Upsert(lines, "gpu_lock_graphics", settings.GpuLockGraphics ? "true" : "false");
+        Upsert(lines, "gpu_lock_memory", settings.GpuLockMemory ? "true" : "false");
         Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
         File.WriteAllLines(ConfigPath, lines);
     }

@@ -52,12 +52,24 @@ Recent code commits:
 
 Current sizing values in tree: PageContent `Padding="14" Spacing="18"`; BannerSlot `Height="32" Margin="0,-12,0,-12"`; DashboardPage + ServicesPage MinHeight 700; PreviewCard + graph card MinHeight 220; ServiceCard 208×228; tiles 78px in a 164px 2×2 grid.
 
+## Latest batch (GPU clock lock — v0.9.1a) — see HEAD
+
+1. **Feature**: Settings → new "GPU Clock Lock" card (Grid.Row=3, ColumnSpan=2 in SettingsPage.xaml) with two persisted ToggleSwitches — "Graphics clock (20-series+)" and "Memory clock (30-series+)". Keys `gpu_lock_graphics` / `gpu_lock_memory` ("true"/"false") in AppSettings.Load/Save → `Config/User_config.txt`. Both default false.
+2. **Admin without elevating the app** (elevating breaks Explorer drag-and-drop via UIPI): one-time scheduled task **"AIWorkflowCenter GPU Clock Lock"** installed by running `tools\InstallGpuClockTask.ps1` ELEVATED (UAC). Registers `powershell.exe -File tools\GpuClockLock.ps1`, principal = current user, LogonType Interactive, RunLevel Highest, **no trigger** (on-demand only). Default task permissions already allow the same user to run it unelevated via `schtasks /run` (verified 2026-12-26) — an SDDL `SetSecurityDescriptor` attempt failed ("Value does not fall within the expected range") and was removed as unnecessary; do not re-add.
+3. **Protocol** (`winui_ui/GpuClockLock.cs` + `tools\GpuClockLock.ps1`): app writes command to `%LOCALAPPDATA%\AIWorkflowCenter\gpu_clock_command.txt`, triggers `schtasks /run /tn "AIWorkflowCenter GPU Clock Lock"`, polls `gpu_clock_result.txt` (format `ok|message` / `fail|message`) up to 15 s, writes outcome to ActivityLog, red NoticeHub banner on failure. Helper log: `%LOCALAPPDATA%\AIWorkflowCenter\gpu_clock_log.txt`. Commands: `lock-graphics`/`lock-memory`/`lock-all` and `revert-graphics`/`revert-memory`/`revert-all`.
+4. **Clock values are NOT hardcoded**: the helper queries `nvidia-smi --query-gpu=clocks.max.gr,clocks.max.mem` at runtime and locks min=max to those. **Revert is plain `nvidia-smi -rgc` / `-rmc`** (user requirement — driver defaults, no values).
+5. **Verified on RTX 4090, driver 617.14**: `-lgc`/`-lmc` ARE accepted on GeForce (exit 0). Lock test: P0, memory pinned 10501 MHz, graphics actual 2760 MHz (driver still governs within voltage/thermal limits even when pinned to 3105), idle power 36 W → 91 W. Revert restores P8 / 270 MHz / 405 MHz / 36 W.
+6. **Wiring**: `MainWindow.xaml.cs` constructs `GpuClockLock` after the ServiceController; `OnServiceStatusChanged` (controller.StatusChanged) and `OnGpuLockChanged` (SettingsPage.GpuLockChanged) call `EvaluateAsync()`; `Window_Closed` calls `RevertOnExit()` (no-op when services still running — they survive app exit and keep their locks). Locks engage on status "running" OR "starting"; the revert command matches what was applied (revert-graphics vs revert-all) so feed messages stay accurate.
+7. **E2E verified via UIA** (2026-12-26): ToggleSwitch exposes TogglePattern (ControlType.Button); service card buttons are unnamed 26×26 InvokePattern buttons — leftmost = llama, and when running the leftmost becomes Stop (order Start/Stop/Restart in a horizontal StackPanel); the stop confirmation ContentDialog has named "Stop"/"Cancel" buttons. Full cycle confirmed in the activity log + nvidia-smi.
+8. **Gotchas**: Git Bash needs `schtasks //run //tn "..."` (MSYS converts `/run` to a path). Stale-lock edge case: if the app is killed while locks are active and services are later stopped outside the app, locks persist until reboot or manual `-rgc`/`-rmc` (applied-flags are in-memory only). The launch-measured window grew (~1227 px tall) because the Settings page gained the card — if the user wants it compact, move the GPU card under the Actions card (row 1, col 1) inside a StackPanel.
+9. **Version**: AppVersion bumped v0.9.0a → **v0.9.1a** with changelog entry. DEBT: earlier WinUI features (Chatterbox, Voice Cloning/Isolator, drop zones, etc.) never received changelog entries or version bumps — backfill pending user decision. The graphics toggle was left ON from testing (`gpu_lock_graphics = true` in the gitignored User_config.txt).
+
 ## Next tasks (explicit, in priority order)
 
-1. Verify Chatterbox end-to-end with the user: start via its card button, readiness on port 8880, log tail, graph series, diagnostics row, setup wizard prompt (RequiresSetup includes chatterbox_bat), Restart-all tile appears when all four run.
-2. Verify Voice Cloning end-to-end with the user: drop a real reference clip, clone, test line (requires Chatterbox running AND restarted after the chatterbox_server.py edit).
-3. Update `winui_ui/README.md` for the tools pages (still pending from batch 1), the Chatterbox service and Voice Cloning.
-3. Deferred (do not touch without explicit request): theme refinement beyond Dark Glass darkening, Resource Guard, real service hotkeys (F1-F6), Python backend/IPC. Open low-priority question: why launch-measured window size varies between launches (MeasurePage collapses PreviewCard/DashboardActivityCard during dashboard measurement so the launch minimum under-measures).
+1. Dashboard Preview-card replacement: user chooses from the ideas list (session scratchpad `dashboard-ideas.md`; assistant's top pick was a smart contextual preview) — DO NOT implement until the user chooses.
+2. Update `winui_ui/README.md` for the tools pages, the Chatterbox service, Voice Cloning/Isolator and the GPU clock lock (still pending).
+3. Changelog backfill for the WinUI features since v0.9.0a (Chatterbox, Voice Cloning, Voice Isolator, drop zones, hover/flash, square cards) — pending user decision on version numbering.
+4. Deferred (do not touch without explicit request): theme refinement beyond Dark Glass darkening, Resource Guard, real service hotkeys (F1-F6), Python backend/IPC. Open low-priority question: why launch-measured window size varies between launches (MeasurePage collapses PreviewCard/DashboardActivityCard during dashboard measurement so the launch minimum under-measures).
 
 ## Latest user feedback — deferred
 
@@ -133,7 +145,10 @@ Do not start theme refinement beyond what is listed, Resource Guard, or real Pyt
 - `winui_ui/AppSettings.cs` — merged loading, raw/effective paths, persistence, log directories.
 - `winui_ui/ServicePaths.cs`, `winui_ui/ServicePathRow.xaml/.cs`, `winui_ui/SetupView.xaml/.cs` — path detection/validation/setup.
 - `winui_ui/SettingsPage.xaml/.cs` — Settings UI and local actions.
-- `winui_ui/MainWindow.xaml.cs` — shell, sizing, page-height locking, setup dialog.
+- `winui_ui/MainWindow.xaml.cs` — shell, sizing, page-height locking, setup dialog, GPU clock lock wiring.
+- `winui_ui/GpuClockLock.cs` — GPU clock lock manager (command file + schtasks trigger + result polling).
+- `tools/GpuClockLock.ps1` — elevated helper executed by the scheduled task (nvidia-smi lock/revert).
+- `tools/InstallGpuClockTask.ps1` — one-time ELEVATED installer for the scheduled task.
 - `winui_ui/ThemeCatalog.cs`, `winui_ui/App.xaml` — theme presets (Dark Glass darkened) and shared brushes.
 - `winui_ui/README.md` — current behavior and Windows verification steps.
 - `winui_ui/HANDOFF.md` — this recovery guide.

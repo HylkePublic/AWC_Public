@@ -53,6 +53,7 @@ public sealed partial class SettingsPage : UserControl
     public event Action<string>? TileModeChanged;
     public event Action? RestartRequested;
     public event Action? ExitRequested;
+    public event Action? GpuLockChanged;
 
     public void Initialize(Window owner, SettingsStore store, AppSettings settings)
     {
@@ -71,6 +72,11 @@ public sealed partial class SettingsPage : UserControl
         InitializePathRow(OpenWebUiPathRow, owner, store, settings);
         InitializePathRow(ComfyPathRow, owner, store, settings);
         InitializePathRow(ChatterboxPathRow, owner, store, settings);
+        GpuLockGraphicsToggle.IsOn = settings.GpuLockGraphics;
+        GpuLockMemoryToggle.IsOn = settings.GpuLockMemory;
+        GpuLockStatusText.Text = GpuClockLock.IsTaskInstalled()
+            ? "Helper task installed — locks follow the services automatically."
+            : "Helper task NOT installed: run tools\\InstallGpuClockTask.ps1 as administrator once and approve the UAC prompt.";
         _initializing = false;
     }
 
@@ -125,6 +131,32 @@ public sealed partial class SettingsPage : UserControl
             SetStatus($"Quick-action style applied: {_settings.TileMode}.");
             ActivityLog.Write($"Quick-action style applied: {_settings.TileMode}.");
         }
+    }
+
+    private void GpuLockToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_initializing || _settings == null)
+        {
+            return;
+        }
+
+        _settings.GpuLockGraphics = GpuLockGraphicsToggle.IsOn;
+        _settings.GpuLockMemory = GpuLockMemoryToggle.IsOn;
+        if (!SaveSettings())
+        {
+            return;
+        }
+
+        var state = (_settings.GpuLockGraphics, _settings.GpuLockMemory) switch
+        {
+            (true, true) => "graphics + memory",
+            (true, false) => "graphics only",
+            (false, true) => "memory only",
+            _ => "off",
+        };
+        SetStatus($"GPU clock lock: {state}.");
+        ActivityLog.Write($"GPU clock lock setting: {state}.");
+        GpuLockChanged?.Invoke();
     }
 
     private void OpenLogsButton_Click(object sender, RoutedEventArgs e)
