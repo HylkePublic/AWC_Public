@@ -9,12 +9,19 @@ namespace AIWorkflowCenter.WinUI;
 /// </summary>
 public static class AppVersion
 {
-    public const string Version = "v0.10.3b (beta)";
+    public const string Version = "v0.10.3c (beta)";
     public const string TitleBarText = "AI Workflow Center " + Version;
 
     /// <summary>Newest first, same order as the Python CHANGELOG.</summary>
     public static readonly (string Version, string[] Entries)[] Changelog =
     {
+        ("v0.10.3c (beta)", new[]
+        {
+            "Security & quality audit batch: telemetry now uses native WMI instead of spawning powershell.exe every 2 seconds (measured ~6.7x faster sampling)",
+            "Process launches hardened against argument injection (ArgumentList instead of string interpolation); the admin GPU-clock installer now derives its own path; first-time setup uses the in-app modal",
+            "Bug fixes: adopted-service status flicker, Chatterbox missing from the Settings path refresh, timers and event handlers cleaned up on page unload",
+            "Dead code and duplication removed (shared Validators/ColorHelper/NoticeStyle helpers, unused brush and methods, TileMode plumbing, Hotkeys card); legacy Python/Qt/tkinter files removed from the repo — still recoverable from git history",
+        }),
         ("v0.10.3b (beta)", new[]
         {
             "Notice banner moved from beside the page title to sliding down under the bell icon (top-right), floating over page content without displacing anything",

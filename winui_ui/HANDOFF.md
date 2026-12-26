@@ -3,8 +3,8 @@
 ## Current checkpoint
 
 - **Repository:** `HylkeHuijgen/AI-Workflow-Center` — Windows path `C:\DEV\Custom Programs\AI Workflow Center` (Git Bash: `/c/DEV/Custom Programs/AI Workflow Center`)
-- **Active branch:** `master` (WinUI-only baseline, v0.10.x line). Old pre-WinUI master archived at `backup/master-legacy`. Old stable branch `vibe/winui3-concept-17d8db` = v0.9.12a (sidebar layout, frozen). Never push to `vibe/pyside6-port-e0e28a`.
-- **Current version:** `v0.10.3b (beta)` — single source of truth: `winui_ui/AppVersion.cs` (`Version` const + in-app `Changelog` array, newest first).
+- **Active branch:** `master` (WinUI-only baseline, v0.10.x line). Old pre-WinUI master (`e3a9a78`) archived at `backup/master-legacy` on origin — **never run `git pull` while on an archive branch**: a pull fast-forwarded the local copy once (origin stayed intact; local pointer was reset to `e3a9a78`). Old stable branch `vibe/winui3-concept-17d8db` = v0.9.12a (sidebar layout, frozen). Never push to `vibe/pyside6-port-e0e28a`.
+- **Current version:** `v0.10.3c (beta)` — single source of truth: `winui_ui/AppVersion.cs` (`Version` const + in-app `Changelog` array, newest first).
 - **Repo scope:** WinUI only. All legacy Python/Qt/tkinter files removed (AI_Launcher.py, app/, qt_ui/, Backup_versions/, Icons/, launch.bat, build_exe.py, requirements.txt, etc.). `Launch AI Workflow Center.bat` is the current launcher.
 - **Version scheme:** `v<release>.<largeFeature>.<smallerChanges><bugfixLetter>` — release 0 = beta; letter increments per bug-fix build after a pushed version. User picks the bump for mixed batches; ask before committing unless push is pre-authorized.
 - **Delivery:** direct pushes to the active branch, no PRs. Stage explicit paths only, never `git add -A`; exclude `bin/`/`obj/`; never commit `Voice_outputs/` or `Config/User_config.txt`.
