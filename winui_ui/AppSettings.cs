@@ -213,7 +213,7 @@ public sealed class SettingsStore
         DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory != null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "AI_Launcher.py")) &&
+            if (File.Exists(Path.Combine(directory.FullName, "winui_ui", "AIWorkflowCenter.WinUI.csproj")) &&
                 Directory.Exists(Path.Combine(directory.FullName, "Config")))
             {
                 return directory.FullName;
