@@ -41,6 +41,13 @@ Recent code commits:
    - `C:\llama\chatterbox_server.py` EDITED (outside repo): SpeechRequest gained `exaggeration: float = 0.5` + `cfg_weight: float = 0.5`, passed to `model.generate`. **The Chatterbox service must be restarted for the sliders to take effect.**
    - ToolsPage.xaml converted from horizontal StackPanel to a 2×2 Grid (4 cards à 250px) so the launch-measured window width does not grow; 4th card = Voice Cloning.
    - **Runtime crash gotcha**: Slider `ValueChanged` fires during InitializeComponent before later-named fields exist → XamlParseException "Failed to assign to property RangeBase.Value" at startup (exit 0xC000027B). Fix: null-guard the handler. Diagnose with `winapp run ... --debug-output` (prints the XamlParseException with file/line).
+8. **Tools card hover/click + square service cards + sample folder + player height** (next commit, see HEAD):
+   - `GlassCard.cs` gained a `HoverBorderBrush` dependency property; constructor hooks PointerEntered/Exited — enter swaps BorderBrush to the hover brush, exit restores the per-card gradient via EnsureBorderBrush. ToolsPage.xaml sets `HoverBorderBrush="{StaticResource ConceptAccentBrush}"` on all 4 overview cards (icons use the same accent).
+   - ToolsPage.xaml.cs `ToolCard_Tapped` is now async: flashes `card.Background` to ConceptAccentBrush for 200 ms, restores, THEN invokes ToolSelected (navigation) so the flash is visible.
+   - ServiceCard.xaml Height 228→208 (now truly square 208×208; content desire ~172px so it fits).
+   - VoiceCloningPage test samples now save to `Voice_outputs\Samples\<name>_sample.wav` (subfolder created on demand) instead of the Voice_outputs root; banner text says "Samples/<name>_sample.wav".
+   - VoiceCloningPage MediaPlayerElement Height 80→120 (transport duration labels were cropped at 80).
+   - **Verification caveat**: synthetic SetCursorPos/mouse_event does NOT deliver pointer events to the WinUI app in this environment (confirmed by pixel-sampling border colors after cursor moves) — hover/flash states could not be machine-verified; user verifies with a real mouse.
 
 Current sizing values in tree: PageContent `Padding="14" Spacing="18"`; BannerSlot `Height="32" Margin="0,-12,0,-12"`; DashboardPage + ServicesPage MinHeight 700; PreviewCard + graph card MinHeight 220; ServiceCard 208×228; tiles 78px in a 164px 2×2 grid.
 

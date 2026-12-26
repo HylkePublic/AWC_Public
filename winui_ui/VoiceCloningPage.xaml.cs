@@ -139,7 +139,9 @@ public sealed partial class VoiceCloningPage : UserControl
             if (testLine.Length > 0)
             {
                 AppendLine("Generating test line via Chatterbox server...");
-                var samplePath = Path.Combine(VoicesDir, name + "_sample.wav");
+                var samplesDir = Path.Combine(VoicesDir, "Samples");
+                Directory.CreateDirectory(samplesDir);
+                var samplePath = Path.Combine(samplesDir, name + "_sample.wav");
                 try
                 {
                     await GenerateSampleAsync(testLine, name, samplePath);
@@ -147,7 +149,7 @@ public sealed partial class VoiceCloningPage : UserControl
                     SamplePlayer.Source = MediaSource.CreateFromUri(new Uri(samplePath));
                     SamplePlayer.Visibility = Visibility.Visible;
                     ActivityLog.Write($"Voice Cloning: generated test sample for '{name}'.");
-                    NoticeHub.Show(NoticeKind.Success, $"Test line generated: {name}_sample.wav", force: true);
+                    NoticeHub.Show(NoticeKind.Success, $"Test line generated: Samples/{name}_sample.wav", force: true);
                 }
                 catch (Exception ex)
                 {

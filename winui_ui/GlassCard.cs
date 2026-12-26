@@ -13,6 +13,41 @@ public sealed class GlassCard : ContentControl
     private double _builtWidth = -1;
     private double _builtHeight = -1;
 
+    /// <summary>
+    /// Optional brush shown as the border while the pointer is over the card.
+    /// Null (default) disables hover styling. Used by the Tools overview cards.
+    /// </summary>
+    public static readonly DependencyProperty HoverBorderBrushProperty = DependencyProperty.Register(
+        nameof(HoverBorderBrush), typeof(Brush), typeof(GlassCard), new PropertyMetadata(null));
+
+    public Brush? HoverBorderBrush
+    {
+        get => (Brush?)GetValue(HoverBorderBrushProperty);
+        set => SetValue(HoverBorderBrushProperty, value);
+    }
+
+    public GlassCard()
+    {
+        PointerEntered += OnPointerEntered;
+        PointerExited += OnPointerExited;
+    }
+
+    private void OnPointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (HoverBorderBrush != null)
+        {
+            BorderBrush = HoverBorderBrush;
+        }
+    }
+
+    private void OnPointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (HoverBorderBrush != null)
+        {
+            EnsureBorderBrush();
+        }
+    }
+
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();

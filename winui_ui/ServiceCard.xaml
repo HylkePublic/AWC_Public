@@ -7,7 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:AIWorkflowCenter.WinUI"
     Width="208"
-    Height="228"
+    Height="208"
     mc:Ignorable="d">
     <local:GlassCard Style="{StaticResource CardStyle}" Padding="12">
         <Grid>
