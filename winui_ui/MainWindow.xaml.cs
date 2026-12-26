@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
@@ -21,6 +22,8 @@ public sealed partial class MainWindow : Window
     private AppSettings _settings = new();
     private bool _useAcrylic = true;
     private bool _isLightTheme;
+    private int _lastWindowX = int.MinValue;
+    private int _lastWindowY = int.MinValue;
 
     public MainWindow()
     {
@@ -72,6 +75,7 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         SetActiveNavButton(DashboardNavButton);
+        AppWindow.Changed += OnAppWindowChanged;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 760));
         Closed += Window_Closed;
         ApplyTheme(_settings.Theme);
@@ -201,9 +205,31 @@ public sealed partial class MainWindow : Window
 
         if (workArea.HasValue)
         {
-            var x = workArea.Value.X + Math.Max(0, (workArea.Value.Width - minimumWidth) / 2);
-            var y = workArea.Value.Y + Math.Max(0, (workArea.Value.Height - minimumHeight) / 2);
+            int x;
+            int y;
+            if (_settings.HasWindowPosition)
+            {
+                // Restore the previous session's position, clamped so the title
+                // bar stays reachable even if the monitor layout changed.
+                var savedPoint = new Windows.Graphics.PointInt32(_settings.WindowX, _settings.WindowY);
+                var savedArea = DisplayArea.GetFromPoint(savedPoint, DisplayAreaFallback.Nearest)?.WorkArea ?? workArea.Value;
+                var minX = savedArea.X - minimumWidth + 200;
+                var maxX = savedArea.X + savedArea.Width - 200;
+                if (minX > maxX)
+                {
+                    minX = maxX;
+                }
+                x = Math.Clamp(_settings.WindowX, minX, maxX);
+                y = Math.Clamp(_settings.WindowY, savedArea.Y, savedArea.Y + Math.Max(0, savedArea.Height - 60));
+            }
+            else
+            {
+                x = workArea.Value.X + Math.Max(0, (workArea.Value.Width - minimumWidth) / 2);
+                y = workArea.Value.Y + Math.Max(0, (workArea.Value.Height - minimumHeight) / 2);
+            }
             AppWindow.Move(new Windows.Graphics.PointInt32(x, y));
+            _lastWindowX = x;
+            _lastWindowY = y;
         }
     }
 
@@ -414,8 +440,30 @@ public sealed partial class MainWindow : Window
 
     private void OnGpuLockChanged() => _ = _gpuClockLock.EvaluateAsync();
 
+    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (args.DidPositionChange)
+        {
+            _lastWindowX = sender.Position.X;
+            _lastWindowY = sender.Position.Y;
+        }
+    }
+
     private void Window_Closed(object sender, WindowEventArgs args)
     {
+        if (_lastWindowX != int.MinValue && _lastWindowY != int.MinValue)
+        {
+            try
+            {
+                _settings.WindowX = _lastWindowX;
+                _settings.WindowY = _lastWindowY;
+                _settingsStore.Save(_settings);
+            }
+            catch (IOException)
+            {
+            }
+        }
+        AppWindow.Changed -= OnAppWindowChanged;
         RootGrid.Loaded -= RootGrid_Loaded;
         RootGrid.Loaded -= RootGrid_SetupLoaded;
         _gpuClockLock.RevertOnExit();

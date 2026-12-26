@@ -18,6 +18,10 @@ public sealed class AppSettings
     public string DetectedChatterboxBat { get; set; } = string.Empty;
     public bool GpuLockGraphics { get; set; }
     public bool GpuLockMemory { get; set; }
+    public int WindowX { get; set; } = int.MinValue;
+    public int WindowY { get; set; } = int.MinValue;
+
+    public bool HasWindowPosition => WindowX != int.MinValue && WindowY != int.MinValue;
 
     public bool RequiresSetup =>
         !ServicePathDetector.IsValidBatchPath(GetEffectiveServicePath("llama_bat")) ||
@@ -108,7 +112,9 @@ public sealed class SettingsStore
             DetectedComfyBat = detected.ComfyBat,
             DetectedChatterboxBat = detected.ChatterboxBat,
             GpuLockGraphics = GetValue(values, "gpu_lock_graphics", "false") == "true",
-            GpuLockMemory = GetValue(values, "gpu_lock_memory", "false") == "true"
+            GpuLockMemory = GetValue(values, "gpu_lock_memory", "false") == "true",
+            WindowX = int.TryParse(GetValue(values, "window_x", string.Empty), out var windowX) ? windowX : int.MinValue,
+            WindowY = int.TryParse(GetValue(values, "window_y", string.Empty), out var windowY) ? windowY : int.MinValue
         };
     }
 
@@ -125,6 +131,11 @@ public sealed class SettingsStore
         Upsert(lines, "chatterbox_bat", settings.ChatterboxBat);
         Upsert(lines, "gpu_lock_graphics", settings.GpuLockGraphics ? "true" : "false");
         Upsert(lines, "gpu_lock_memory", settings.GpuLockMemory ? "true" : "false");
+        if (settings.HasWindowPosition)
+        {
+            Upsert(lines, "window_x", settings.WindowX.ToString());
+            Upsert(lines, "window_y", settings.WindowY.ToString());
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
         File.WriteAllLines(ConfigPath, lines);
     }
